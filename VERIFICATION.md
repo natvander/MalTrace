@@ -1,5 +1,24 @@
 # MalTrace verification
 
+## V43 checkpoint QA
+
+- **Validation: 42 of 42 passed**, run in a separate git worktree (CRLF checkout):
+  - one full regression run of 22 suites at 1280 px;
+  - three runs of `replay`, `sandbox-workspace`, `sandbox-session` and `evidence-graph` at 1280 px;
+  - one run of those suites at 830 and at 390 px.
+- **Covered by `tests/replay.cjs`:**
+  - the "not a live session" banner;
+  - next, previous, scrub, play (advances), pause (stops) and speed;
+  - documented screenshot synchronization with its stated reason, and image SHA-256 verification;
+  - bookmark and note persistence across re-render;
+  - search, category and process filters, and the list of untimed activity;
+  - bookmarks and notes in **Export session evidence**.
+- **Bugs found and fixed during development:**
+  - Playback stopped after one step, because its liveness check referenced the replaced panel.
+  - The filter disclosure closed on every re-render.
+  - The speed selector stretched to full width.
+- **Not verified:** replay of real CAPE sessions; fullscreen in a headed browser; very long sessions beyond the existing 5,000-event bound.
+
 ## V42 checkpoint QA
 
 - **Validation: 46 of 46 passed.**
