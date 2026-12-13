@@ -1,0 +1,244 @@
+# MalTrace verification
+
+## V39 release QA
+
+- Windows, Node.js 24.19.0, and headless Edge: **25 automated tests passed in each of three runs**. The 12 browser suites also passed in three rounds, with responsive scenarios at 1280, 830, and 390 px.
+- Covered all ten V39 work areas, including settings persistence and failure handling, reduced motion, remote errors and credential handling, local cancellation and cleanup, cache invalidation, legacy imports, Compare, Encyclopedia, and JSON and PDF output.
+- Fixed token persistence through a profile name, precedence of the Forget token control, cache lookups after a budget reduction, dependency controls during settings failures, and animation work on hidden theme layers.
+- Three native smoke runs verified Ghidra 12.1.3 metadata, Java 27, GNU objdump 2.47.20260726, the expected missing-CAPA status, and a real objdump decode and cache hit using two benign instruction bytes. This did not run Ghidra or use a live CAPE lab.
+
+### Resource samples
+
+One headless Edge window at 1280 px, sampled after each scenario settled over a four-second wait. Windows working set measures resident pages; summing Edge processes can count shared pages more than once. Process CPU is relative to one logical core; host CPU covers the whole system and includes unrelated activity. These are observations, not capacity limits.
+
+| Scenario | Host RAM available (of 15,723 MiB) | Host CPU | Node: RAM / CPU | Edge: summed RAM / CPU |
+|---|---:|---:|---:|---:|
+| Idle Compare | 5,346 MiB | 17.33% | 57.3 MiB / 0% | 473.6 MiB / 40.34% |
+| Idle Compare, Performance Mode | 5,383 MiB | 19.12% | 55.7 MiB / 1.72% | 455.1 MiB / 1.37% |
+| Compare with 120 synthetic reports, Performance Mode | 4,826 MiB | 17.75% | 55.7 MiB / 0% | 488.9 MiB / 0% |
+
+Compare sent no API requests in these sampling windows. The browser reported five running infinite animations in normal mode and none in Performance Mode.
+
+## V39 final validation
+
+- Windows, Node.js 24.19.0, and headless Microsoft Edge with Playwright. `start-maltrace.bat --check` resolved Node, Ghidra, a full JDK, and GNU objdump after the folder move.
+- Three passes of `node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs`: **23 passed per run**, including low memory, missing dependencies, cache/version/schema invalidation, cancellation, and temporary-file cleanup.
+- Browser suites passed at **1280, 830, and 390 px**, covering analysis mode, Settings, Compare and report compatibility, Encyclopedia, static comparison, mock CAPE, and remote retrieval. The V39 remote fixture exercised wrong credentials, an unfinished task, invalid or mismatched reports, redirect rejection, credential echo rejection, and successful report retrieval. It also validated the JSON export and generated a Chromium PDF from the print view. A 390 px first-viewport layout regression was corrected and retested.
+- No live CAPE server, live remote HTTPS service, or real Ghidra execution was used. The loopback fixture covers the read-only HTTP contract; production connections require verified HTTPS.
+
+### Local measurements
+
+`tests/v39-browser.cjs` ran sequentially at the three widths. Startup is child process launch to loopback listening; Compare ready is navigation to visible heading; mode response is the elapsed time from selection to the second animation-frame callback. RAM and CPU came from the host hardware API; CPU is a whole-system sample during the run, not MalTrace process CPU.
+
+| Viewport | Server startup | Compare ready | Mode response | Available RAM | System CPU |
+|---|---:|---:|---:|---:|---:|
+| 1280 px | 115 ms | 296 ms | 87 ms | 5,994 MiB | 23.5% |
+| 830 px | 113 ms | 375 ms | 77 ms | 6,109 MiB | 23.1% |
+| 390 px | 114 ms | 345 ms | 77 ms | 6,091 MiB | 14.9% |
+
+## Windows launcher and evidence updates
+
+- `start-maltrace.bat --check` verified Node.js 24.19.0, the Ghidra 12.1.3 launcher, a full JDK, and GNU objdump paths. A separate startup check confirmed the batch starts the loopback server in demo mode and exposes the configured Ghidra status without invoking Ghidra.
+- `node --test tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs tests/server-hardening.cjs` passed seven tests using in-memory data, mock CAPE, and a fake headless launcher. The hardening tests cover off-host HTTP rejection, credential filtering, and status replay after an interrupted report.
+- The ten browser suites passed in headless Edge with Playwright. They covered separate same-hash runs, synthetic labels, failed saves and retry, report export, CAPE resume after reload without a second upload, graph controls, and Compare workspace layouts at 1280, 830, and 390 px. The Windows automatic comparison test uses a fake `.bat` that returns synthetic assembly, not real Ghidra.
+- No executable specimen or real CAPE/Guacamole lab was used. Real Ghidra decompilation and indexing were not validated by these checks.
+
+## v38: Compare workspace
+
+`node tests/compare-workspace.cjs` verifies a fresh browser opens Compare without a setup modal, its metrics start within the first viewport, filters and evidence open on demand, and the native reference picker and searchable combobox stay in sync. The suite checks keyboard selection and dismissal, pointer selection, manual setup, cross-workspace navigation, and no horizontal overflow. Set `MT_TEST_WIDTH` to 1280, 830, or 390 to cover the three layouts. Web layout checks use Chromium and do not require a CAPE or Ghidra installation.
+
+## v37: CAPE screenshot gallery and Live VM
+
+- `node --test tests/sandbox-artifacts.cjs` checks ZIP ordering, raster filtering, rejected entries, and size limits.
+- `node tests/sandbox-session.cjs` drives Chromium against the real MalTrace server and a controlled CAPE server with test PNG artifacts and a test console. It checks the interactive request, per-task console URL, embedded keyboard input, automatic console close, gallery pagination and zoom, report hash verification, empty galleries, and task-scoped access. Set `MT_TEST_WIDTH` to 1280, 830 or 390 for the three viewport runs.
+- A real CAPE/Guacamole/KVM lab was not available for these tests. Browser-level input is verified against a fixture, not against a Windows VM. Before testing with other files, verify the console and screenshot route for the same benign task on your actual CAPE installation.
+
+## v36: Automatic Code Compare
+
+Run `node --test tests/auto-compare-core.cjs` to check ranking controls, one-to-one matching, and unsupported/limited cases. The Chromium suite `node tests/auto-compare-browser.cjs` uses the real local server with a controlled Ghidra launcher on Linux or Windows. It checks synthetic ranking and visible assembly, the index HTTP endpoint, selection and validation of PE inputs, report SHA-256 matching, an explicit ATT&CK function citation, and no external requests. Set `MT_TEST_WIDTH` to 1280, 830, or 390 and `CHROME_PATH` to a compatible browser if needed.
+
+The browser suite substitutes the Ghidra launcher; it does not verify Java script compilation or end-to-end indexing with a live Ghidra installation. For that, use the real launcher from Setup Guide and two known benign Windows programs.
+
+## v35.1: regression checks
+
+The new suite, `tests/compare-regressions.cjs`, covers eight failures reproduced on v35: a blank public-pair view after import; an open MITRE reference lost when adding evidence; an exact weighted match displayed as >99%; CAPE reports with process or timeline context refused at import; equal timestamps putting call 10 before call 2; repeated imports duplicating evidence; the 200-report limit counting demos; and outdated pseudocode remaining visible after an RVA change. The last test also checks delayed replies. CAPE inputs are synthetic. The Ghidra UI test supplies controlled HTTP replies; it does not execute Ghidra, a VM, or an executable.
+
+To reproduce the regression suite, install Playwright and Chromium for development and run `node --test tests/compare-regressions.cjs`. Set `MT_TEST_WIDTH` to 1280, 830, or 390 to vary the viewport, `CHROME_PATH` for a custom Chromium executable and `MT_TEST_PORT` to change the loopback test port. The regular application still requires no npm install.
+
+## v35: explaining a match and recording CVSS
+
+`tests/compare-insights.cjs` starts the actual Node server and exercises the app in a fresh Chromium browser. The release check uses three viewport widths: 1280, 830 and 390 pixels. The test imports the bundled walkthrough; verifies the 42% → 63% local change, ties in count mode, static and dynamic proof, the Next check, all-profile ranking and MITRE ID deduplication; switches CVSS versions; saves a zero score; checks missing ratings, export and reload; and rejects a conflicting rating, an out-of-range score and a mismatched vector. It checks for uncaught page errors and blocks external network requests. The five earlier browser suites are also included.
+
+To reproduce, use Playwright with Chromium installed and run `node tests/compare-insights.cjs` three times, setting `MT_TEST_WIDTH` to 1280, 830 and 390. Set `CHROME_PATH` if using an external Chromium binary. The application itself has no npm dependency. The new tests use synthetic JSON and a bundled catalog. They do not execute a specimen, contact CAPE or run a live Ghidra installation.
+
+## v34: Encyclopedia interactive graph
+
+The Encyclopedia and Analyze suites cover the shared graph renderer. The
+Encyclopedia suite checks Fit, reset, mouse drag and wheel zoom, node details,
+source links, domain filtering, mobile layout and matching graph and text
+technique nodes in all 50 catalog profiles. The Analyze suite checks the
+existing process graph controls and node selection.
+
+## v33: Encyclopedia documented behavior tree
+
+The Encyclopedia browser suite checks that the tree contains the same
+technique mappings as the existing tables across all 50 ATT&CK profiles.
+It also checks default visibility, expand/collapse, the ICS filter, source
+links, the Mirai article topics, navigation, and mobile viewport width.
+
+## v32: Ranked public profile bookmarks
+
+The Chromium public-bookmarks suite checks all 50 picker scores and descending
+order, 0%, partial, 100% and unscored cases, deduplication across static and
+dynamic evidence, evidence and source links, bookmark creation, reopening,
+removal, persistence across refresh, Encyclopedia navigation and mobile width.
+Network requests to external services are blocked during the test.
+## v31: 50 public Encyclopedia reports
+
+The Chromium Encyclopedia suite opens and checks all 50 reports, verifies the
+exact membership of their Enterprise technique lists against Compare, and tests
+WannaCry's ICS rows, technique search, Lazarus group link, catalog alias and ID
+search, direct links, mobile width and navigation to Compare and back. It blocks
+external requests during testing. The public and local Compare suites verify
+the 50-profile picker and regression coverage for existing reports and demos.
+The generator produces byte-identical output from the pinned version 20.1 STIX
+bundles. No live malware, CAPE or Ghidra execution was needed for these checks.
+
+## Earlier releases
+
+The new public Compare end-to-end suite passed three consecutive Chromium runs.
+It covers the 20-profile picker, shared and one-sided technique counts, a
+zero-overlap pair, official profile and technique links, keeping the selected
+report when switching modes, importing a capa-tagged technique and applying the
+evidence filter, Encyclopedia navigation, and mobile layout. The test blocks
+external requests and confirms none are needed to compare. The existing
+Compare and Encyclopedia suites also passed. Live CAPE and Ghidra runs were
+outside these tests.
+
+
+Eleven Chromium checks passed for v14, including navigation into Compare from an analysis result and directly from the main menu, animated blue background, library import/export, desktop and mobile layouts, and reduced motion.
+
+The v13 Chromium checks cover ring motion in both modes, pausing the rings, and disabling ring motion with reduced motion.
+
+The v12 Chromium checks cover animated background movement, intermediate opacity in both directions when switching rooms, and instant switching with reduced motion.
+
+The v11 browser checks verify that the bundled icons resolve locally, survive label updates, and preserve explicit button labels.
+
+The v10 Chromium checks cover both aura modes, retaining the loaded PE when switching modes, browser back and reload, pausing motion, reduced motion, and viewport widths from 360 to 1366 pixels. The demo, import, compare, export, static inspection, and objdump browser regression checks also passed. CAPE and Ghidra backends are unchanged; their integration entries below describe the v9 baseline.
+
+The dashboard was tested in Chromium 158 on Linux, with Node.js 24.22.3. Browser tests used a benign Windows PE and synthetic reports. MalTrace did not execute the PE.
+
+| Flow | Coverage |
+| --- | --- |
+| Startup and demo | Dashboard with CAPE and Ghidra unconfigured; demo report, controls and simulated evidence |
+| Comparison | Built-in profile selection and matching source details, saved reports, evidence filter and ranking method |
+| Library | MalTrace, capa and CAPE JSON import; merge by SHA-256; malformed JSON message; export; reload persistence; warning when saved data cannot be read |
+| Static inspection | PE metadata and imports, offset navigation and hex paging, string filtering, text listing paging/filtering |
+| Assembly | Native GNU objdump 2.44 on Linux; decode a benign x64 PE, filter instructions, carry RVA into Decompile |
+| Decompile | Live Ghidra 12.0.4 with Temurin JDK 21 on Linux; assembly and C-like pseudocode for the entry function of a benign x64 PE |
+| Layout | 1440px and 390px Chromium viewports; mobile navigation and overflow; keyboard skip link |
+| CAPE client | Local mock API; benign file submission, report polling, rendering and download, saving, comparison, and rejection of a mismatched SHA-256 |
+| Live Windows CAPE lab | Pending; the mock does not launch a Windows guest |
+| Windows launcher paths | Pending on a Windows installation |
+
+## Try it on Windows
+
+1. Stop the old server, extract v26 to a new folder, then run `node server.mjs` in that folder.
+2. Use the same address as before, <http://127.0.0.1:8765/>. Select **Explore the demo → Compare with built-in profiles → WannaCry** to see evidence for a shared technique in the simulated report.
+3. Select **Expert Workbench → Open executable** and use a benign EXE. Check **PE layout**, **Hex view**, and **Strings**. With GNU objdump set up, open **Assembly**.
+4. With Ghidra and its matching JDK configured, open **Decompile** and select **Decompile function**. Expect assembly and C-like pseudocode. If this fails, record the engine status, the exact error text, and the Ghidra and JDK versions.
+5. After configuring a CAPE lab, submit a benign Windows program you control to verify one full sandbox round trip. **Configured** means MalTrace has settings; it does not establish that the lab has successfully run a sample.
+
+The v16 Chromium regression suite passed, as did the simulated CAPE API flow: submit a benign test file, receive synthetic evidence, open a summary evidence link, verify sorted call timestamps, verify the source field and reported result, download and save the report, compare it, and reject a mismatched sample hash. No live CAPE run was performed for v16.
+
+The v17 Chromium suite passed, including opening a demo process branch, following a run-level observation to the original JSON field, leaving malformed or missing parent links unresolved, and checking the Connections layout at mobile width. No live CAPE test was run for v17.
+
+The v18 Chromium suite passed, including navigating from Expert evidence to its original value, accessing fields without a dedicated view, filtering and paging an array, and rendering HTML-like evidence as inert text. No live CAPE test was run for v18.
+
+The v19 Chromium tests verify that the embedded complex demo matches the shipped JSON, shows 26 processes, exposes capped evidence and timeline counts, opens extra raw fields, and can enter Compare. No executable was run for Aurora Case.
+
+The v20 Chromium suite verified the Aurora graph (26 nodes, 25 recorded links), click-to-evidence navigation, the alternate process list, and that the graph scrolls within the page at mobile widths. No live CAPE test was run for v20.
+
+The v21 Chromium regression suite passed all 16 checks. The onboarding check covered the fresh browser launch, Back and Next, download links, finishing and skipping, reopening from Setup Guide, Escape, and fit at 390px. A simulated browser speech engine verified that narration only starts on request, selects Indonesian when available, and stops when switching steps. This did not test audio playback, Windows setup, or a live CAPE lab.
+
+The v22 browser fixture uses synthetic CAPE-shaped JSON. It checks default Overview, Detailed, matching evidence and score explanation, network-only import, DNS/packet/failure/success distinctions, missing telemetry, a clickable original field path with a bounded excerpt, the persisted analyst severity and triage filter, public profile coverage, the three-case demo, and mobile overflow. No live CAPE execution or real network impact was tested.
+
+To run the bundled v22 check, provide Playwright and Chromium, then run `node tests/compare.cjs` from the project directory. Set `CHROME_PATH` if using a custom Chromium binary.
+
+The full v21 Chromium regression suite also passed all 16 checks against v22.
+
+V23: verified the Assembly controller against a live local GNU objdump server using a benign x64 PE. The test covered normal .text decoding, rejection of .rdata by default, opt-in previews of .rdata and .idata, file offset mapping, the absence of a Decompile handoff for data, and rejection of an unmapped RVA. Browser end-to-end and Windows runs were not performed for v23.
+
+### v24: Ghidra and the original complex EXE
+
+Linux, Ghidra 12.1.3, and Temurin JDK 21. Analysis was static; the Windows binaries were not executed.
+
+- Baseline v23: the original complex EXE returned the generic launcher error at both entry RVA `0x74640` and application RVA `0x110080`. The small fixture still returned the entry function.
+- Direct headless import with the old 35-second analysis budget: the complex EXE produced 1,381,846 bytes of combined diagnostics and hit that analysis timeout, but the post-script recovered the startup function. The previous 512 KiB output buffer could stop this run before the result was returned.
+- v24, real local API: the original complex EXE returned assembly and pseudocode at `0x74640` (`_rt0_amd64_windows`, 62.4 seconds) and `0x110080` (`main.main`, 63.9 seconds). The small fixture still returned its entry at `0x1000` (8.0 seconds).
+- Simulated launcher and script responses verified a clear missing-JDK message, a flagged partial result, and a timeout without a result. Server and browser scripts passed Node syntax checks. The v24 Windows launcher was not tested in this environment.
+
+### v25: Compare changes
+
+The new Compare browser suite passed three independent runs. Each run used a
+fresh Chromium browser and local server, synthetic CAPE-style input and demo
+data, plus actual Ghidra 12.1.3 and Temurin JDK 21 analysis of RVAs 0x1020 and
+0x1040 from the benign small fixture. The Windows EXE was not executed.
+The suites also checked page overflow at 390, 768, and 1280 CSS pixels.
+
+Each run verified:
+- conflicting connection outcomes even without timestamps; missing telemetry versus not observed in the available slice; and evidence links;
+- ordered process/file/socket API alignment, the different outcome, and the Static only filter;
+- separate finding and behavior coverage, ranking, report import, review persistence and public profiles;
+- aligned assembly, preserved constants, a highlighted 4 → 5 pseudocode change, clickable Ghidra line mappings, and invalid RVA rejection.
+
+The prior 16-check Chromium suite also passed once against v25. Neither CAPE
+live execution nor the Windows Ghidra launcher was exercised in this environment.
+
+To replay the browser suite, install Playwright and Chromium, configure the
+Ghidra launcher, set MT_GHIDRA_TEST_EXE to the benign small fixture's path,
+and run `node tests/compare.cjs`. Set CHROME_PATH if needed; set MT_TEST_WIDTH
+to change the final viewport check. Without MT_GHIDRA_TEST_EXE, the live
+two-function test is skipped and the built-in code demo is still checked.
+
+The original complex Go fixture also passed a v25 live API check at RVA 0x110080: main.main returned with 21 pseudocode lines mapped to instruction addresses, in 62.56 seconds.
+
+
+### v26: Malware Encyclopedia
+
+The Chromium Encyclopedia suite opened all five articles and checked category
+and alias searches, empty results and reset, references and article navigation,
+keyboard focus, direct links and reload, browser history, unknown articles,
+mobile overflow, and returning to Compare. It ran with CAPE and Ghidra
+disabled and external requests blocked. To reproduce, run
+`node tests/encyclopedia.cjs` with Playwright and Chromium available.
+
+The existing 16-check Chromium suite passed after its navbar expectation was updated for Encyclopedia; the Compare browser suite also passed without live Ghidra.
+
+### v27: Process graph pan and zoom
+
+Chromium passed tests for mouse drag, wheel zoom anchored to the cursor,
+keyboard pan, fit and reset, node click versus dragging from a node, and
+page overflow at mobile width. The existing Aurora graph test also passed:
+26 process nodes and 25 recorded edges, selecting the collector and opening
+its original evidence. The test uses Fit before clicking an offscreen node.
+To rerun the interaction checks, use `node tests/process-graph.cjs` with
+Playwright and Chromium installed.
+
+### v28: English product copy
+
+The Encyclopedia Chromium suite passed for all five translated articles,
+including English search labels, citation accessibility labels, navigation,
+filters, and empty and missing-article states. The 16-check regression
+suite passed, including the translated Setup Guide controls and progress
+text. A simulated speech engine verified the English utterance and voice
+selection; actual audio depends on the browser and installed voices.
+
+### v29: Technique IDs and defensive response
+
+The Chromium Compare suite passed. It checked a supported shared ATT&CK ID
+and its official link, sample versus profile evidence, defensive guidance,
+static filtering, no ATT&CK C2 label from socket traffic alone, and OWASP
+notes that require evidence and survive reload only for the selected sample.
+Existing comparison and triage flows also passed. Tests used synthetic reports;
+live Ghidra was not needed for this change.

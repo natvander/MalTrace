@@ -1,0 +1,31 @@
+# Build / packaging output
+.dist/
+node_modules/
+
+# Local MalTrace state (settings, connection profiles, cache)
+.maltrace-v39/
+.maltrace*/
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Never commit samples or analysis artifacts
+*.exe
+*.dll
+*.sys
+*.bin
+*.scr
+*.zip
+*.7z
+samples/
+
+# Tool / OS noise
+__pycache__/
+*.pyc
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
+.DS_Store

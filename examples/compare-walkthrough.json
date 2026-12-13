@@ -1,0 +1,80 @@
+[
+  {
+    "schema": "maltrace/v1",
+    "name": "Case 35 (synthetic)",
+    "sha256": "c3f16dd2069435c24e416783bd311a4158423ff9f69bf320781ae14e11765e12",
+    "findings": [
+      {
+        "id": "attack-t1083",
+        "label": "File and Directory Discovery",
+        "source": "static",
+        "evidence": "Illustrative fixture \u00b7 static note A tags file enumeration"
+      },
+      {
+        "id": "attack-t1486",
+        "label": "Data Encrypted for Impact",
+        "source": "dynamic",
+        "evidence": "Illustrative fixture \u00b7 scenario annotation A tags file changes; impact is unverified"
+      }
+    ],
+    "vulnerabilities": [
+      {
+        "id": "CVE-2099-35001",
+        "ratings": {
+          "3.1": {
+            "score": 7.5,
+            "source": "Fictional teaching record; illustrative score, not a published CVE."
+          },
+          "4.0": {
+            "score": 8.7,
+            "source": "Fictional teaching record; illustrative score, not a published CVE."
+          }
+        }
+      }
+    ]
+  },
+  {
+    "schema": "maltrace/v1",
+    "name": "Inventory reference (synthetic)",
+    "sha256": "01638347f378676721f2298ed3d5ee546fc5f084c9457144227eb8b892bddc5c",
+    "findings": [
+      {
+        "id": "attack-t1083",
+        "label": "File and Directory Discovery",
+        "source": "static",
+        "evidence": "Illustrative fixture \u00b7 static note B tags file enumeration"
+      },
+      {
+        "id": "attack-t1047",
+        "label": "Windows Management Instrumentation",
+        "source": "dynamic",
+        "evidence": "Illustrative fixture \u00b7 run B tags a management action"
+      }
+    ]
+  },
+  {
+    "schema": "maltrace/v1",
+    "name": "File-change reference (synthetic)",
+    "sha256": "67afafb366f9c564127fba0b70e2797903f9be0aadefc8e579ce5c1ad8a629b4",
+    "findings": [
+      {
+        "id": "attack-t1083",
+        "label": "File and Directory Discovery",
+        "source": "static",
+        "evidence": "Illustrative fixture \u00b7 static note C tags file enumeration"
+      },
+      {
+        "id": "attack-t1486",
+        "label": "Data Encrypted for Impact",
+        "source": "dynamic",
+        "evidence": "Illustrative fixture \u00b7 scenario annotation C tags file changes; impact is unverified"
+      },
+      {
+        "id": "attack-t1047",
+        "label": "Windows Management Instrumentation",
+        "source": "static",
+        "evidence": "Illustrative fixture \u00b7 static note C tags a management capability"
+      }
+    ]
+  }
+]

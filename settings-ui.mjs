@@ -1,0 +1,199 @@
+const dialog=$('settings-dialog');
+let values, timer, refreshing=false, jobSnapshot='';
+const performanceKey='maltrace.performance.v1';
+const section=id=>$(id+'-settings').open&&!$(id+'-settings').closest('[data-settings-group]').hidden;
+const size=bytes=>(bytes/1024**3).toFixed(1)+' GiB';
+const modeLabel=mode=>({lightweight:'Lightweight',local:'Local',remote:'Remote'})[mode];
+const post=(path,data={})=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+const message=text=>{$('settings-status').textContent=text};
+
+const fields={
+  hardware:[
+    ['localRam','Local: total RAM (MiB)',512,1048576],['localAvailable','Local: available RAM (MiB)',128,1048576],
+    ['localCores','Local: logical CPU cores',1,256],['localDisk','Local: free disk (MiB)',128,1048576],
+    ['remoteRam','Remote: minimum total RAM (MiB)',512,1048576],['lowMemory','Low memory warning (MiB)',128,65536],
+    ['interval','Monitoring interval (ms)',1000,60000]
+  ],
+  queue:[['concurrency','Concurrent local tasks',1,2],['timeout','Running time limit (seconds)',5,190]],
+  cache:[['cacheMiB','Cache limit (MiB)',8,256]]
+};
+for(const [group,controls] of Object.entries(fields)){
+  for(const [name,label,min,max] of controls){
+    const field=el('label','field',label),input=el('input');
+    Object.assign(input,{name,type:'number',required:true,min,max});
+    field.append(input);$(group+'-fields').append(field);
+  }
+}
+function setPerformance(on){
+  document.body.toggleAttribute('data-performance',on);
+  try{localStorage.setItem(performanceKey,on?'1':'0')}catch{}
+}
+try{if(localStorage.getItem(performanceKey)==='1')setPerformance(true)}catch{}
+function fillSettings(data){
+  values=data.values;
+  for(const [group,controls] of Object.entries(fields)){
+    const form=$(group+'-form');
+    for(const [name] of controls)form.elements[name].value=values[name];
+  }
+  $('hardware-form').elements.performance.checked=values.performance;
+  setPerformance(values.performance);
+}
+function describe(h){
+  const disk=h.disk?size(h.disk.free)+' free on the analysis volume':'Analysis volume unavailable';
+  return `Recommended: ${modeLabel(h.recommendation)} · ${size(h.totalRam)} RAM (${size(h.availableRam)} available) · ${h.cores} logical CPU cores · ${disk}.`;
+}
+function renderHardware(h){
+  $('hardware-summary').textContent=describe(h);
+  const readings=[
+    ['CPU',h.cpu===null?'Collecting first sample':Math.round(h.cpu)+'%'],
+    ['RAM',size(h.totalRam-h.availableRam)+' used / '+size(h.totalRam)],
+    ['Disk',h.disk?size(h.disk.total-h.disk.free)+' used / '+size(h.disk.total):'Unavailable']
+  ];
+  $('resource-readout').replaceChildren(...readings.flatMap(([label,text])=>[el('dt','',label),el('dd','',text)]));
+  $('memory-warning').hidden=!h.lowMemory;
+}
+function renderQueue({jobs}){
+  const snapshot=JSON.stringify(jobs);
+  if(snapshot===jobSnapshot)return;
+  jobSnapshot=snapshot;
+  $('queue-list').replaceChildren(...jobs.map(job=>{
+    const row=el('li','',job.kind+' · '+job.state+' · '+job.progress+' ');
+    if(['Pending','Running'].includes(job.state)){
+      const button=el('button','button subtle','Cancel');button.type='button';
+      button.setAttribute('aria-label','Cancel '+job.kind+' analysis');
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{await post('/api/queue/cancel',{id:job.id});renderQueue(await api('/api/queue'))}
+        catch(err){message(err.message);button.disabled=false}
+      };
+      row.append(button);
+    }
+    return row;
+  }));
+  if(!jobs.length)$('queue-list').append(el('li','muted','No local analysis jobs yet.'));
+}
+function renderCache(data){
+  $('cache-summary').textContent=`${data.entries} cached reports · ${(data.bytes/1024**2).toFixed(2)} MiB used · ${data.hits} cache hits.`;
+  $('cache-history').replaceChildren(...data.history.map(row=>el('li','',new Date(row.time).toLocaleString('en')+' · '+row.kind+' · '+(row.hit?'Cache hit':'Analysis completed'))));
+}
+function canMonitor(){return dialog.open&&!document.hidden&&section('performance')&&(section('resource')||section('queue'))}
+function schedule(){
+  clearTimeout(timer);
+  if(!refreshing&&canMonitor())timer=setTimeout(update,0);
+}
+async function update(){
+  if(!canMonitor())return;
+  refreshing=true;
+  try{
+    const requests=[];
+    if(section('resource'))requests.push(api('/api/hardware').then(data=>{if(dialog.open&&!document.hidden)renderHardware(data)}));
+    if(section('queue'))requests.push(api('/api/queue').then(data=>{if(dialog.open&&!document.hidden)renderQueue(data)}));
+    await Promise.all(requests);
+  }catch(err){if(dialog.open)message(err.message)}
+  finally{
+    refreshing=false;
+    if(canMonitor())timer=setTimeout(update,Math.max(values?.interval||2500,values?.performance?5000:0));
+  }
+}
+function fillTools(metadata,paths){
+  $('dependency-fields').replaceChildren(...Object.entries(metadata).map(([id,tool])=>{
+    const group=el('section','compare-block'),label=el('label','field',tool.name+' executable path');
+    const input=el('input');input.name=id;input.value=paths[id]||'';input.maxLength=1024;input.spellcheck=false;
+    input.placeholder='Use automatic detection';
+    const status=el('p','muted','Not checked');status.id='dependency-'+id;
+    label.append(input);group.append(label,status,referenceLink('Official '+tool.name+' download',tool.url));
+    return group;
+  }));
+  $('check-dependencies').disabled=$('save-dependencies').disabled=false;
+}
+async function checkTools(){
+  const {tools}=await post('/api/dependencies');
+  for(const [id,tool] of Object.entries(tools)){
+    const status=$('dependency-'+id);
+    status.replaceChildren(el('strong','',tool.status),document.createTextNode(' · Version: '+(tool.version||'Unknown')+' · Path: '+(tool.path||'Not detected')));
+  }
+}
+async function action(work){
+  message('Working…');
+  try{await work();message('Settings updated.')}
+  catch(err){message(err.message)}
+}
+for(const group of Object.keys(fields)){
+  $(group+'-form').onsubmit=event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const patch=Object.fromEntries(fields[group].map(([name])=>[name,form.elements[name].valueAsNumber]));
+    if(group==='hardware')patch.performance=form.elements.performance.checked;
+    action(async()=>{
+      fillSettings(await post('/api/settings',{values:patch}));
+      if(group==='hardware')renderHardware(await api('/api/hardware'));
+      if(group==='cache')renderCache(await api('/api/cache'));
+      schedule();
+    });
+  };
+}
+$('check-dependencies').onclick=()=>action(checkTools);
+$('dependency-form').onsubmit=event=>{
+  event.preventDefault();
+  if($('save-dependencies').disabled)return;
+  const paths=Object.fromEntries(['ghidra','java','capa','objdump'].map(id=>[id,event.currentTarget.elements[id].value.trim()]));
+  const approval=$('tool-approval').value.trim();
+  action(async()=>{
+    await post('/api/settings',{paths,approval});
+    $('tool-approval').value='';
+    await checkTools();
+    if(isLocalAnalysis()){checkDisassemblyConfig();checkDecompileConfig()}
+  });
+};
+$('clear-cache').onclick=()=>{
+  if(!confirm('Clear cached local analysis reports and cache history? Your report library is kept.'))return;
+  action(async()=>renderCache(await post('/api/cache/clear',{confirm:true})));
+};
+$('settings-open').onclick=async()=>{
+  dialog.showModal();$('settings-title').focus();
+  $('check-dependencies').disabled=$('save-dependencies').disabled=true;
+  message('Reading local settings…');
+  try{
+    const [data,hardware]=await Promise.allSettled([api('/api/settings'),api('/api/hardware')]);
+    if(!dialog.open)return;
+    if(hardware.status==='fulfilled')renderHardware(hardware.value);
+    else $('hardware-summary').textContent='Hardware information is unavailable.';
+    if(data.status==='rejected')throw data.reason;
+    fillSettings(data.value);fillTools(data.value.tools,data.value.paths);
+    if(section('cache'))renderCache(await api('/api/cache'));
+    message('');schedule();
+  }catch(err){message(err.message)}
+};
+$('settings-analysis-mode').onchange=event=>{
+  $('analysis-mode').value=event.target.value;
+  $('analysis-mode').dispatchEvent(new Event('change'));
+};
+const groups=[...dialog.querySelectorAll('[data-settings-group]')];
+let openedBeforeSearch=null;
+$('settings-search').oninput=event=>{
+  const terms=event.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if(terms.length&&!openedBeforeSearch)openedBeforeSearch=groups.map(group=>group.open);
+  let matches=0;
+  groups.forEach((group,index)=>{
+    const words=(group.firstElementChild.textContent+' '+group.dataset.keywords).toLowerCase();
+    const match=terms.every(term=>words.includes(term));group.hidden=!match;
+    if(match)matches++;
+    if(terms.length&&match)group.open=true;
+    else if(!terms.length&&openedBeforeSearch)group.open=openedBeforeSearch[index];
+  });
+  if(!terms.length)openedBeforeSearch=null;
+  $('settings-search-status').textContent=terms.length?(matches?matches+' matching settings sections.':'No matching settings.'):'';
+  schedule();
+};
+$('settings-close').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{clearTimeout(timer);$('settings-open').focus()});
+for(const name of ['resource','queue','performance'])$(name+'-settings').addEventListener('toggle',schedule);
+$('cache-settings').addEventListener('toggle',async()=>{
+  if(!dialog.open||!section('cache'))return;
+  try{renderCache(await api('/api/cache'))}catch(err){message(err.message)}
+});
+document.addEventListener('visibilitychange',schedule);
+$('setup-open').addEventListener('click',async()=>{
+  try{$('setup-hardware').textContent=describe(await api('/api/hardware'))}
+  catch{$('setup-hardware').textContent='Hardware recommendation unavailable. Start the local MalTrace server to check this computer.'}
+});

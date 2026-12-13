@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+MalTrace is a local, loopback-only dashboard for reviewing Windows malware analysis reports (CAPE sandbox JSON, MITRE ATT&CK public profiles, Ghidra/objdump static output). It has **no npm dependencies and no build step**: a single Node.js (≥ 22.2) server plus plain browser scripts. User-facing docs live in `README.md`, `CONFIGURATION.md` (env vars, settings, report schema) and `VERIFICATION.md` (per-version test notes).
+
+**Several agents work on this repo in parallel, each with its own context. Before you change anything, read `AGENTS.md`, claim your task there, work on your own git branch, and log your result there when done.**
+
+## Commands
+
+```sh
+node server.mjs                     # serve http://127.0.0.1:8765/ (MALTRACE_PORT to change)
+start-maltrace.bat                  # Windows launcher: checks Node, finds Ghidra/JDK/objdump, then runs server.mjs
+start-maltrace.bat --check          # resolve tool paths only; does not start the server
+```
+
+Tests come in two kinds (Playwright is only a dev/test dependency; install it and Chromium separately — the app itself never needs `npm install`):
+
+```sh
+# node:test suites (no browser except compare-regressions)
+node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs
+node --test tests/auto-compare-core.cjs           # single suite
+
+# Standalone Playwright scripts — run each one directly with node, not node --test
+node tests/compare-workspace.cjs
+```
+
+Browser test env vars: `MT_TEST_WIDTH` (release checks use 1280, 830 and 390), `CHROME_PATH` (custom Chromium/Edge), `MT_TEST_PORT`. Each browser test spawns its own `server.mjs` on a test port with `MALTRACE_CAPE_URL`/`TOKEN` blanked, and often sets a temporary `MALTRACE_DATA_DIR`. Most tests block external network requests and fail on uncaught page errors. CAPE, remote servers and Ghidra are always mocks or fixtures (fake launcher `.bat`, loopback CAPE). `MALTRACE_REMOTE_LOOPBACK=1` allows loopback remote profiles for mocks.
+
+To regenerate the ATT&CK data: `python tools/build-attack-catalog.py <enterprise-stix.json> <ics-stix.json>`. This rewrites `attack-catalog.js` and `attack-reports.js`, which are generated and very large. Do not hand-edit them.
+
+## Architecture
+
+**Server (`server.mjs`, ES modules).** A single `http.createServer` handler that routes with `req.method` and exact `req.url` comparisons (`/api/settings`, `/api/analyze`, `/api/decompile`, `/api/code-index`, `/api/disassembly`, `/api/remote/*`, `/api/queue`, `/api/cache`, …). Key points:
+- Every static asset is read with `readFileSync` **at startup** and served from memory. After you edit a frontend file, restart the server. To add a new frontend file, register it in `server.mjs` (the `autoFiles` map or an explicit route) and add a `<script>` tag in `index.html`.
+- Security hardening is part of the design: it binds only to `127.0.0.1` and checks the `Host` and `Sec-Fetch-Site` headers. CAPE must be a private IPv4 over verified HTTPS (HTTP is allowed only on loopback), and tokens stay in server memory. Responses never echo tokens. `tests/server-hardening.cjs` enforces this. The CSP sits in `index.html`; the server rewrites `frame-src` only when CAPE embedding is enabled.
+- Ghidra integration copies `ghidra/MalTraceDecompile.java` / `MalTraceIndex.java` into a temp dir and runs `analyzeHeadless` as a post-script. A hash of those two files (`scriptIdentity`) is part of the cache key.
+
+**Server helper modules:**
+- `local-services.mjs`: `AppError`, persistent settings (`MALTRACE_DATA_DIR`, default `~/.maltrace-v39`), dependency detection, hardware info, the bounded job queue (one job at a time, with a timeout), the result cache, and `runTool`/`safeCmdArg` for spawning external tools safely on Windows.
+- `remote-reports.mjs`: read-only CAPE-compatible remote profiles (connection test, task view and report import).
+- `sandbox-artifacts.mjs`: bounded ZIP parsing for CAPE screenshot archives.
+- `auto-match.mjs`: function-index parsing and assembly-similarity ranking. It is shared by the server and the browser (`auto-compare.mjs` imports it).
+
+**Frontend.** `index.html` is a ~330 KB monolith containing the CSS, the markup, a large inline script, and embedded demo data (`<script id="complex-demo-data">`). The other `.js`/`.mjs` UI files (`compare-ui.js`, `compare-insights.js`, `compare-workspace.js`, `encyclopedia.js`, `report-schema.js`, `settings-ui.mjs`, `remote-ui.mjs`, `sandbox-ui.mjs`, `auto-compare.mjs`) mostly load as **classic scripts that share globals**, for example `$ = id => document.getElementById(id)` defined in `index.html`. Script order in `index.html` therefore matters. The report library and preferences persist in `localStorage` under versioned keys such as `maltrace.compare.view.v1`. Compare is the landing page.
+
+**Report format.** `report-schema.js` defines the unified export (`schema: "maltrace/v1"`, `schemaVersion: 2`, with sources `file-import | local-static | cape-lab | remote-server`). Legacy and raw CAPE JSON must keep importing; `CONFIGURATION.md` documents the fields. Missing telemetry stays "unavailable" and must not be treated as evidence of absence. `compare-insights.js` explains the scorer, and analyst ratings (CVSS) are never fed back into scoring.
+
+## Conventions
+
+- The code is dense, minified-style JS (short names, few line breaks). Match the surrounding style rather than reformatting.
+- Each release adds a section to `VERIFICATION.md` and `CHANGELOG.md` and usually a regression test in `tests/`. Bug fixes typically come with a reproducing test (see `tests/compare-regressions.cjs`).
+- Keep everything offline: no CDN assets and no external requests (browser tests assert this).

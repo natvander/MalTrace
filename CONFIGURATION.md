@@ -1,0 +1,28 @@
+# MalTrace configuration
+
+Start with `start-maltrace.bat` on Windows or `node server.mjs`. The dashboard defaults to `http://127.0.0.1:8765/`. `MALTRACE_PORT` changes the loopback port. Browser preferences and the report library are scoped to the browser profile and dashboard address. Keep the same address to retain your library after moving the application folder.
+
+| Setting | Where to change it |
+|---|---|
+| Preferred analysis mode | Header selector or Settings → Analysis Modes. Recommendations appear in Setup Guide and Settings without changing the selection. |
+| Optional tools | Settings → Dependencies. Use the terminal configuration code to save trusted absolute paths. A blank path restores launch environment or PATH detection. Launch overrides: `MALTRACE_GHIDRA_HEADLESS`, `JAVA_HOME`, `MALTRACE_CAPA`, `MALTRACE_OBJDUMP`. |
+| Resources, performance and local queue | Settings → Performance. Default polling is 2,500 ms, low-memory warning threshold is 512 MiB, and one job runs at a time with a 190-second queue execution limit. |
+| Cache and state directory | Settings → Cache and Storage. `MALTRACE_DATA_DIR` overrides the default `~/.maltrace-v39` directory for settings, connection profiles and local result cache. Avoid sharing an active directory across server instances. |
+| Existing CAPE sandbox | `MALTRACE_CAPE_URL`, `MALTRACE_CAPE_TOKEN`, and the optional `MALTRACE_CAPE_LIVE` and `MALTRACE_CAPE_EMBED` settings. This configured lab workflow remains separate from read-only profiles. |
+
+## Remote profiles
+
+Use Settings → Remote Connections. The URL must be a literal private RFC 1918 IPv4 address over verified HTTPS with the exact `/apiv2/` base. The supplied certificate must be trusted by Node.js and valid for the IP. Hostnames, public IPs, redirects, URL credentials, and query strings are rejected. `MALTRACE_REMOTE_LOOPBACK=1` explicitly allows IPv4 loopback for local mocks; leave it unset for normal use. The token is sent only to the selected API and held in server memory. It is not stored with the profiles, included in the export, or returned by a dashboard API.
+
+Use a least-privilege CAPE token permitting only task list, task status and completed report reads. The connection test uses `GET tasks/list/?limit=1`. Imports use `GET tasks/view/<id>/` and, for reported tasks, `GET tasks/get/report/<id>/`. MalTrace validates the body and the sample SHA-256 format but cannot verify the reported hash without the original binary. Only CAPE-compatible APIs are supported; other servers can still export JSON for file import.
+
+## Report schema
+
+Exports retain `schema: "maltrace/v1"` for older readers. `schemaVersion: 2` adds:
+
+- `sample`: name, type, architecture, size and the available SHA-256, SHA-1 and MD5 values. The top-level `sha256` remains for existing Compare clients.
+- `findings`: existing static or dynamic classification, with `evidenceState` (`observed`, `inferred`, or `unavailable`) and bounded evidence `references`. `unavailable` can also mean the original report did not declare how the evidence was obtained.
+- `telemetry`: bounded process records and reported parent IDs, network observations, and timeline excerpts. Missing telemetry is not evidence that an action did not happen.
+- `attackMappings`, `evidence`, `assessment`, optional `reportedAssessment`, and `analysis`: mapped technique IDs, coverage, severity and confidence, tool versions, timestamps, and remote profile/task provenance when present. Imported assessment and locally evaluated severity are separate. Unknown values stay unknown; timestamps without a zone retain the supplied clock text.
+
+Existing report files are still readable. Reimporting an export preserves its declared source metadata but does not reestablish the trust of a live retrieval. The PDF action prints a bounded human-readable view via the browser. JSON remains the exchange format.
