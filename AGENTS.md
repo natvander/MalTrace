@@ -42,7 +42,16 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| claude-v40 | MalTrace V40 unified investigation workspace (spec in user prompt; phases below) | index.html, server.mjs, settings-ui.mjs, sandbox-ui.mjs, compare-ui.js, encyclopedia.js, local-services.mjs, new sandbox-workspace.js, tests/*, docs | 21000–21099 | in progress (branch `claude-v40`) | 2026-12-14 |
+
+V40 phases (claude-v40), one commit each:
+1. Remove Lightweight mode and the Performance Mode toggle (automatic instead); six-section navigation (Compare, Analysis [Standard/Expert], Sandbox, Encyclopedia, History, Settings).
+2. Sandbox investigation workspace and screenshot evidence system.
+3. Compare: evidence coverage / confidence / severity separation, missing evidence, metadata and screenshot comparison.
+4. Static workbench: hashes, imports/exports, entropy, function navigation, capability findings, bookmarks.
+5. Threat intelligence panel (no automatic third-party submission).
+6. Encyclopedia readability.
+7. Tests ×3, docs, version V40.
 
 ## Blockers / questions
 
