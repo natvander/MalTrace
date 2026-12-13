@@ -1,5 +1,28 @@
 # MalTrace verification
 
+## V44 release QA
+
+- **Validation: 87 of 87 passed**, run in a separate git worktree (CRLF checkout):
+  - one full regression run of all 23 suites at **1280, 830 and 390 px**;
+  - three runs of `intel-workspace`, `encyclopedia`, `encyclopedia-v40`, `threat-intel`, `analysis-mode` and `evidence-graph` at 1280 px.
+- **Covered by `tests/intel-workspace.cjs`:**
+  - feed import: a MalTrace feed with one invalid IP skipped, a STIX 2.1 bundle, and a rejected malformed feed;
+  - offline SHA-256 lookup and invalid-hash handling;
+  - indicators: deduplication across case, defanged display with no links, type and origin filters, and CSV/JSON export;
+  - confirmed matches and documented associations, with the Encyclopedia link;
+  - the ATT&CK explorer: tactic columns, the A/B/A+B comparison, guidance, evidence or "Evidence unavailable", and the MITRE link;
+  - CVSS 3.1 and 4.0 from a report and from a feed, with advisories and mitigations;
+  - the Encyclopedia intelligence section, feed removal, and no external requests.
+- **Bugs found and fixed during development:**
+  - The ATT&CK explorer placed techniques with v20 tactic names (Stealth, Defense Impairment) in an extra "not in bundled profiles" column.
+  - A stale feed error message carried over to other tabs.
+  - The correlations view rendered every report for every match: 4.5 s and 167 MiB heap with 200 reports, now 0.28 s and 57 MiB after bounding.
+- **Measured** with 200 reports of 160 network records each plus a 20,000-indicator feed: feed import 478 ms, indexing 20,980 indicators 44 ms, Indicators tab 609 ms, Correlations tab 281 ms, JS heap 57 MiB.
+- **Not verified:**
+  - Feeds from real providers (only synthetic MalTrace and STIX fixtures were used).
+  - STIX patterns with AND/OR combinations beyond simple equality.
+  - Live reputation services, which are intentionally not integrated.
+
 ## V43 checkpoint QA
 
 - **Validation: 42 of 42 passed**, run in a separate git worktree (CRLF checkout):

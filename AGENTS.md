@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V41** on branch `claude-v41` (tag `v41`), built on `claude-v40`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
+- Release: **V44** on branch `claude-v42` (tags `v41`–`v44`). See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
 - Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
@@ -42,7 +42,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v42-44 | MalTrace V42 evidence graph, V43 replay, V44 threat intelligence | sandbox-workspace.js, compare-explain.js, encyclopedia.js, index.html, server.mjs, new evidence-graph.js/replay.js/intel-workspace.js, tests/*, docs | 21200–21299 | in progress (branch `claude-v42`) | 2026-12-14 |
+| claude-demo2 | Demo & Validation Suite 2.0 (fixtures, Demo Center, demo guide) | fixtures/*, tools/build-demo-fixtures.mjs, demo-center.js, index.html, server.mjs, tests/*, docs | 21300–21399 | in progress (branch `claude-demo2`, based on `claude-v42` @ v44) | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -59,6 +59,11 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-v42-44 — MalTrace V42, V43, V44
+- Changed: `evidence-graph.js` (V42), `replay.js` (V43), `intel-workspace.js` (V44) plus hooks in Sandbox, Compare, Encyclopedia, Analysis; docs.
+- Tests: V42 46/46, V43 42/42, V44 87/87 (all 23 suites at 1280/830/390 + V44 suites ×3). Bugs fixed listed in VERIFICATION.md. Checkpoints tagged v42, v43, v44.
+- Not verified: real CAPE sessions/graphs, real intelligence feeds, headed fullscreen.
 
 ### 2026-12-14 — claude-v41 — MalTrace V41
 - Changed: `compare-engine.js` (engine moved verbatim + methodology/metrics), `compare-explain.js` (explanation, inspector, export), integrity records + preserved originals, Benchmark page + synthetic dataset + CLI; METHODOLOGY.md, BENCHMARK.md.
