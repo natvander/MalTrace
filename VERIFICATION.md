@@ -1,5 +1,29 @@
 # MalTrace verification
 
+## V40 release QA
+
+Environment: Windows 11, Node.js 24.19.0, headless Microsoft Edge 159.0.4402.55 driven by Playwright (installed outside the application folder; the app still has no npm dependency).
+
+- Full run of 18 suites (the `node --test` group plus 17 browser suites) at **1280, 830 and 390 px**: 53 of 54 passed on the first pass. The failure was real: at 390 px the six-item navigation wrapped onto two rows and pushed the Compare metrics out of the first viewport (`compare-workspace`). The navigation now stays on one horizontally scrollable row; the affected suites then passed three consecutive times at 390 px and a second full 390 px run passed all 18 suites.
+- New suites: `sandbox-workspace`, `compare-evidence`, `static-workbench`, `threat-intel`, `encyclopedia-v40`. `analysis-mode` was rewritten for the six-section navigation and V39 preference migration; `sandbox-session`, `settings-browser`, `compare-insights`, `compare-workspace`, `v39-browser` and `local-services` were updated for the removed Lightweight and Performance Mode controls.
+- Covered: backward compatibility of V39 preferences and legacy imports, report import and validation, Compare ranking and evidence panels, screenshot gallery, fullscreen control, side-by-side screenshots, timeline synchronization from documented metadata, process graph navigation, Settings persistence, missing dependency handling, report and session export, a large CAPE report (30,000 calls) and low-memory behavior (fixture reporting low memory switches animation off automatically).
+- Browser suites block external requests; the threat intelligence suite asserts that no external request is made.
+
+### Measurements
+
+| Viewport | Server startup | Compare ready | Settings change to second frame | Large report import (30,000 calls) | JS heap after import |
+|---|---:|---:|---:|---:|---:|
+| 1280 px | 99 ms | 355 ms | 28 ms | 397 ms | 22 MiB |
+| 830 px | 117 ms | 434 ms | 22 ms | 434 ms | 34 MiB |
+| 390 px | 126 ms | 402 ms | 33 ms | 367 ms | 32 MiB |
+
+Single samples on a shared workstation (3.5–3.6 GiB RAM available, 8–23% system CPU during the runs); treat them as observations, not limits. The large import inspects at most 20,000 calls and keeps 5,000 events, paged at 100 rows.
+
+### Not verified
+
+- No live CAPE lab, real VM session, real Guacamole console, live remote HTTPS server or real Ghidra/CAPA execution. CAPE screenshots were tested against the existing mock CAPE server, the function index against a mock `/api/code-index` adapter, and recorded-session video playback was not exercised in automation.
+- Real-world CAPE reports may not include the documented screenshot metadata (`screenshots[].timestamp/process_id/event`); without it, screenshots are shown without timeline links by design.
+
 ## V39 release QA
 
 - Windows, Node.js 24.19.0, and headless Edge: **25 automated tests passed in each of three runs**. The 12 browser suites also passed in three rounds, with responsive scenarios at 1280, 830, and 390 px.

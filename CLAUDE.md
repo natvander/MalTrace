@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MalTrace is a local, loopback-only dashboard for reviewing Windows malware analysis reports (CAPE sandbox JSON, MITRE ATT&CK public profiles, Ghidra/objdump static output). It has **no npm dependencies and no build step**: a single Node.js (≥ 22.2) server plus plain browser scripts. User-facing docs live in `README.md`, `CONFIGURATION.md` (env vars, settings, report schema) and `VERIFICATION.md` (per-version test notes).
+MalTrace is a local, loopback-only dashboard for reviewing Windows malware analysis reports (CAPE sandbox JSON, MITRE ATT&CK public profiles, Ghidra/objdump static output). It has **no npm dependencies and no build step**: a single Node.js (≥ 22.2) server plus plain browser scripts. User-facing docs live in `README.md`, `CONFIGURATION.md` (env vars, settings, report schema) and `VERIFICATION.md` (per-version test notes). `ARCHITECTURE.md` describes modules, trust boundaries and the evidence model; read it before structural changes.
 
 **Several agents work on this repo in parallel, each with its own context. Before you change anything, read `AGENTS.md`, claim your task there, work on your own git branch, and log your result there when done.**
 
@@ -44,7 +44,7 @@ To regenerate the ATT&CK data: `python tools/build-attack-catalog.py <enterprise
 - `sandbox-artifacts.mjs`: bounded ZIP parsing for CAPE screenshot archives.
 - `auto-match.mjs`: function-index parsing and assembly-similarity ranking. It is shared by the server and the browser (`auto-compare.mjs` imports it).
 
-**Frontend.** `index.html` is a ~330 KB monolith containing the CSS, the markup, a large inline script, and embedded demo data (`<script id="complex-demo-data">`). The other `.js`/`.mjs` UI files (`compare-ui.js`, `compare-insights.js`, `compare-workspace.js`, `encyclopedia.js`, `report-schema.js`, `settings-ui.mjs`, `remote-ui.mjs`, `sandbox-ui.mjs`, `auto-compare.mjs`) mostly load as **classic scripts that share globals**, for example `$ = id => document.getElementById(id)` defined in `index.html`. Script order in `index.html` therefore matters. The report library and preferences persist in `localStorage` under versioned keys such as `maltrace.compare.view.v1`. Compare is the landing page.
+**Frontend.** Navigation rooms (`body[data-room]`): `compare` (landing), `standard`/`expert` (the two Analysis presentations), `sandbox`, `encyclopedia`, `history`; `syncRoom()` in `index.html` maps hashes to rooms. V40 features live in separate classic scripts loaded after the inline script: `sandbox-workspace.js`, `compare-evidence.js`, `static-workbench.js`, `threat-intel.js`. `index.html` is a ~350 KB monolith containing the CSS, the markup, a large inline script, and embedded demo data (`<script id="complex-demo-data">`). The other `.js`/`.mjs` UI files (`compare-ui.js`, `compare-insights.js`, `compare-workspace.js`, `encyclopedia.js`, `report-schema.js`, `settings-ui.mjs`, `remote-ui.mjs`, `sandbox-ui.mjs`, `auto-compare.mjs`) mostly load as **classic scripts that share globals**, for example `$ = id => document.getElementById(id)` defined in `index.html`. Script order in `index.html` therefore matters. The report library and preferences persist in `localStorage` under versioned keys such as `maltrace.compare.view.v1`. Compare is the landing page.
 
 **Report format.** `report-schema.js` defines the unified export (`schema: "maltrace/v1"`, `schemaVersion: 2`, with sources `file-import | local-static | cape-lab | remote-server`). Legacy and raw CAPE JSON must keep importing; `CONFIGURATION.md` documents the fields. Missing telemetry stays "unavailable" and must not be treated as evidence of absence. `compare-insights.js` explains the scorer, and analyst ratings (CVSS) are never fed back into scoring.
 
@@ -52,4 +52,5 @@ To regenerate the ATT&CK data: `python tools/build-attack-catalog.py <enterprise
 
 - The code is dense, minified-style JS (short names, few line breaks). Match the surrounding style rather than reformatting.
 - Each release adds a section to `VERIFICATION.md` and `CHANGELOG.md` and usually a regression test in `tests/`. Bug fixes typically come with a reproducing test (see `tests/compare-regressions.cjs`).
+- Evidence integrity rules: never present synthetic or illustrative data as observed, show "Evidence unavailable" instead of guessing, keep similarity / evidence coverage / confidence / severity / CVSS separate, and never send files or hashes to third parties automatically.
 - Keep everything offline: no CDN assets and no external requests (browser tests assert this).

@@ -32,8 +32,8 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V39** (see `CHANGELOG.md`). Landing page: Compare.
-- Last full verification, from `VERIFICATION.md`: the `node --test` suites passed, and the browser suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra run was used.
+- Release: **V40** on branch `claude-v40` (see `CHANGELOG.md`, `ARCHITECTURE.md`). Landing page: Compare. Not yet merged to `main`.
+- Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
   - Compare: binary-derived static comparison using reusable indexes; evaluate automatic sequence alignment; validate severity rules on real CAPE reports.
@@ -42,16 +42,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v40 | MalTrace V40 unified investigation workspace (spec in user prompt; phases below) | index.html, server.mjs, settings-ui.mjs, sandbox-ui.mjs, compare-ui.js, encyclopedia.js, local-services.mjs, new sandbox-workspace.js, tests/*, docs | 21000–21099 | in progress (branch `claude-v40`) | 2026-12-14 |
-
-V40 phases (claude-v40), one commit each:
-1. Remove Lightweight mode and the Performance Mode toggle (automatic instead); six-section navigation (Compare, Analysis [Standard/Expert], Sandbox, Encyclopedia, History, Settings).
-2. Sandbox investigation workspace and screenshot evidence system.
-3. Compare: evidence coverage / confidence / severity separation, missing evidence, metadata and screenshot comparison.
-4. Static workbench: hashes, imports/exports, entropy, function navigation, capability findings, bookmarks.
-5. Threat intelligence panel (no automatic third-party submission).
-6. Encyclopedia readability.
-7. Tests ×3, docs, version V40.
+| — | — | — | — | — | — |
 
 ## Blockers / questions
 
@@ -68,6 +59,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-v40 — MalTrace V40
+- Changed: six-section navigation (Compare, Analysis Standard/Expert, Sandbox, Encyclopedia, History, Settings); removed Lightweight and Performance Mode; new `sandbox-workspace.js`, `compare-evidence.js`, `static-workbench.js`, `threat-intel.js`; Encyclopedia sections; docs incl. `ARCHITECTURE.md`.
+- Tests: full suite at 1280/830/390 px; one real failure (390 px nav wrap) fixed and retested 3×; all pass. Measurements in `VERIFICATION.md`.
+- Not verified / known gaps: no live CAPE/VM/Ghidra/CAPA/remote server; `attack-reports.js` (400 KB) still loads eagerly; process graph still capped at 60 nodes rather than virtualized; recorded-session video not covered by automation.
+- Next: user decides whether to merge `claude-v40` into `main`. Test with a real CAPE lab and Ghidra before relying on live integrations.
 
 ### 2026-12-13 — claude-init — git setup
 - Changed: initialized the git repo, added `.gitignore` (excludes samples, secrets, local state), added the git workflow section to this file.

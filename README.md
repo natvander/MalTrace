@@ -18,19 +18,30 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Overview** keeps the scores and the reason for the match in view. Expand **Supporting evidence** or choose **Detailed** to see the deeper evidence. Filters and demos, Automatic Code Compare, Code Evidence, and library tools open on demand. The library stays in this browser and is available from previous releases when you use the same browser profile and local address.
 
-**Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analyze → Open demo report** to see a simulated sandbox run, or go to **Expert Workbench** for static inspection. The tools are installed separately.
+**Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
-## V39 Settings
+## V40 at a glance
 
-- Search **Settings** by topic. The six sections are **General**, **Analysis Modes**, **Dependencies**, **Performance**, **Remote Connections**, and **Cache and Storage**. The analysis mode remains independent of the Standard and Expert workspaces.
-- **Hardware and performance** shows a recommended analysis mode without changing your selection. Tune the RAM, core, and disk thresholds here. **Resource monitor** samples system CPU and RAM and the volume holding temporary analysis files. It stops polling while Settings or the browser tab is hidden. Performance Mode reduces decorative motion and slows polling.
+The navigation has six sections: **Compare** (the landing page), **Analysis**, **Sandbox**, **Encyclopedia**, **History** and **Settings**. Every workspace is always available; a missing optional tool is reported where it is needed.
+
+- **Analysis** has two presentations of the same evidence. **Standard** (green) summarizes reports and runs CAPE jobs. **Expert** (red) is the static workbench: PE layout, hashes, entropy, imports and exports, hex, strings, assembly, decompiled pseudocode, function navigation, CAPA capability findings and evidence bookmarks. The **Threat intelligence** panel below both presentations organizes bundled ATT&CK data, CVE/CVSS records supplied with a report, indicators observed in the report, and manual hash-lookup links. MalTrace never submits files or hashes on its own.
+- **Sandbox** is the investigation workspace for a CAPE report: a large session display (screenshot frame player, fullscreen, or a recorded session video you open locally), a collapsible process tree and graph, an evidence inspector with the source JSON field, a severity assessment, and tabs for the timeline, connections, DNS and HTTP, files, registry, API events, screenshots and metadata. Open a session from **Analysis → Open in Sandbox workspace**, from **History**, or by importing CAPE JSON in Sandbox. **Open synthetic demo session** uses the invented Aurora Case data.
+- **Screenshots** show their provenance (captured by CAPE, analyst-supplied file, or illustrative demo image), their capture time, process and timeline event only when the report documents them, and can be compared side by side, viewed fullscreen and included in session exports (metadata and SHA-256, not image bytes). Missing screenshots show **Evidence unavailable**.
+- **Compare** keeps similarity, evidence coverage, comparison confidence and severity as separate measures, and adds file metadata, static vs. behavioral findings, missing evidence, process graph and side-by-side screenshot comparisons.
+- **History** lists every report in this browser, 25 per page, with links to Compare, Sandbox and Threat intelligence. **My library** (export, print, triage queue) lives here.
+- **Settings → Processing Location** replaces the V39 analysis mode selector. Lightweight mode and the Performance Mode switch were removed: animations pause automatically for background tabs, reduced-motion preferences and low available memory. A saved V39 Lightweight preference opens as Local; nothing is hidden.
+
+## Settings (V39, updated for V40)
+
+- Search **Settings** by topic. The six sections are **General**, **Processing Location**, **Dependencies**, **Performance**, **Remote Connections**, and **Cache and Storage**. The processing location is independent of the Standard and Expert presentations and never hides a workspace.
+- **Hardware and performance** shows a recommended processing location (this computer or a remote server) without changing your selection. Tune the RAM, core, and disk thresholds here. **Resource monitor** samples system CPU and RAM and the volume holding temporary analysis files. It stops polling while Settings or the browser tab is hidden. Performance Mode reduces decorative motion and slows polling.
 - **Dependencies** checks Ghidra, Java, CAPA, and GNU objdump and links to their official sites. Nothing is installed automatically. Save only trusted paths, using the tool configuration code printed in the MalTrace terminal; clear a path to resume detection. Saved paths take precedence over launch environment variables. CAPA reports can be imported without installing CAPA.
 - **Analysis queue** shows phase, state, and cancellation for local Assembly, Decompile, and Code Index jobs. The default is one running job, with at most six active jobs and 60 MiB of submitted input across the queue. Resource checks and process-tree cleanup are best effort and do not replace OS isolation.
 - **Analysis cache and history** stores completed local analysis outputs, not executable inputs or CAPE/imported reports. Cache hits require matching input, settings, tool identity and versions, and output schema. Partial results or unverified tool versions are not cached. The cache defaults to 64 MiB; clearing it does not affect the browser report library. Server settings and cache are stored under `~/.maltrace-v39` by default (`MALTRACE_DATA_DIR` overrides it).
 
 ## Import completed remote reports
 
-Choose **Remote** in the Analysis mode selector, then **Import from a remote connection**. Add an authorized CAPE-compatible profile in **Remote Connections** and enter its read-only token and the configuration code from the MalTrace terminal. Select **Test connection**, then enter a completed CAPE task ID and choose **Retrieve report**. MalTrace uses only read-only requests, preserves the profile and task as provenance, and labels the sample SHA-256 as supplied by the server. It does not submit or run a sample in Remote mode. Profiles persist; tokens must be reentered after server restart. You can still import external JSON files without a connection.
+In **Settings → Processing Location**, choose **Remote CAPE-compatible server**, then select **Import from a remote connection** in Compare. Add an authorized CAPE-compatible profile in **Remote Connections** and enter its read-only token and the configuration code from the MalTrace terminal. Select **Test connection**, then enter a completed CAPE task ID and choose **Retrieve report**. MalTrace uses only read-only requests, preserves the profile and task as provenance, and labels the sample SHA-256 as supplied by the server. It does not submit or run a sample in Remote mode. Profiles persist; tokens must be reentered after server restart. You can still import external JSON files without a connection.
 
 ## Export unified reports
 
@@ -188,7 +199,7 @@ MalTrace gives Ghidra and objdump an allowlisted environment that excludes the C
 
 ## Workspace appearance
 
-Analyze uses a green glow. Expert Workbench uses red, and Compare uses blue and contains the report library. Use the navigation bar to switch between them. Animation respects reduced-motion settings.
+Analysis Standard and Sandbox use a green glow, Analysis Expert uses red, and Compare and History use blue. Use the navigation bar to switch between them. Animation respects reduced-motion settings and pauses automatically in background tabs and when memory is low.
 
 Interface icons: [Phosphor Icons](https://phosphoricons.com/), Regular, core 2.1.1. The selected SVGs are bundled for offline use. See PHOSPHOR-LICENSE.txt.
 

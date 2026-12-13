@@ -4,10 +4,11 @@ Start with `start-maltrace.bat` on Windows or `node server.mjs`. The dashboard d
 
 | Setting | Where to change it |
 |---|---|
-| Preferred analysis mode | Header selector or Settings → Analysis Modes. Recommendations appear in Setup Guide and Settings without changing the selection. |
+| Processing location | Settings → Processing Location: this computer or a remote CAPE-compatible server. It never hides a workspace. Recommendations appear in Setup Guide and Settings without changing the selection. V39 Lightweight preferences open as Local. |
+| Standard or Expert presentation | The switch at the top of Analysis. The last choice is remembered in the browser (`maltrace.presentation.v1`). |
 | Optional tools | Settings → Dependencies. Use the terminal configuration code to save trusted absolute paths. A blank path restores launch environment or PATH detection. Launch overrides: `MALTRACE_GHIDRA_HEADLESS`, `JAVA_HOME`, `MALTRACE_CAPA`, `MALTRACE_OBJDUMP`. |
-| Resources, performance and local queue | Settings → Performance. Default polling is 2,500 ms, low-memory warning threshold is 512 MiB, and one job runs at a time with a 190-second queue execution limit. |
-| Cache and state directory | Settings → Cache and Storage. `MALTRACE_DATA_DIR` overrides the default `~/.maltrace-v39` directory for settings, connection profiles and local result cache. Avoid sharing an active directory across server instances. |
+| Resources, performance and local queue | Settings → Performance. There is no manual performance profile: animations pause automatically for background tabs, reduced-motion preferences and low available memory. Default polling is 2,500 ms, low-memory warning threshold is 512 MiB, and one job runs at a time with a 190-second queue execution limit. |
+| Cache and state directory | Settings → Cache and Storage. `MALTRACE_DATA_DIR` overrides the default `~/.maltrace-v39` directory (V40 keeps this name so existing settings and cache carry over) for settings, connection profiles and local result cache. Avoid sharing an active directory across server instances. |
 | Existing CAPE sandbox | `MALTRACE_CAPE_URL`, `MALTRACE_CAPE_TOKEN`, and the optional `MALTRACE_CAPE_LIVE` and `MALTRACE_CAPE_EMBED` settings. This configured lab workflow remains separate from read-only profiles. |
 
 ## Remote profiles
