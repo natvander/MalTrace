@@ -22,6 +22,47 @@ function sampleMetadata(raw={},fallbackName='',fallbackHash=null){
     size:Number.isSafeInteger(raw?.size)&&raw.size>=0?raw.size:null,
     type:reportText(raw?.type,160)||null,architecture:reportText(raw?.architecture,35)||null};
 }
+// V41 evidence integrity: hash of the imported file as received, the engine and reference versions in use,
+// and whether the original bytes are preserved in this browser (IndexedDB, bounded).
+function readIntegrity(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const hex=typeof raw.reportSha256==='string'&&/^[a-f0-9]{64}$/.test(raw.reportSha256)?raw.reportSha256:null;
+  return {reportSha256:hex,fileName:reportText(raw.fileName,160)||null,engineVersion:reportText(raw.engineVersion,20)||null,
+    referenceVersion:reportText(raw.referenceVersion,60)||null,originalPreserved:raw.originalPreserved===true&&Boolean(hex)};
+}
+const originalBudget=128*1024*1024;
+function originalDb(){
+  return new Promise((resolve,reject)=>{
+    if(typeof indexedDB==='undefined')return reject(Error('IndexedDB is unavailable.'));
+    const open=indexedDB.open('maltrace-originals',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('reports',{keyPath:'sha256'});
+    open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+  });
+}
+const idbDone=(tx)=>new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error)});
+const idbValue=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+async function hashText(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function saveOriginal(sha256,text,fileName){
+  const size=new TextEncoder().encode(text).length;if(size>originalBudget/4)return false;
+  const db=await originalDb();
+  try{
+    const all=await idbValue(db.transaction('reports').objectStore('reports').getAll());
+    if(all.some(x=>x.sha256===sha256))return true;
+    let total=all.reduce((n,x)=>n+x.size,0);const tx=db.transaction('reports','readwrite'),store=tx.objectStore('reports');
+    for(const old of all.sort((a,b)=>a.storedAt.localeCompare(b.storedAt))){if(total+size<=originalBudget)break;store.delete(old.sha256);total-=old.size}
+    store.put({sha256,text,fileName,size,storedAt:new Date().toISOString()});await idbDone(tx);return true;
+  }finally{db.close()}
+}
+async function loadOriginal(sha256){
+  const db=await originalDb();
+  try{return await idbValue(db.transaction('reports').objectStore('reports').get(sha256))??null}finally{db.close()}
+}
+async function reportIntegrity(text,fileName){
+  const reportSha256=await hashText(text);
+  let originalPreserved=false;try{originalPreserved=await saveOriginal(reportSha256,text,fileName)}catch{}
+  return {reportSha256,fileName:reportText(fileName,160)||null,engineVersion:compareEngineVersion,
+    referenceVersion:'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable'),originalPreserved};
+}
 function findingContext(f){
   return {evidenceState:evidenceStates.includes(f?.evidenceState)?f.evidenceState:'unavailable',
     references:Array.isArray(f?.references)?f.references.slice(0,8).map(path=>reportText(path,300)).filter(Boolean):[]};
@@ -34,7 +75,7 @@ function reportAnalysis(raw,fallback='file-import'){
   return {source:reportSources.includes(raw?.source)?raw.source:fallback,
     tools:Array.isArray(raw?.tools)?raw.tools.slice(0,12).map(tool=>({name:reportText(tool?.name,75),version:reportText(tool?.version,80)||null})).filter(tool=>tool.name):[],
     startedAt:reportTimestamp(raw?.startedAt),completedAt:reportTimestamp(raw?.completedAt),
-    importedAt:reportTimestamp(raw?.importedAt),
+    importedAt:reportTimestamp(raw?.importedAt),integrity:readIntegrity(raw?.integrity),
     remote:validRemote?{name:reportText(remote.name,100),url,task:remote.task,retrievedAt:reportTimestamp(remote.retrievedAt)}:null};
 }
 function declaredAssessment(raw){
