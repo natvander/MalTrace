@@ -66,6 +66,21 @@ Open **Compare → Demo Center** (`#demo-center`). The demonstrations are groupe
 | STIX and CVSS | + `intel/synthetic-stix-bundle.json` | CVE-2099-0101 shows CVSS 3.1 and 4.0, and CVE-2099-0102 shows CVSS 4.0, with ratings labeled synthetic. |
 | Benchmark lab | bundled `synthetic-v41-1` | Measured metrics, a reproducibility fingerprint and limitations. Open comparison ranks the demo benchmark corpus against an ambiguous loader. |
 
+## Built-in demo samples (Sample A, B, C, Benign control)
+
+The Compare page starts with four simulated samples. Their evidence is invented and inert: no file exists or ran.
+
+| Sample | Simulated scenario | Evidence |
+|---|---|---|
+| **Sample A** | Ransomware-like | 15 findings (static and dynamic); a process tree with `cmd.exe → vssadmin.exe`, `attrib`, `icacls` and a service; a timeline; DNS, HTTPS and TCP 445 connection attempts to documentation addresses. |
+| **Sample B** | Downloader | 9 findings, a three-process chain, a Run key, HTTP metadata. |
+| **Sample C** | Static only | 7 capa-style findings, closest to Sample A. |
+| **Benign control** | Text editor | 6 findings, one process. |
+
+Sample A, B and C also carry **simulated code excerpts** (assembly and C pseudocode) on their static findings; they are labeled as written for the demo, not decompiled. Compare **Sample C** with **Sample A** to see the two `encrypt_file` and `grant_all` excerpts side by side under *Why this match?*.
+
+Try **Reference library → Report vs. public profile → WannaCry** with Sample A. It shares 10 of the 16 WannaCry techniques, and the page explains each shared ID while stating that shared techniques do not confirm a family.
+
 ## The comparison scenarios and their expected relationships
 
 The relationships in `comparison/expected-relationships.json` were written before any scoring:

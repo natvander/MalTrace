@@ -90,6 +90,9 @@ function proofPreview(panel,items){
  for(const item of items.slice(0,cap)){
    const box=el('details','insight-proof');box.append(el('summary','',item.label+' · '+item.tag),el('p','muted',item.math));
    for(const [name,value] of item.proof){const line=el('p','evidence-path');line.append(el('strong','',name+': '),value);box.append(line)}
+   // Code excerpts supplied by either report, side by side and labeled with their owner.
+   const codes=(item.code||[]).filter(([r,f])=>f?.code);
+   if(codes.length&&typeof codeExcerptView==='function'){box.open=true;const pair=el('div','code-pair');for(const [r,f] of item.code){const side=el('div','code-side');side.append(el('h5','code-owner',r.name),codeExcerptView(r,f)||el('p','muted','No code excerpt in this report for this finding.'));pair.append(side)}box.append(pair)}
    panel.append(box);
  }
  if(items.length>cap)panel.append(el('p','muted','Showing '+cap+' of '+items.length+' matches. The score includes every match.'));
@@ -108,8 +111,8 @@ function addNext(panel,text){const callout=el('div','insight-next');callout.appe
 function localWhy(query,row,mode,method,n){
  const panel=insightsBlock('Why this match?');
  panel.append(el('p','',row.score===null?'No evidence type has findings on both sides under this filter.':method==='count'?row.common.length+' shared findings. Each matching ID and evidence type counts once.':row.common.length+' shared findings out of '+row.comparable+' distinct findings in comparable evidence types. Less common findings carry more weight.'));
- panel.append(el('p','muted','Evidence status · '+row.common.filter(x=>x.a.source==='static').length+' shared static · '+row.common.filter(x=>x.a.source==='dynamic').length+' shared dynamic · '+row.queryOnly.length+' sample-only · '+row.refOnly.length+' reference-only. One-sided means unreported on the other side.'));
- const items=row.common.map(({a,b,count,weight})=>({label:a.label,tag:kind(a),math:(method==='count'?'1 shared finding':(100*weight/row.totalWeight).toFixed(1)+' percentage points of the similarity score')+' · present in '+count+' of '+n+' reference reports.',proof:[[query.name,a.evidence],[row.r.name,b.evidence]]}));
+ panel.append(el('p','muted','Evidence status · '+row.common.filter(x=>x.a.source==='static').length+' shared static · '+row.common.filter(x=>x.a.source==='dynamic').length+' shared dynamic · '+row.queryOnly.length+' only in '+query.name+' · '+row.refOnly.length+' only in '+row.r.name+'. One-sided means unreported on the other side.'));
+ const items=row.common.map(({a,b,count,weight})=>({label:a.label,tag:kind(a),math:(method==='count'?'1 shared finding':(100*weight/row.totalWeight).toFixed(1)+' percentage points of the similarity score')+' · present in '+count+' of '+n+' reference reports.',proof:[[query.name,a.evidence],[row.r.name,b.evidence]],code:[[query,a],[row.r,b]]}));
  proofPreview(panel,items);
  const gap=row.common.some(x=>x.a.id==='startup-file'&&x.a.source==='dynamic')&&row.refOnly.some(x=>x.id==='startup-execution'&&x.source==='dynamic');
  addNext(panel,nextCheck(query,row.common.map(x=>x.a),mode,gap));return panel;

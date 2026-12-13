@@ -66,7 +66,8 @@ const {chromium}=require('playwright');
   assert.equal(await table.getByText('hkcu\\software\\synthetic\\run').count(),1);
   assert.equal(await table.locator('a[href^="http://bad"],a[href^="http://shared"]').count(),0,'indicators are never links');
   await p.getByRole('combobox',{name:'Indicator origin'}).selectOption('both');
-  const rowsAre=n=>p.waitForFunction(n=>document.querySelectorAll('table.iv-table tr').length===n,n);
+  // Built-in simulated samples (Sample A-C, Benign control) also carry inert indicators; count only this test's rows.
+  const rowsAre=n=>p.waitForFunction(n=>[...document.querySelectorAll('table.iv-table tr')].filter(tr=>!/Sample [ABC]|Benign control/.test(tr.textContent)).length===n,n);
   await rowsAre(1+2);
   await p.getByRole('combobox',{name:'Indicator origin'}).selectOption('');
   await p.getByRole('combobox',{name:'Indicator type'}).selectOption('IP address');

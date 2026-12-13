@@ -63,9 +63,20 @@ async function reportIntegrity(text,fileName){
   return {reportSha256,fileName:reportText(fileName,160)||null,engineVersion:compareEngineVersion,
     referenceVersion:'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable'),originalPreserved};
 }
+// Optional code excerpt supplied by the report for a finding (assembly and/or C pseudocode). Bounded and
+// displayed as text only; MalTrace never generates code for a finding.
+function readCodeExcerpt(c){
+  if(!c||typeof c!=='object'||Array.isArray(c))return null;
+  const block=v=>typeof v==='string'&&v.trim()&&v.length<=6000?v.replace(/\r\n/g,'\n'):null;
+  const assembly=block(c.assembly),pseudocode=block(c.pseudocode);
+  if(!assembly&&!pseudocode)return null;
+  return {function:reportText(c.function,120)||null,address:typeof c.address==='string'&&/^0x[0-9a-f]{1,16}$/i.test(c.address)?c.address.toLowerCase():null,
+    assembly,pseudocode,origin:reportText(c.origin,200)||'Code excerpt supplied by the report'};
+}
 function findingContext(f){
+  const code=readCodeExcerpt(f?.code);
   return {evidenceState:evidenceStates.includes(f?.evidenceState)?f.evidenceState:'unavailable',
-    references:Array.isArray(f?.references)?f.references.slice(0,8).map(path=>reportText(path,300)).filter(Boolean):[]};
+    references:Array.isArray(f?.references)?f.references.slice(0,8).map(path=>reportText(path,300)).filter(Boolean):[],...(code?{code}:{})};
 }
 function reportAnalysis(raw,fallback='file-import'){
   const remote=raw?.remote;

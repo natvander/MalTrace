@@ -21,6 +21,15 @@ const {chromium}=require('playwright');
   const version=ctx.getByLabel('CVSS version');
   const file=resolve(__dirname,'../examples/compare-walkthrough.json'),fixtures=JSON.parse(await readFile(file,'utf8'));
   const [q,,changed]=fixtures;
+  // Code excerpts: the default view (Sample C x Sample A) shows both owners' simulated excerpts side by side.
+  const proof=why.locator('details.insight-proof').filter({hasText:'Windows Permissions'});
+  assert.equal(await proof.locator('.code-side').count(),2);
+  assert.deepEqual(await proof.locator('.code-owner').allTextContents(),['Sample C','Sample A']);
+  assert.match(await proof.textContent(),/Simulated excerpt: written for demonstration, not decompiled/);
+  assert.match(await proof.locator('.code-asm').first().textContent(),/call 0x401700/);
+  assert.match(await why.textContent(),/only in Sample C · \d+ only in Sample A/);
+  // Bounds: oversized or non-text code is dropped at import.
+  assert.deepEqual(await p.evaluate(()=>[findingContext({code:{assembly:'x'.repeat(6001)}}).code,findingContext({code:{pseudocode:7}}).code,findingContext({code:{address:'javascript:x',assembly:'nop'}}).code.address]),[undefined,undefined,null]);
   const importJson=async(data)=>{await p.locator('#files').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})};
   const local=async()=>{await pool.selectOption('mine');await sample.selectOption({label:q.name});await ref.selectOption({label:changed.name})};
   await p.locator('#files').setInputFiles(file);

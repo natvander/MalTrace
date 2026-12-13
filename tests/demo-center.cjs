@@ -137,6 +137,7 @@ const {chromium}=require('playwright');
   await p.waitForTimeout(200);
 
   await open('Missing and invalid screenshots','Open investigation');
+  await p.locator('.sb-shot').nth(1).scrollIntoViewIfNeeded(); // thumbnails load lazily
   await p.locator('#sandbox-root').getByText('Evidence unavailable: this image could not be loaded.').first().waitFor();
   assert.equal(await p.locator('.sb-shot').count(),2,'only supplied images are listed');
   assert.match(await p.locator('#sandbox-root').textContent(),/worker-5\.exe/);

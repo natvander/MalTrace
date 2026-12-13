@@ -7,6 +7,17 @@ const xIcon=name=>{const s=document.createElementNS('http://www.w3.org/2000/svg'
  const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#ph-'+name);s.append(u);return s};
 const xKind=f=>f.source==='static'?'Static':'Behavioral';
 const xRefVersion=()=>'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable');
+// Code excerpt view: only code the report itself supplies (finding.code). Nothing is generated or inferred.
+function codeExcerptView(r,f){
+ const c=f?.code;if(!c)return null;
+ const box=el('div','code-excerpt');
+ const head=el('p','code-origin');head.append(el('strong','',(c.function||'Function')+(c.address?' · '+c.address:'')),document.createTextNode(' · '+c.origin));
+ box.append(head);
+ if(r?.demo||r?.synthetic)box.append(el('p','code-flag','Simulated excerpt: written for demonstration, not decompiled from a real file.'));
+ if(c.assembly){box.append(el('h5','','Assembly'));const pre=el('pre','code-surface code-asm',c.assembly);pre.tabIndex=0;pre.setAttribute('aria-label','Assembly excerpt');box.append(pre)}
+ if(c.pseudocode){box.append(el('h5','','C pseudocode'));const pre=el('pre','code-surface code-c',c.pseudocode);pre.tabIndex=0;pre.setAttribute('aria-label','C pseudocode excerpt');box.append(pre)}
+ return box;
+}
 // Evidence classes, from strongest to weakest, as shown to the analyst.
 function evidenceClass(r,f){
  if(r.demo||r.synthetic)return {id:'synthetic',label:'Synthetic',why:'Invented fixture or demo data.'};
@@ -135,7 +146,8 @@ function inspectSide(r,f,ref){
  else card.append(el('p','muted','Evidence unavailable: no timed event in this report matches the finding.'));
  const addr=[...new Set((f.evidence.match(/\b0x[0-9a-f]{4,16}\b/gi)||[]))].slice(0,4);
  card.append(el('h5','','Code location'));
- if(addr.length){const p=el('p','',addr.join(' · ')+' · ');const go=el('a','','Open Expert to view assembly or pseudocode');go.href='#expert-title';p.append(go,document.createTextNode(' (requires the same file to be opened there).'));card.append(p)}
+ const code=codeExcerptView(r,f);if(code)card.append(code);
+ else if(addr.length){const p=el('p','',addr.join(' · ')+' · ');const go=el('a','','Open Expert to view assembly or pseudocode');go.href='#expert-title';p.append(go,document.createTextNode(' (requires the same file to be opened there).'));card.append(p)}
  else card.append(el('p','muted','Evidence unavailable: the report records no code address or code excerpt for this finding.'));
  const shots=sandboxScreens(r);
  card.append(el('h5','','Screenshots'));

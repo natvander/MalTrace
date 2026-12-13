@@ -16,6 +16,16 @@
     - a labeled benchmark corpus, evaluated with `tools/run-demo-benchmark.mjs`.
   - A genuine benign recording (`tools/record-benign-session.ps1`, `fixtures/recordings/`): it captures only the fixture's own dialog window.
   - Illustration frames with a visible SYNTHETIC banner, plus an invalid image (`fixtures/screens/`).
+- **Built-in demo samples:** Sample A, B, C and Benign control now carry richer simulated evidence.
+  - Static and dynamic findings with ATT&CK IDs, sample metadata, process trees with documented parents, timelines and network metadata (reserved `.example` domains, documentation IP ranges).
+  - Sample A shares 10 of the 16 techniques in the bundled WannaCry profile, so "Report vs. public profile" has real overlap to explain; the UI still states that the overlap is not attribution.
+  - Sample C is static-only and closest to A. **Add simulated sandbox evidence** still adds its Startup-folder finding.
+- **Compare, clearer ownership:**
+  - The public-profile comparison names both sides everywhere: "Shared by both", "Only in <report>" and "Only in <profile>" replace "In this report only" and "In this profile only".
+  - A new table, **Where each technique comes from**, lists every technique with its side: the report's evidence type and excerpt next to the MITRE profile.
+  - **Where they match** cards show the report evidence (left, "Your report") beside the MITRE documentation (right, "MITRE ATT&CK public profile").
+  - The local "Why this match?" panel says "only in <name>" instead of "sample-only" and "reference-only".
+- **Code excerpts in Compare:** a finding may carry an optional `code` excerpt (assembly and/or C pseudocode, see CONFIGURATION.md). Compare shows it in the match cards, side by side when both reports supply one. The built-in samples carry simulated excerpts that are labeled "Simulated excerpt: written for demonstration, not decompiled from a real file". Public profiles never show code.
 - **Sandbox:** a new provenance, "Recorded benign session", for files that declare `recording.kind: "benign-recording"`.
 - **Fixed:**
   - Thumbnails, side-by-side views, the replay stage and the print view now show "Evidence unavailable" for images that cannot be decoded, instead of a broken image.

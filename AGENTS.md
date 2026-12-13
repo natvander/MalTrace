@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V44** on branch `claude-v42` (tags `v41`–`v44`). See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
+- Release: **V44** on branch `claude-v42` (tags `v41`–`v44`). **Demo & Validation Suite 2.0** is on branch `claude-demo2` (based on v44): Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`, richer built-in Sample A–C, and Compare ownership labels plus code excerpts. Neither branch is merged to `main` yet. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
 - Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
@@ -42,11 +42,10 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-demo2 | Demo & Validation Suite 2.0 (fixtures, Demo Center, demo guide) | fixtures/*, tools/build-demo-fixtures.mjs, demo-center.js, index.html, server.mjs, tests/*, docs | 21300–21399 | in progress (branch `claude-demo2`, based on `claude-v42` @ v44) | 2026-12-14 |
 
 ## Blockers / questions
 
-_None._
+_None._ (No active work. The next agent claims a row above.)
 
 ## Log
 
@@ -59,6 +58,29 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-demo2 — Demo & Validation Suite 2.0
+- Changed:
+  - Benign PE fixtures with source and a reproducible MinGW build (`fixtures/pe`, BUILD.md).
+  - Synthetic reports for 6 categories, comparison scenarios with expected relationships, graph, replay, performance, error, intel and benchmark fixtures: `demo-fixtures.js` generates `fixtures/demo/` via `tools/build-demo-fixtures.mjs`.
+  - A benign recording (`tools/record-benign-session.ps1` → `fixtures/recordings`) and labeled synthetic screenshots (`fixtures/screens`).
+  - Demo Center room (`demo-center.js`, 21 cards); server serves fixture assets (`demoAssets`); DEMO.md.
+  - Built-in Sample A–C and Benign control enriched with simulated findings, telemetry and code excerpts. Sample A shares 10/16 WannaCry techniques.
+  - Compare names the owner of every technique: "Shared by both", "Only in <report>", "Only in <profile>", plus a "Where each technique comes from" table and "Where they match" cards.
+  - Optional `findings[].code` excerpt (assembly/C, bounded in `report-schema.js`) shown in Compare. It is never generated.
+  - `.gitignore` exception `!fixtures/pe/bin/fixture-*.exe` for the benign EXEs only.
+- Tests: new `tests/demo-fixtures.cjs` (node:test), `tests/demo-center.cjs`, `tests/demo-pe-tools.cjs` (objdump; Ghidra with `MT_GHIDRA=1`).
+  - Demo suites ×3 passed; Ghidra ×3 passed (index ~21 s, decompile ~21 s).
+  - Full suite at 1280 after the Compare change: all pass, after updating assertions that depended on the old, telemetry-free Sample A and the old labels.
+  - The 830/390 rerun after the Compare change was still in progress at push time; the earlier 830/390 failures (Compare hero height, lazy thumbnail) were fixed and retested at 1280/390.
+- Not verified:
+  - The recording is a scripted benign run, not API hooking or a sandbox.
+  - The demo benchmark is small and synthetic, so it says nothing about real-world accuracy.
+  - Fullscreen was tested headless only.
+  - Live CAPE was not tested.
+- Next:
+  - Finish the 830/390 run and add a VERIFICATION.md section for the Demo Suite.
+  - The user decides whether to merge `claude-demo2`.
 
 ### 2026-12-14 — claude-v42-44 — MalTrace V42, V43, V44
 - Changed: `evidence-graph.js` (V42), `replay.js` (V43), `intel-workspace.js` (V44) plus hooks in Sandbox, Compare, Encyclopedia, Analysis; docs.
