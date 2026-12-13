@@ -29,6 +29,7 @@ function renderIntel(subject){
  intelSubject=subject||intelSubject;
  const root=$('intel-body');if(!root)return;
  root.replaceChildren();
+ const ws=el('p','muted','Indicators across all reports, imported feeds, ATT\u0026CK coverage comparison and CVE records: ');const wl=el('a','','open the threat intelligence workspace');wl.href='#intel-workspace';ws.append(wl,document.createTextNode('.'));root.append(ws);
  const s=intelSubject;
  if(!s){root.append(el('p','muted','Open a report or an executable to see intelligence for it.'));return}
  const r=s.uid?reports.find(x=>x.uid===s.uid):s.sha256?reports.find(x=>x.sha256===s.sha256):null;

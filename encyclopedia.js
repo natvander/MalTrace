@@ -474,6 +474,7 @@ function renderEncyclopedia(route,focus){
    else article.append(el('p','muted','General guidance for documented techniques; confirm what applies in your environment.'));
    sectionTitle('Screenshot evidence');
    article.append(el('p','sb-unavailable','Evidence unavailable: no documented screenshots are bundled for this entry.'));
+   if(typeof encyclopediaIntelSection==='function'){sectionTitle('Intelligence from your workspace');article.append(encyclopediaIntelSection(item,report))}
    sectionTitle('References');
    const list=el('ol','encyclopedia-refs');
    for(const [url,label] of references){

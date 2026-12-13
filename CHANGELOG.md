@@ -1,5 +1,24 @@
 # Changelog
 
+## V44
+
+- Added the **Threat intelligence workspace** (`intel-workspace.js`, `#intel-workspace`, linked from Analysis, the threat intelligence panel and the Encyclopedia).
+- **Sources:** read-only intelligence feeds that the analyst imports as files: MalTrace feed `maltrace/intel-feed-v1` or a STIX 2.1 bundle with hash, IPv4, domain, URL and registry patterns. Feeds are validated, bounded (24 MiB, 20 feeds, 20,000 indicators) and stored in IndexedDB. Nothing is queried online.
+- **SHA-256 lookup** searches the reports and feeds in this browser. Online services remain manual links.
+- **Indicators:**
+  - Types: hashes, IP addresses, domains, URLs, file paths and registry keys, drawn from every report and Sandbox session and from the imported feeds.
+  - Deduplication by normalized value.
+  - Each indicator shows its source field, report, feed, family, confidence, times and citations.
+  - Search, type and origin filters, and CSV/JSON export (with CSV formula-injection protection).
+  - Values are shown defanged and are never links.
+- **Correlations** separate *confirmed matches* (the same value recorded in two or more reports, each linked to its source field and to Compare and Sandbox) from *documented associations* (a value an imported feed lists, linked to the Encyclopedia entry when the family matches a bundled profile).
+- **ATT&CK explorer:**
+  - A tactic-column matrix for one report, or side-by-side coverage for two (A, B, A+B).
+  - Technique details show the bundled detection and mitigation guidance, evidence from each report (or "Evidence unavailable"), and the MITRE page with published references from the bundled profiles.
+- **Vulnerabilities:** CVE records from reports and feeds, with CVSS 3.1 and 4.0 scores, vectors and sources, vendor advisories and published mitigations. CVSS stays separate from severity and similarity.
+- **Encyclopedia** articles add "Intelligence from your workspace": related library reports (three or more shared techniques, labeled as technique overlap and not attribution), published indicators from imported feeds, and links to the ATT&CK explorer and Compare.
+- Release label set to MalTrace V44. New test: `tests/intel-workspace.cjs`.
+
 ## V43
 
 - Added **Sandbox → Replay** (`replay.js`): steps through recorded events (process start, reported API events, timed network records and screenshots) in recorded time order. A banner states that it replays recorded data and is not a live session.

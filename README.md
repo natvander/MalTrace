@@ -20,6 +20,17 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
+## V44: threat intelligence and IOC correlation
+
+Open **Analysis → Threat intelligence workspace** (`#intel-workspace`).
+
+- **Sources and lookup:** import authorized, read-only intelligence feeds as files, either a MalTrace feed (`maltrace/intel-feed-v1`, documented in CONFIGURATION.md) or a STIX 2.1 bundle. The SHA-256 lookup searches your reports and imported feeds offline. MalTrace never contacts a feed provider or a reputation service.
+- **Indicators:** every hash, IP, domain, URL, file path and registry key recorded in your reports or listed in feeds, deduplicated, with its sources and times, defanged, and exportable as CSV or JSON.
+- **Correlations:** confirmed matches across your reports are kept apart from documented associations with feeds.
+- **ATT&CK explorer:** coverage of one or two reports by tactic, with guidance, evidence and references for each technique.
+- **Vulnerabilities:** CVSS 3.1/4.0 scores and vectors, advisories and mitigations, kept separate from malware severity.
+- Encyclopedia articles link related reports, feed indicators and the explorer.
+
 ## V43: investigation replay
 
 Open a session in **Sandbox** and choose the **Replay** tab.

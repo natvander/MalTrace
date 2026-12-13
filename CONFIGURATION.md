@@ -25,6 +25,13 @@ Exports retain `schema: "maltrace/v1"` for older readers. `schemaVersion: 2` add
 - `findings`: existing static or dynamic classification, with `evidenceState` (`observed`, `inferred`, or `unavailable`) and bounded evidence `references`. `unavailable` can also mean the original report did not declare how the evidence was obtained.
 - `telemetry`: bounded process records and reported parent IDs, network observations, and timeline excerpts. Missing telemetry is not evidence that an action did not happen.
 - `attackMappings`, `evidence`, `assessment`, optional `reportedAssessment`, and `analysis`: mapped technique IDs, coverage, severity and confidence, tool versions, timestamps, and remote profile/task provenance when present. Imported assessment and locally evaluated severity are separate. Unknown values stay unknown; timestamps without a zone retain the supplied clock text.
+- **Intelligence feed** (V44, imported in the threat intelligence workspace). A feed is a JSON file with these fields:
+  - `schema: "maltrace/intel-feed-v1"`, plus `name`, `publisher` and `published` (YYYY-MM-DD);
+  - `indicators`: `[{type, value, family?, confidence?, firstSeen?, reputation?, references?: [https URLs]}]`, where `type` is one of `SHA-256`, `SHA-1`, `MD5`, `IP address`, `Domain`, `URL`, `File path` or `Registry key`;
+  - `families`: `[{name, aliases?, attackId?, references?}]`;
+  - `vulnerabilities`: the report `vulnerabilities` format plus `advisories`, `mitigations` and `published`.
+
+  STIX 2.1 bundles are also accepted: `indicator` patterns for file hashes, `ipv4-addr`, `domain-name`, `url` and `windows-registry-key`, with `indicates` relationships to `malware` names. Invalid entries are skipped and counted. Limits: 24 MiB per file, 20 feeds and 20,000 indicators per feed.
 - `analysis.integrity` (V41, file imports): `reportSha256` (SHA-256 of the imported file as received), `fileName`, `engineVersion`, `referenceVersion` and `originalPreserved`. The original file is kept in the browser's IndexedDB database `maltrace-originals`, up to 128 MiB in total; the oldest copies are evicted first. See METHODOLOGY.md.
 
 Existing report files are still readable. Reimporting an export preserves its declared source metadata but does not reestablish the trust of a live retrieval. The PDF action prints a bounded human-readable view via the browser. JSON remains the exchange format.
