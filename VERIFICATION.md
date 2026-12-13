@@ -49,7 +49,7 @@ The corpus is small and synthetic. These numbers say nothing about real-world ma
 
 **Full suite**
 - All 1280 and 830 suites passed after the Compare change.
-- At 390, settings-browser and benchmark failed on the overflow above. After the fix, the 390 rerun passed node:test (42/42) and 22 browser suites. demo-center and demo-pe-tools were still running when this was written; both had passed at 390 before the Compare change.
+- At 390, settings-browser and benchmark failed on the overflow above. After the fix, the full 390 suite passed: node:test 42/42 and all 24 browser suites. All three widths pass.
 
 **Not verified**
 - The benign recording is a scripted run of harmless fixtures, not API hooking or a sandbox. Its label is a declaration that MalTrace cannot re-verify.
