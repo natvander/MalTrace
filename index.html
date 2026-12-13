@@ -529,6 +529,12 @@ body[data-room=sandbox] .ambient-standard::before,body[data-room=sandbox] .ambie
 body:is([data-room=standard],[data-room=expert]) main>section#threat-intel{display:block}
 .intel-block summary{cursor:pointer;font-weight:650;min-height:40px}
 .intel-block{margin:.5rem 0}
+/* V40 encyclopedia readability */
+.encyclopedia-article>p,.encyclopedia-article li,.encyclopedia-defense p{max-width:78ch;line-height:1.65}
+.encyclopedia-article>h3{margin-top:2.1rem;padding-top:.6rem;border-top:1px solid var(--line)}
+.encyclopedia-diagram-label{display:inline-block;border:1px solid #c9a227;color:#f0d27a;border-radius:7px;padding:4px 9px;font-size:.8rem}
+.encyclopedia-defense{border-left:3px solid var(--teal);padding:2px 0 2px 14px;margin:12px 0}
+.encyclopedia-defense h4{margin:0 0 4px}
 /* V40 static workbench */
 .workbench-block{margin:0 0 18px}
 .workbench-block h3{margin-bottom:6px}

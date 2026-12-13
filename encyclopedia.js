@@ -422,6 +422,7 @@ function renderEncyclopedia(route,focus){
      toc.append(jump);article.append(label);
    };
    sectionTitle('Documented behavior tree');
+   article.append(el('p','encyclopedia-diagram-label','Educational diagram · arranged from documented public mappings. It is not a recorded execution and does not show event order.'));
    article.append(documentedBehaviorTree(item,sourceNumbers));
    sectionTitle('Background and timeline');
    if(story){
@@ -457,6 +458,22 @@ function renderEncyclopedia(route,focus){
      sectionTitle('Groups That Use This Software');article.append(reportAssociations(report.groups,true,item.uid,sourceNumbers));
      sectionTitle('Associated Campaigns');article.append(reportAssociations(report.campaigns,false,item.uid,sourceNumbers));
    }
+   // V40: explicit sections so absent material is stated rather than implied.
+   sectionTitle('Indicators of compromise');
+   article.append(el('p','muted','No published indicators are bundled for this entry. Public ATT&CK software profiles describe behavior, not indicators. Use the references below for indicators and check their publication dates; indicators age quickly.'));
+   sectionTitle('Defensive recommendations');
+   const ids=[...new Set((report?.techniques||[]).map(t=>String(t.id).toLowerCase()))].filter(id=>typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id));
+   if(report?.focus)article.append(el('p','','Where to start: '+report.focus));
+   for(const id of ids){
+     const [label,investigate,respond]=responseGuidance[id];
+     const box=el('div','encyclopedia-defense');
+     box.append(el('h4','',id.toUpperCase()+' · '+label),el('p','','Investigate: '+investigate),el('p','','Respond: '+respond));
+     article.append(box);
+   }
+   if(!ids.length&&!report?.focus)article.append(el('p','muted','No bundled guidance matches this entry. Follow your incident response plan and the mitigation pages on the ATT&CK technique references.'));
+   else article.append(el('p','muted','General guidance for documented techniques; confirm what applies in your environment.'));
+   sectionTitle('Screenshot evidence');
+   article.append(el('p','sb-unavailable','Evidence unavailable: no documented screenshots are bundled for this entry.'));
    sectionTitle('References');
    const list=el('ol','encyclopedia-refs');
    for(const [url,label] of references){
