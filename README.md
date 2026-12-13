@@ -20,6 +20,15 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
+## V43: investigation replay
+
+Open a session in **Sandbox** and choose the **Replay** tab.
+
+- **Play**, **Previous event**, **Next event**, the speed selector and the slider step through recorded, timestamped events: processes, API calls, network records and screenshots. Spacing between steps is not real time, and the replay is never a live session.
+- The screenshot beside each event is either documented for that event or labeled as the nearest earlier capture by documented time. Use **Verify image hash** to compute the image's SHA-256.
+- Bookmark events and write notes. Both are saved in this browser and included in **Export session evidence**.
+- **Search and filter events** narrows the timeline by text, category or process. Activity without timestamps is listed under the timeline.
+
 ## V42: unified evidence graph
 
 Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting evidence → Show evidence graphs** for two reports.

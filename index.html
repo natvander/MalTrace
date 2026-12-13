@@ -574,6 +574,17 @@ body:is([data-room=standard],[data-room=expert]) main>section#threat-intel{displ
 .eg-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.eg-compact .eg-body{grid-template-columns:1fr}.eg-compact .eg-inspector{max-height:260px}
 @media(max-width:900px){.eg-body,.eg-compare{grid-template-columns:1fr}.eg-inspector{max-height:320px}}
 @media(prefers-reduced-motion:reduce){.eg-stage{scroll-behavior:auto}}
+/* V43 replay */
+.sb-replay-banner{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:.86rem}
+.rp-bar{align-items:center;flex-wrap:wrap}.rp-bar select{width:auto;flex:0 0 auto}.rp-bar input[type=range]{flex:1 1 220px;min-width:140px}
+.rp-filters{margin:8px 0}.rp-filters label{margin-right:14px;white-space:nowrap}.rp-filters input[type=search]{margin-right:10px}
+.rp-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin:10px 0;resize:vertical;overflow:auto;min-height:220px}
+.rp-stage:fullscreen{background:var(--bg);padding:18px;align-content:start}
+.rp-event{border:1px solid var(--line);border-radius:10px;padding:12px}.rp-event h4{margin:.2rem 0;word-break:break-word}.rp-event textarea{width:100%;margin-top:8px}
+.rp-shot{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}.rp-shot img{width:100%;height:auto;border-radius:6px;display:block}
+.rp-lists{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.rp-window{padding-left:1.6rem;max-height:340px;overflow:auto}
+.rp-window li{margin:.15rem 0}.rp-current{font-weight:700}.rp-current .evidence-jump{outline:2px solid var(--hot);outline-offset:1px}
+@media(max-width:760px){.rp-stage,.rp-lists{grid-template-columns:1fr}}
 /* V41 benchmark */
 .benchmark-page{max-width:1180px;margin:0 auto}
 .bm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
@@ -2952,4 +2963,4 @@ $('setup-speak').onclick=()=>{
 const setupObserver=new MutationObserver(()=>{if(setupDialog.open)updateSetupStatus()});
 for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{childList:true,characterData:true,subtree:true});
 // Setup is available from the toolbar; Compare opens without a modal.
-</script><script src="/sandbox-workspace.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>
+</script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>

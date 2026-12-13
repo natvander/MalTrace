@@ -1,5 +1,13 @@
 # Changelog
 
+## V43
+
+- Added **Sandbox → Replay** (`replay.js`): steps through recorded events (process start, reported API events, timed network records and screenshots) in recorded time order. A banner states that it replays recorded data and is not a live session.
+- Controls: play and pause, playback speed (0.5–4× steps), timeline scrubbing, previous and next event, and fullscreen. Events can be searched and filtered by category and by process.
+- Screenshots are synchronized only from documented data: the event link recorded in the report first, otherwise the nearest earlier capture by documented time, which is labeled as such. The stage shows the capture time, session identifier, provenance, and an on-demand image SHA-256 check.
+- Event bookmarks and analyst notes are kept per session in this browser (bounded) and included in **Export session evidence**. Activity without timestamps is listed separately rather than placed on the timeline.
+- New test: `tests/replay.cjs`.
+
 ## V42
 
 - Added the unified evidence graph (`evidence-graph.js`): processes, files, registry, network, ATT&CK techniques, capability findings, screenshots and references. It appears as the Sandbox **Evidence graph** tab, and in Compare → Supporting evidence as a side-by-side comparison graph.

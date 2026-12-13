@@ -383,13 +383,13 @@ function sandboxInspector(s){
  return box;
 }
 
-const sbTabs=[['timeline','Timeline'],['network','Connections'],['dnshttp','DNS and HTTP'],['files','Files'],['registry','Registry'],
+const sbTabs=[['timeline','Timeline'],['replay','Replay'],['network','Connections'],['dnshttp','DNS and HTTP'],['files','Files'],['registry','Registry'],
  ['api','API events'],['screens','Screenshots'],['graph','Evidence graph'],['meta','Metadata']];
 function sandboxTabs(s){
  const wrap=el('section','panel pad sb-tabs');wrap.setAttribute('aria-label','Investigation tabs');
  const list=el('div','toolbar sb-tablist');list.setAttribute('role','tablist');
  const counts={timeline:s.events.length,network:s.network.connections.length,dnshttp:s.network.dns.length+s.network.http.length,
-   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length,
+   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length,replay:s.events.filter(e=>e.key).length+(s.frames||[]).filter(f=>f.key).length,
    graph:s.processes.length+s.files.length+s.registry.length+s.network.connections.length+s.network.dns.length+s.network.http.length+(s.frames||[]).length};
  for(const [id,label] of sbTabs){
    const t=sbButton(label+' · '+counts[id],'button subtle sb-tab');t.setAttribute('role','tab');t.id='sb-tab-'+id;
@@ -462,6 +462,8 @@ function sandboxTabs(s){
    table(rows,[['API',r=>r.api],['Category',r=>r.category],['Calls',r=>r.count],['Failed',r=>r.failed]],row=>pick(row.api,row,[['Category',row.category],['Reported calls',row.count],['Failed',row.failed],['First example',row.path]]));
  }else if(sbState.tab==='screens'){
    sandboxScreensTab(s,panel);
+ }else if(sbState.tab==='replay'&&typeof sandboxReplayTab==='function'){
+   sandboxReplayTab(s,panel);
  }else if(sbState.tab==='graph'&&typeof egView==='function'){
    const r=(s.uid&&reports.find(x=>x.uid===s.uid))||{name:s.name,findings:[],demo:s.demo,synthetic:s.provenance==='synthetic',provenance:s.provenance};
    panel.append(el('p','muted','Relationships come only from the report: parent and child processes from reported PIDs, actors named in network records, and PIDs documented in screenshot metadata. Everything else is shown under its category, without implying cause.'),egView(egModel(r,s),{title:'Session evidence graph'}).el);
@@ -548,7 +550,8 @@ async function sandboxExport(s){
    counts:{processes:s.processes.length,events:s.events.length,connections:s.network.connections.length,dns:s.network.dns.length,
      http:s.network.http.length,files:s.files.length,registry:s.registry.length},bounded:s.bounded,
    processes:s.processes.slice(0,400).map(({pid,ppid,name,path})=>({pid,ppid,name,path})),screenshots:frames,
-   note:'Screenshot images are not embedded; SHA-256 identifies each image that was available at export time.'},
+   note:'Screenshot images are not embedded; SHA-256 identifies each image that was available at export time.',
+   ...(typeof replayAnnotations==='function'?{replay:{...replayAnnotations(s),note:'Analyst bookmarks and notes on recorded events. Replay steps through recorded data; it is not a live session.'}}:{})},
    'maltrace-session-'+s.name.replace(/[^a-z0-9._-]+/gi,'_').slice(0,60)+'.json');
 }
 
