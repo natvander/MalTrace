@@ -552,6 +552,28 @@ body:is([data-room=standard],[data-room=expert]) main>section#threat-intel{displ
 .evidence-excerpt{white-space:pre-wrap;word-break:break-word;max-height:14rem;overflow:auto;font-size:.8rem}
 .link-button{background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0;cursor:pointer;text-align:left;font:inherit}
 .avail-no{color:var(--muted)}.side-by-side td{vertical-align:top}
+/* V42 evidence graph */
+.eg-wrap{display:grid;gap:8px;min-width:0}.eg-wrap:fullscreen{background:var(--bg);padding:14px;overflow:auto}
+.eg-bar input[type=search]{min-width:12rem}.eg-status{font-size:.8rem}
+.eg-filters{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}.eg-legend{font-size:.78rem;margin:0}
+.eg-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:10px;min-height:0}
+.eg-stage{position:relative;height:min(62vh,560px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface2);cursor:grab;touch-action:none;resize:vertical;min-height:260px}
+.eg-wrap:fullscreen .eg-stage{height:calc(100vh - 190px)}
+.eg-stage:active{cursor:grabbing}.eg-stage:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.eg-svg{width:100%;height:100%;display:block}
+.eg-node{cursor:pointer}.eg-node rect{fill:var(--surface);stroke:var(--line)}.eg-node text{font-size:11.5px;fill:var(--text)}.eg-node .eg-tag{font-weight:700;fill:var(--muted);font-size:10px}
+.eg-group rect{fill:color-mix(in srgb,var(--hot) 10%,var(--surface))}.eg-report rect{stroke:var(--hot)}
+.eg-more rect{stroke-dasharray:4 3}.eg-more text{fill:var(--muted)}
+.eg-sel rect,.eg-hit rect{stroke:var(--hot);stroke-width:2.5}.eg-sev rect{stroke:#ffd59c;stroke-width:3}
+.eg-shared rect{stroke:var(--hot);stroke-width:2}.eg-unique rect{stroke-dasharray:5 3}
+.eg-edge{fill:none;stroke:color-mix(in srgb,var(--muted) 70%,transparent);stroke-width:1.4}.eg-documented{stroke-dasharray:6 4}.eg-inferred{stroke-dasharray:2 4}
+.eg-mini{position:absolute;right:8px;bottom:8px;width:150px;height:96px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.eg-mini-node{fill:var(--muted);opacity:.55}.eg-mini-node.on{fill:var(--hot);opacity:1}.eg-mini-view{fill:none;stroke:var(--hot);stroke-width:8}
+.eg-inspector{border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;max-height:min(62vh,560px);min-width:0}
+.eg-inspector h4{margin:0 0 6px;word-break:break-word}.eg-inspector li{margin:.35rem 0}
+.eg-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.eg-compact .eg-body{grid-template-columns:1fr}.eg-compact .eg-inspector{max-height:260px}
+@media(max-width:900px){.eg-body,.eg-compare{grid-template-columns:1fr}.eg-inspector{max-height:320px}}
+@media(prefers-reduced-motion:reduce){.eg-stage{scroll-behavior:auto}}
 /* V41 benchmark */
 .benchmark-page{max-width:1180px;margin:0 auto}
 .bm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
@@ -1000,6 +1022,7 @@ node server.mjs</pre>
 <script src="/compare-insights.js"></script>
 <script src="/compare-evidence.js"></script>
 <script src="/compare-explain.js"></script>
+<script src="/evidence-graph.js"></script>
 <script src="/encyclopedia.js"></script>
 <script src="/sandbox-ui.mjs"></script>
 <script src="/compare-workspace.js"></script>

@@ -384,12 +384,13 @@ function sandboxInspector(s){
 }
 
 const sbTabs=[['timeline','Timeline'],['network','Connections'],['dnshttp','DNS and HTTP'],['files','Files'],['registry','Registry'],
- ['api','API events'],['screens','Screenshots'],['meta','Metadata']];
+ ['api','API events'],['screens','Screenshots'],['graph','Evidence graph'],['meta','Metadata']];
 function sandboxTabs(s){
  const wrap=el('section','panel pad sb-tabs');wrap.setAttribute('aria-label','Investigation tabs');
  const list=el('div','toolbar sb-tablist');list.setAttribute('role','tablist');
  const counts={timeline:s.events.length,network:s.network.connections.length,dnshttp:s.network.dns.length+s.network.http.length,
-   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length};
+   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length,
+   graph:s.processes.length+s.files.length+s.registry.length+s.network.connections.length+s.network.dns.length+s.network.http.length+(s.frames||[]).length};
  for(const [id,label] of sbTabs){
    const t=sbButton(label+' · '+counts[id],'button subtle sb-tab');t.setAttribute('role','tab');t.id='sb-tab-'+id;
    t.setAttribute('aria-selected',String(sbState.tab===id));t.tabIndex=sbState.tab===id?0:-1;
@@ -461,6 +462,9 @@ function sandboxTabs(s){
    table(rows,[['API',r=>r.api],['Category',r=>r.category],['Calls',r=>r.count],['Failed',r=>r.failed]],row=>pick(row.api,row,[['Category',row.category],['Reported calls',row.count],['Failed',row.failed],['First example',row.path]]));
  }else if(sbState.tab==='screens'){
    sandboxScreensTab(s,panel);
+ }else if(sbState.tab==='graph'&&typeof egView==='function'){
+   const r=(s.uid&&reports.find(x=>x.uid===s.uid))||{name:s.name,findings:[],demo:s.demo,synthetic:s.provenance==='synthetic',provenance:s.provenance};
+   panel.append(el('p','muted','Relationships come only from the report: parent and child processes from reported PIDs, actors named in network records, and PIDs documented in screenshot metadata. Everything else is shown under its category, without implying cause.'),egView(egModel(r,s),{title:'Session evidence graph'}).el);
  }else if(sbState.tab==='meta'){
    if(!s.meta.length)panel.append(el('p','muted','Evidence unavailable: no session metadata was reported.'));
    const dl=el('dl','sb-fields sb-meta');

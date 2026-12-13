@@ -20,6 +20,15 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
+## V42: unified evidence graph
+
+Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting evidence → Show evidence graphs** for two reports.
+
+- Nodes are processes, files, registry keys, network observations, ATT&CK techniques, capability findings, screenshots and references.
+- Solid edges were observed by MalTrace, dashed edges are documented by the report, and dotted edges are inferred, for example from a text match. An item with no recorded relationship sits under its category, which is not a causal link. Process ancestry comes only from parent PIDs the report lists.
+- Drag to pan and scroll to zoom (or use the arrow keys and +/−). **Fit**, **Fullscreen**, the minimap, search, category filters, severity highlighting and **Export SVG/JSON** are in the toolbar and its options. Large categories start collapsed and load 40 items at a time.
+- Select a node to see its timestamp, source report, source field, excerpt and relationships.
+
 ## V41: explainable similarity and validation
 
 - **Why this similarity result** sits under each comparison. It shows the overall score, a bar for each evidence category, the reasons that raise or lower the score, shared and one-sided findings, and the scoring methodology. Only static and imported behavioral findings are scored. ATT&CK, network, process and file metadata overlap are shown as context and never change the ranking. Similarity is not a probability or a family attribution, and it is separate from severity.

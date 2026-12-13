@@ -1,5 +1,13 @@
 # Changelog
 
+## V42
+
+- Added the unified evidence graph (`evidence-graph.js`): processes, files, registry, network, ATT&CK techniques, capability findings, screenshots and references. It appears as the Sandbox **Evidence graph** tab, and in Compare → Supporting evidence as a side-by-side comparison graph.
+- Relationships come only from report data: parents from reported PIDs, actors named in network records, and PIDs documented in screenshot metadata. Links inferred from text matches are labeled as inferred. Everything else is placed under its category without implying cause.
+- Graph controls: drag to pan, wheel and keyboard zoom, fit, fullscreen, minimap, node search, expandable and collapsible categories with progressive loading (40 at a time, up to 2,000 per category), category filters, severity highlighting, SVG/JSON export and a list view.
+- The comparison graph marks shared items, selecting an item selects its match in the other graph, and evidence types available on only one side are listed.
+- New test: `tests/evidence-graph.cjs`.
+
 ## V41
 
 - The comparison engine moved to `compare-engine.js` (engine 1.0.0) without changing its scores, and is shared with Node for the benchmark.

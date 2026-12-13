@@ -1,5 +1,25 @@
 # MalTrace verification
 
+## V42 checkpoint QA
+
+- **Validation: 46 of 46 passed.**
+  - One full regression run of 21 suites at 1280 px.
+  - Three runs of the V42-relevant suites (`evidence-graph`, `sandbox-workspace`, `sandbox-session`, `compare-explain`, `process-graph`) at 1280 px.
+  - One run of those suites at 830 and at 390 px.
+- **Covered by `tests/evidence-graph.cjs`:**
+  - progressive loading (45 files: 40 then "Load 5 more");
+  - search, the inspector, and parent links that come only from reported PIDs (a reported parent PID missing from the report creates no edge);
+  - screenshot-to-process links from documented PIDs;
+  - zoom, fit, wheel zoom, the minimap, category filters and severity highlighting;
+  - JSON and SVG export, and the list view;
+  - the Compare side-by-side graphs with shared/unique marking and synchronized selection.
+- **Bugs found and fixed during development:**
+  - Search did not propagate the selection to the paired comparison graph.
+  - An expanded category could leave its items off-screen; the view now centers on it.
+  - A category whose items are linked elsewhere looked empty; its label now says "(N linked elsewhere)".
+- **Measured** on a synthetic report with 400 processes, 1,000 files, 1,000 registry keys and 500 DNS requests, in Edge 159: building the graph model took 6 ms, building the view 3 ms and re-rendering Sandbox 16 ms. **Expand all** (534 SVG nodes) took 412 ms; one zoom step took about 100 ms including test-driver overhead.
+- **Not verified:** graphs of real CAPE reports; fullscreen behavior in a headed browser (the headless test only checks that the control exists).
+
 ## V41 release QA
 
 Environment: Windows 11, Node.js 24.19.0, headless Microsoft Edge 159.0.4402.55 (Playwright installed outside the app).
