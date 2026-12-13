@@ -38,7 +38,7 @@ const {chromium}=require('playwright');
   assert.match(await delta.textContent(),/1 shared dynamic findings?: Data Encrypted/);
   const assessment=()=>detail.locator('.compare-summary .metric strong').allTextContents();
   const prior=await assessment();
-  assert.deepEqual(prior,['Insufficient evidence','63%','Not assessed']);
+  assert.deepEqual(prior,['Insufficient evidence','63%','Not assessed','3 of 3 types','Medium']);
   assert.match(await ctx.textContent(),/8\.7 \/ 10/);await version.selectOption('3.1');assert.match(await ctx.textContent(),/7\.5 \/ 10/);
   assert.deepEqual(await assessment(),prior);
   assert.equal(await ctx.getByRole('link').getAttribute('href'),'https://www.first.org/cvss/calculator/3-1');

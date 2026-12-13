@@ -517,6 +517,16 @@ body[data-room=sandbox] .ambient-standard::before,body[data-room=sandbox] .ambie
 .sb-side figure{margin:0}.sb-side img{width:100%;border:1px solid var(--line);border-radius:8px}
 .sb-side:fullscreen{padding:16px;align-items:center}
 .sb-meta{font-size:.9rem}
+/* V40 Compare evidence panels */
+.measure-list{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0}
+.measure-list dt{font-weight:650}.measure-list dd{margin:0;color:var(--muted)}
+.compare-table{width:100%;border-collapse:collapse;font-size:.84rem}
+.compare-table th,.compare-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.compare-table td.mono{font-family:ui-monospace,Consolas,monospace;font-size:.78rem}
+.process-compare,.process-compare ul{list-style:none;padding-left:14px;margin:4px 0;font-size:.84rem}
+.process-compare li.shared{color:var(--teal)}
+.process-compare .badge{margin-left:6px}
+@media(max-width:620px){.measure-list{grid-template-columns:1fr}}
 @media(max-width:1100px){.sb-layout,.sb-layout.sb-collapsed{grid-template-columns:minmax(0,1fr)}.sb-stage{order:-1}.sb-process,.sb-inspector{max-height:none}}
 @media(max-width:620px){.sb-side{grid-template-columns:1fr}}
 </style>
@@ -901,6 +911,7 @@ node server.mjs</pre>
 <script src="/attack-reports.js"></script>
 <script src="/compare-ui.js"></script>
 <script src="/compare-insights.js"></script>
+<script src="/compare-evidence.js"></script>
 <script src="/encyclopedia.js"></script>
 <script src="/sandbox-ui.mjs"></script>
 <script src="/compare-workspace.js"></script>
@@ -1140,7 +1151,10 @@ function options(uid){
 function libraryRecord(report){
    const {schema,name,sha256,findings,telemetry,vulnerabilities,runId,synthetic,provenance}=report;
    const assessment=assess(report,false);
-   return {schema,schemaVersion:reportVersion,name,sha256,findings:findings.map(f=>({...f,...findingContext(f)})),
+   // V40: screenshot evidence metadata (not image bytes) travels with exported reports.
+   const screenshots=typeof sandboxScreens==='function'?sandboxScreens(report).map(f=>({number:f.number,timestamp:f.timestamp||null,
+     processId:f.pid??null,event:f.event||null,provenance:f.provenance,illustrative:Boolean(f.illustrative)})):[];
+   return {...(screenshots.length?{screenshots}:{}),schema,schemaVersion:reportVersion,name,sha256,findings:findings.map(f=>({...f,...findingContext(f)})),
      telemetry,runId,synthetic,provenance,sample:sampleMetadata(report.sample,name,sha256),
      analysis:reportAnalysis(report.analysis),assessment:{level:assessment.level,confidence:assessment.confidence,source:assessment.rule},
      reportedAssessment:report.reportedAssessment??null,attackMappings:reportMappings(findings),evidence:reportEvidence(findings,telemetry),
@@ -1468,6 +1482,7 @@ function render(){
  const assessment=assessmentBox(query,row.score===null?'Not comparable':rankValue(row.score),summary);
  const metrics=assessment.querySelector('.compare-metrics');
  if(method==='weighted'&&row.score!==null)metrics.children[1].querySelector('span').textContent='Comparable findings overlap';
+ const measures=addMeasureTiles(metrics,row,query,row.r);
  const oneSided=oneSidedFindingTypes(query,row.r,mode);
  if(oneSided.length)metrics.after(el('p','muted',oneSided.join(' · ')+'. These evidence types are not included in the score.'));
  body.append(assessment,localWhy(query,row,mode,method,pool.length));
@@ -1477,7 +1492,7 @@ function render(){
    return [cvssContext(query,row.r),prioritiesPanel(query,row.r,view,mode),coveragePanel(row,view,rankValue,mode),
      responsePanel(query,row.r,row.common.filter(x=>x.a.id.startsWith('attack-')).map(x=>({
        id:x.a.id.slice(7),left:kind(x.a)+': '+x.a.evidence,right:kind(x.b)+': '+x.b.evidence
-     })),isDetailed),networkPanel(query,row.r,false,isDetailed)];
+     })),isDetailed),networkPanel(query,row.r,false,isDetailed),...compareEvidencePanels(query,row.r,row,measures)];
  },rankingDelta(query,row,pool,mode,method,false));
  if(!isDetailed){detail.append(body);return}
  const evidence=el('section','compare-block');
