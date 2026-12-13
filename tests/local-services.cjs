@@ -11,7 +11,7 @@ async function workspace(t){
   t.after(()=>rm(path,{recursive:true,force:true}));
   return path;
 }
-test('hardware thresholds and monitor report Local, Remote, and low-memory Lightweight',async()=>{
+test('hardware thresholds and monitor report Local, Remote, and low-memory Remote',async()=>{
   const {createHardware,defaults,MiB}=await services;
   let ram=4096*MiB,idle=500,user=500;
   const system={cpus:()=>Array.from({length:8},()=>({times:{idle,user}})),freemem:()=>ram,
@@ -24,7 +24,7 @@ test('hardware thresholds and monitor report Local, Remote, and low-memory Light
   assert.equal((await read({...defaults,localCores:16})).recommendation,'remote');
   idle+=30;user+=70;ram=128*MiB;
   const low=await read(defaults);
-  assert.equal(low.recommendation,'lightweight');assert.equal(low.lowMemory,true);assert.equal(low.cpu,70);
+  assert.equal(low.recommendation,'remote');assert.equal(low.lowMemory,true);assert.equal(low.cpu,70);
   system.statfs=async()=>{throw Error('Missing volume')};
   ram=4096*MiB;assert.equal((await read(defaults)).recommendation,'remote');
 });

@@ -3,7 +3,7 @@ let values, timer, refreshing=false, jobSnapshot='';
 const performanceKey='maltrace.performance.v1';
 const section=id=>$(id+'-settings').open&&!$(id+'-settings').closest('[data-settings-group]').hidden;
 const size=bytes=>(bytes/1024**3).toFixed(1)+' GiB';
-const modeLabel=mode=>({lightweight:'Lightweight',local:'Local',remote:'Remote'})[mode];
+const modeLabel=mode=>({local:'process on this computer',remote:'retrieve from a remote server'})[mode]||'process on this computer';
 const post=(path,data={})=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 const message=text=>{$('settings-status').textContent=text};
 
@@ -24,19 +24,21 @@ for(const [group,controls] of Object.entries(fields)){
     field.append(input);$(group+'-fields').append(field);
   }
 }
-function setPerformance(on){
-  document.body.toggleAttribute('data-performance',on);
-  try{localStorage.setItem(performanceKey,on?'1':'0')}catch{}
-}
-try{if(localStorage.getItem(performanceKey)==='1')setPerformance(true)}catch{}
+// V40: no manual performance profile. Animations pause automatically for background tabs,
+// reduced-motion preferences and low available memory. The V39 preference is discarded.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let lowMemoryNow=false;
+function autoPerformance(){document.body.toggleAttribute('data-performance',reducedMotion.matches||lowMemoryNow||document.hidden)}
+reducedMotion.addEventListener?.('change',autoPerformance);
+document.addEventListener('visibilitychange',autoPerformance);
+try{localStorage.removeItem(performanceKey)}catch{}
+autoPerformance();
 function fillSettings(data){
   values=data.values;
   for(const [group,controls] of Object.entries(fields)){
     const form=$(group+'-form');
     for(const [name] of controls)form.elements[name].value=values[name];
   }
-  $('hardware-form').elements.performance.checked=values.performance;
-  setPerformance(values.performance);
 }
 function describe(h){
   const disk=h.disk?size(h.disk.free)+' free on the analysis volume':'Analysis volume unavailable';
@@ -51,6 +53,7 @@ function renderHardware(h){
   ];
   $('resource-readout').replaceChildren(...readings.flatMap(([label,text])=>[el('dt','',label),el('dd','',text)]));
   $('memory-warning').hidden=!h.lowMemory;
+  lowMemoryNow=Boolean(h.lowMemory);autoPerformance();
 }
 function renderQueue({jobs}){
   const snapshot=JSON.stringify(jobs);
@@ -92,7 +95,7 @@ async function update(){
   }catch(err){if(dialog.open)message(err.message)}
   finally{
     refreshing=false;
-    if(canMonitor())timer=setTimeout(update,Math.max(values?.interval||2500,values?.performance?5000:0));
+    if(canMonitor())timer=setTimeout(update,Math.max(values?.interval||2500,document.body.hasAttribute('data-performance')?5000:0));
   }
 }
 function fillTools(metadata,paths){
@@ -123,7 +126,6 @@ for(const group of Object.keys(fields)){
     event.preventDefault();
     const form=event.currentTarget;
     const patch=Object.fromEntries(fields[group].map(([name])=>[name,form.elements[name].valueAsNumber]));
-    if(group==='hardware')patch.performance=form.elements.performance.checked;
     action(async()=>{
       fillSettings(await post('/api/settings',{values:patch}));
       if(group==='hardware')renderHardware(await api('/api/hardware'));
@@ -149,7 +151,9 @@ $('clear-cache').onclick=()=>{
   if(!confirm('Clear cached local analysis reports and cache history? Your report library is kept.'))return;
   action(async()=>renderCache(await post('/api/cache/clear',{confirm:true})));
 };
-$('settings-open').onclick=async()=>{
+$('settings-open').onclick=async event=>{
+  event?.preventDefault();
+  if(dialog.open)return;
   dialog.showModal();$('settings-title').focus();
   $('check-dependencies').disabled=$('save-dependencies').disabled=true;
   message('Reading local settings…');
@@ -163,10 +167,6 @@ $('settings-open').onclick=async()=>{
     if(section('cache'))renderCache(await api('/api/cache'));
     message('');schedule();
   }catch(err){message(err.message)}
-};
-$('settings-analysis-mode').onchange=event=>{
-  $('analysis-mode').value=event.target.value;
-  $('analysis-mode').dispatchEvent(new Event('change'));
 };
 const groups=[...dialog.querySelectorAll('[data-settings-group]')];
 let openedBeforeSearch=null;
@@ -197,3 +197,5 @@ $('setup-open').addEventListener('click',async()=>{
   try{$('setup-hardware').textContent=describe(await api('/api/hardware'))}
   catch{$('setup-hardware').textContent='Hardware recommendation unavailable. Start the local MalTrace server to check this computer.'}
 });
+// One check at startup so low-memory systems pause decorative animation without polling.
+api('/api/hardware').then(h=>{lowMemoryNow=Boolean(h.lowMemory);autoPerformance()}).catch(()=>{});

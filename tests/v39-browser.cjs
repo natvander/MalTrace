@@ -72,7 +72,9 @@ const {chromium}=require('playwright');
     await p.goto(base,{waitUntil:'domcontentloaded'});
     await p.getByRole('heading',{name:'Compare Findings'}).waitFor();
     const ready=Math.round(performance.now()-navigateAt);
-    const mode=p.getByRole('combobox',{name:'Analysis mode',exact:true});
+    const mode=p.locator('#settings-analysis-mode');
+    await p.getByRole('link',{name:'Settings',exact:true}).click();
+    await p.getByRole('dialog',{name:'Settings'}).getByText('Processing Location',{exact:true}).click();
     await mode.evaluate(node=>node.addEventListener('change',()=>{
       const start=performance.now();
       requestAnimationFrame(()=>requestAnimationFrame(()=>{window.modePaint=performance.now()-start}));
@@ -80,6 +82,7 @@ const {chromium}=require('playwright');
     await mode.selectOption('remote');
     await p.waitForFunction(()=>Number.isFinite(window.modePaint));
     const paint=Math.round(await p.evaluate(()=>window.modePaint));
+    await p.getByRole('button',{name:'Close settings'}).click();
     await p.getByRole('button',{name:'Import from a remote connection'}).click();
     const dialog=p.getByRole('dialog',{name:'Settings'});
     const search=dialog.getByRole('searchbox',{name:'Search settings'});
@@ -133,7 +136,7 @@ const {chromium}=require('playwright');
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await p.getByRole('button',{name:'Detailed',exact:true}).click();
     await p.getByText(/Retrieved from Fixture server · task 1/).waitFor();
-    await p.locator('#library-actions > summary').click();
+    await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
     const exportEvent=p.waitForEvent('download');
     await p.getByRole('button',{name:'Export selected report'}).click();
     const downloaded=await readFile(await (await exportEvent).path(),'utf8');
@@ -160,8 +163,8 @@ const {chromium}=require('playwright');
     assert.equal((await p.pdf()).subarray(0,4).toString(),'%PDF');
     await p.evaluate(()=>{delete document.body.dataset.printReport;document.getElementById('report-print').replaceChildren()});
 
-    // Legacy schema, no server dependency in Lightweight, and no local tools involved.
-    await mode.selectOption('lightweight');
+    await p.evaluate(()=>{location.hash='#compare-title'});
+    // Legacy schema import without local tools involved.
     const legacy={schema:'maltrace/v1',name:'Legacy fixture',findings:[{id:'attack-t1543.003',label:'Windows Service',source:'static',evidence:'Synthetic evidence'}]};
     const file=(name,obj)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
     await p.locator('#files').setInputFiles(file('legacy.json',legacy));
@@ -170,8 +173,7 @@ const {chromium}=require('playwright');
     await p.locator('#status').getByText(/does not follow/).waitFor();
     await p.getByRole('link',{name:'Encyclopedia',exact:true}).click();
     await p.getByRole('heading',{name:'Malware Encyclopedia'}).waitFor();
-    await mode.selectOption('local');
-    await p.getByRole('link',{name:'Expert Workbench',exact:true}).click();
+    await p.evaluate(()=>{location.hash='#expert-title'});
     const pe=Buffer.alloc(1024),opt=0x98,section=opt+240;
     pe.write('MZ');pe.writeUInt32LE(128,60);pe.write('PE\0\0',128);pe.writeUInt16LE(34404,132);
     pe.writeUInt16LE(1,134);pe.writeUInt16LE(240,148);pe.writeUInt16LE(0x20b,opt);pe.writeUInt32LE(4096,opt+16);

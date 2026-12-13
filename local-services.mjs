@@ -26,7 +26,7 @@ export const safeCmdArg=value=>!/[\"%!?^&|<>()\r\n]/.test(value);
 
 export function recommend(hardware,settings){
   if(hardware.totalRam<settings.remoteRam*MiB||hardware.availableRam<settings.lowMemory*MiB)
-    return 'lightweight';
+    return 'remote';
   if(hardware.totalRam>=settings.localRam*MiB&&hardware.availableRam>=settings.localAvailable*MiB&&
      hardware.cores>=settings.localCores&&hardware.disk&&hardware.disk.free>=settings.localDisk*MiB)return 'local';
   return 'remote';

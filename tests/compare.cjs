@@ -65,11 +65,12 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   await p.reload();
   await pair('connected.exe','failed.exe');
   assert.match(await detail.textContent(),/Severity.*Critical.*Analyst assessment/s);
-  await p.locator('#library-actions > summary').click();
+  await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
   await p.getByText('Triage queue',{exact:true}).click();
   await p.getByRole('combobox',{name:'Review status filter'}).selectOption('Reviewed');
   assert.equal(await p.locator('#review-queue button').count(),1);
   assert.match(await p.locator('#review-queue').textContent(),/connected.exe · Critical · Reviewed/);
+  await p.evaluate(()=>{location.hash='#compare-title'});
   await pair('untimed-good.exe','untimed.exe');
   assert.match(await detail.getByRole('region',{name:'Key differences'}).textContent(),/192\.0\.2\.42:443.*Different observed outcomes/);
   assert.match(await detail.getByRole('region',{name:'Behavior alignment'}).textContent(),/Sequence data unavailable/);
