@@ -1,5 +1,62 @@
 # MalTrace verification
 
+## Demo & Validation Suite 2.0
+
+Branch `claude-demo2`, based on v44. Headless Edge, Windows 11, Node 22.
+
+**Fixtures**
+- `tests/demo-fixtures.cjs` passes 6/6:
+  - deterministic regeneration matches `fixtures/demo/`;
+  - 219 synthetic reports and 8 sessions are labeled synthetic, and their indicators are inert;
+  - ordinal relationships and the benchmark corpus check out;
+  - PE headers, SHA-256 and the import allow-list are as expected, and the programs produce the expected output.
+- The MinGW build of the benign PE fixtures is reproducible: two builds gave identical hashes.
+
+**Demo Center**
+- `tests/demo-center.cjs` passed 3× at 1280. It covers every Demo Center card, the importer schema checks and PDF export, plus the 200-report library loaded in a fresh profile.
+
+| Measurement | Result |
+|---|---|
+| Import 22 reports | 387 ms |
+| Sandbox import, large graph (400 processes) | 233 ms |
+| Sandbox import, 10,000 events | 271 ms |
+| Graph expand-all, large | 130 ms (562 nodes) |
+| PDF | 42,872 bytes |
+| 200-report library | 283 ms, heap 27 MiB |
+
+**Local tools** (`tests/demo-pe-tools.cjs`)
+- objdump decoded 73 instructions in the x64 debug fixture and 78 in the x86 release fixture.
+- Ghidra with `MT_GHIDRA=1` passed 3×: code index in 20.9–22.9 s, `main` decompiled in 20.5–23.7 s.
+
+**Demo benchmark**
+
+| Setting / result | Value |
+|---|---|
+| Engine, threshold | 1.0.0, 0.5 |
+| Reports, pairs | 20 reports, 190 pairs (2 ambiguous excluded) |
+| Precision / recall / F1 | 76.0% / 79.2% / 77.6% |
+| FPR | 3.6% |
+| Top-1 | 16/16 |
+
+The corpus is small and synthetic. These numbers say nothing about real-world malware classification accuracy.
+
+**Built-in samples and Compare ownership.** Sample A–C are enriched, and the public-profile view names its owners ("Only in <report>", "Only in <profile>"), with a technique-origin table and side-by-side code excerpts. New checks were added to `compare-insights` and `public-compare`. Assertions in `compare-evidence`, `intel-workspace` and `public-bookmarks` were updated because Sample A now carries simulated telemetry and the labels changed.
+
+**Bugs found and fixed**
+- The Demo Center link made the Compare hero taller, which pushed the metrics below the first viewport at 1280 and 390.
+- Lazily loaded thumbnails never triggered the broken-image fallback during the test.
+- At 390 px, code excerpts widened the page: a single-column `1fr` grid grows to the longest code line. Fixed with `minmax(0,1fr)` and covered by a new assertion.
+
+**Full suite**
+- All 1280 and 830 suites passed after the Compare change.
+- At 390, settings-browser and benchmark failed on the overflow above. After the fix, the 390 rerun passed node:test (42/42) and 22 browser suites. demo-center and demo-pe-tools were still running when this was written; both had passed at 390 before the Compare change.
+
+**Not verified**
+- The benign recording is a scripted run of harmless fixtures, not API hooking or a sandbox. Its label is a declaration that MalTrace cannot re-verify.
+- Fullscreen was tested headless only.
+- There was no live CAPE or remote server.
+- The code excerpts in the built-in samples are simulated, not decompiled.
+
 ## V44 release QA
 
 - **Validation: 87 of 87 passed**, run in a separate git worktree (CRLF checkout):

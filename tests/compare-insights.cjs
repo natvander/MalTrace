@@ -28,6 +28,7 @@ const {chromium}=require('playwright');
   assert.match(await proof.textContent(),/Simulated excerpt: written for demonstration, not decompiled/);
   assert.match(await proof.locator('.code-asm').first().textContent(),/call 0x401700/);
   assert.match(await why.textContent(),/only in Sample C · \d+ only in Sample A/);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'code excerpts must not widen the page');
   // Bounds: oversized or non-text code is dropped at import.
   assert.deepEqual(await p.evaluate(()=>[findingContext({code:{assembly:'x'.repeat(6001)}}).code,findingContext({code:{pseudocode:7}}).code,findingContext({code:{address:'javascript:x',assembly:'nop'}}).code.address]),[undefined,undefined,null]);
   const importJson=async(data)=>{await p.locator('#files').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})};

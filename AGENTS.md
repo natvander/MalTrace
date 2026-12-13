@@ -72,14 +72,15 @@ Newest first. Template:
 - Tests: new `tests/demo-fixtures.cjs` (node:test), `tests/demo-center.cjs`, `tests/demo-pe-tools.cjs` (objdump; Ghidra with `MT_GHIDRA=1`).
   - Demo suites ×3 passed; Ghidra ×3 passed (index ~21 s, decompile ~21 s).
   - Full suite at 1280 after the Compare change: all pass, after updating assertions that depended on the old, telemetry-free Sample A and the old labels.
-  - The 830/390 rerun after the Compare change was still in progress at push time; the earlier 830/390 failures (Compare hero height, lazy thumbnail) were fixed and retested at 1280/390.
+  - After the Compare change: 1280 and 830 all pass. At 390 a code-excerpt overflow bug was found and fixed (`minmax(0,1fr)`, new assertion).
+  - The 390 rerun then passed node:test and 22 browser suites. demo-center and demo-pe-tools were still running at push time.
 - Not verified:
   - The recording is a scripted benign run, not API hooking or a sandbox.
   - The demo benchmark is small and synthetic, so it says nothing about real-world accuracy.
   - Fullscreen was tested headless only.
   - Live CAPE was not tested.
 - Next:
-  - Finish the 830/390 run and add a VERIFICATION.md section for the Demo Suite.
+  - Confirm demo-center and demo-pe-tools at 390.
   - The user decides whether to merge `claude-demo2`.
 
 ### 2026-12-14 — claude-v42-44 — MalTrace V42, V43, V44
