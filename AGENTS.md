@@ -42,7 +42,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| claude-v41 | MalTrace V41 explainable similarity, evidence inspector, benchmark lab, integrity records | index.html, compare-ui.js, compare-evidence.js, new compare-engine.js, new benchmark files, tests/*, docs | 21100–21199 | in progress (branch `claude-v41`, based on `claude-v40`) | 2026-12-14 |
 
 ## Blockers / questions
 
