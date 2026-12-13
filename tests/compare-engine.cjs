@@ -87,8 +87,8 @@ test('benchmark is reproducible and internally consistent on the synthetic datas
  assert.ok(r.top5.hits>=r.top1.hits);
 });
 test('dataset generator is deterministic',()=>{
- const root=resolve(__dirname,'..'),before=require('node:fs').readFileSync(resolve(root,'benchmark-dataset.js'),'utf8');
+ const root=resolve(__dirname,'..'),read=()=>require('node:fs').readFileSync(resolve(root,'benchmark-dataset.js'),'utf8').replace(/\r\n/g,'\n'),before=read();
  execFileSync(process.execPath,[resolve(root,'tools/build-benchmark-dataset.mjs')]);
- assert.equal(require('node:fs').readFileSync(resolve(root,'benchmark-dataset.js'),'utf8'),before);
+ assert.equal(read(),before,'line endings aside, regeneration must be byte-identical');
  assert.ok(dataset.reports.every(x=>x.report.synthetic===true));
 });

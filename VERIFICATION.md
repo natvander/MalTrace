@@ -1,5 +1,29 @@
 # MalTrace verification
 
+## V41 release QA
+
+Environment: Windows 11, Node.js 24.19.0, headless Microsoft Edge 159.0.4402.55 (Playwright installed outside the app).
+
+- **Validation: 141 of 141 passed.** At each of 1280, 830 and 390 px: one full run of all 20 suites (the `node --test` group, now including `compare-engine`, plus 19 browser suites), then three more runs of the V41-relevant suites (`node:test`, `compare-explain`, `benchmark`, `compare`, `compare-insights`, `compare-workspace`, `compare-evidence`, `v39-browser`, `sandbox-workspace`).
+- **Confirmed bugs found and fixed during development:**
+  - The new Benchmark button in the Compare header pushed the first metrics out of the initial viewport (`compare-workspace` at 1280 px); it is now an inline link.
+  - The dataset determinism test compared raw bytes and would fail on a CRLF checkout; it now normalizes line endings.
+- **Covered:**
+  - Comparisons: identical reports (100%), unrelated reports (0%, not "not comparable"), missing evidence types (excluded, not penalized), duplicate keys (counted once; import rejects them with a message), empty reports ("Not comparable"), malformed JSON.
+  - Determinism, and the rarity weight formula against hand-computed values.
+  - Benchmark metrics: the confusion matrix and the precision, recall, F1, FPR and top-k values against hand-computed examples, and internal consistency of the dataset run.
+  - Browser benchmark values equal to the Node computation.
+  - Ranking presentation, the breakdown chart, reasons, the methodology, the side-by-side table and the evidence inspector (excerpts, process and timeline links, code address, references, "no screenshots are loaded").
+  - Comparison export, report file hash and preserved-original download (re-hashed), JSON/CSV benchmark export, and no external requests.
+  - Backward compatibility: all earlier suites unchanged and passing; `compare()` moved verbatim.
+- **Measured** (see BENCHMARK.md): on `synthetic-v41-1` at threshold 0.5, precision 95.7%, recall 50.0%, F1 65.7%, FPR 0.2%, Top-1 and Top-5 100%. One all-pairs run takes 13.6–19.4 ms in the browser and 22.7–40.7 ms in Node on an idle machine; fingerprints are identical across runs. These are synthetic results, not real-world accuracy.
+
+### Not verified
+
+- No real malware reports or real CAPE output were benchmarked.
+- IndexedDB eviction at the 128 MiB budget was not exercised.
+- Integrity records exist only for file imports; CAPE and remote reports have no report file hash.
+
 ## V40 release QA
 
 Environment: Windows 11, Node.js 24.19.0, headless Microsoft Edge 159.0.4402.55 driven by Playwright (installed outside the application folder; the app still has no npm dependency).

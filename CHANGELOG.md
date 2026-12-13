@@ -1,5 +1,14 @@
 # Changelog
 
+## V41
+
+- The comparison engine moved to `compare-engine.js` (engine 1.0.0) without changing its scores, and is shared with Node for the benchmark.
+- Compare explains each result: the overall score, a category breakdown chart, reasons, shared and unique findings, the scoring methodology, and wording that separates similarity from probability, family attribution and severity.
+- Added a side-by-side findings table with evidence availability, an evidence inspector with evidence classes (observed, documented, inferred, synthetic, unavailable), a sources and versions table, and comparison export (`maltrace/comparison-v1`).
+- File imports record the report SHA-256, file name, engine version and ATT&CK version. The original file is kept in IndexedDB (128 MiB budget) and can be downloaded from History after a hash check.
+- Added the Benchmark Results page, a deterministic synthetic dataset (`tools/build-benchmark-dataset.mjs`), a CLI runner (`tools/run-benchmark.mjs`), METHODOLOGY.md and BENCHMARK.md.
+- New tests: `compare-engine` (node:test), `compare-explain` and `benchmark` (browser).
+
 ## V40
 
 - Navigation has six sections: Compare (landing page), Analysis, Sandbox, Encyclopedia, History and Settings. Analysis offers Standard and Expert presentations of the same evidence.

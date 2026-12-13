@@ -20,6 +20,14 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
+## V41: explainable similarity and validation
+
+- **Why this similarity result** sits under each comparison. It shows the overall score, a bar for each evidence category, the reasons that raise or lower the score, shared and one-sided findings, and the scoring methodology. Only static and imported behavioral findings are scored. ATT&CK, network, process and file metadata overlap are shown as context and never change the ranking. Similarity is not a probability or a family attribution, and it is separate from severity.
+- **Supporting evidence** adds a side-by-side table with availability for each evidence type, and an **Evidence inspector**. Select a finding to see what each report records for it: the excerpt, its source and timestamp, and an evidence class (observed, documented, inferred, synthetic or unavailable). The inspector also lists matching process records and timed events, code addresses, documented screenshots and references. It never invents a missing excerpt. **Export comparison (JSON)** includes the methodology, versions, hashes, evidence and limitations.
+- **Integrity:** every imported file records its SHA-256, file name, engine version and ATT&CK version. The original bytes are kept in this browser. **History → Download original** re-checks the hash before downloading.
+- **Benchmark results** (link in the Compare header, `#benchmark`) runs the engine on a labeled synthetic dataset in your browser. It shows precision, recall, F1, false positive rate, Top-1/Top-5 retrieval, a confusion matrix, the score distribution, timing and reproducibility, and exports them as JSON or CSV. These are synthetic results, not real-world accuracy.
+- Details: [METHODOLOGY.md](METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](BENCHMARK.md) (dataset, method and measured results).
+
 ## V40 at a glance
 
 The navigation has six sections: **Compare** (the landing page), **Analysis**, **Sandbox**, **Encyclopedia**, **History** and **Settings**. Every workspace is always available; a missing optional tool is reported where it is needed.

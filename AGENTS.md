@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V40** on branch `claude-v40` (see `CHANGELOG.md`, `ARCHITECTURE.md`). Landing page: Compare. Not yet merged to `main`.
+- Release: **V41** on branch `claude-v41` (tag `v41`), built on `claude-v40`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
 - Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
@@ -42,7 +42,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v41 | MalTrace V41 explainable similarity, evidence inspector, benchmark lab, integrity records | index.html, compare-ui.js, compare-evidence.js, new compare-engine.js, new benchmark files, tests/*, docs | 21100–21199 | in progress (branch `claude-v41`, based on `claude-v40`) | 2026-12-14 |
+| claude-v42-44 | MalTrace V42 evidence graph, V43 replay, V44 threat intelligence | sandbox-workspace.js, compare-explain.js, encyclopedia.js, index.html, server.mjs, new evidence-graph.js/replay.js/intel-workspace.js, tests/*, docs | 21200–21299 | in progress (branch `claude-v42`) | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -59,6 +59,11 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-v41 — MalTrace V41
+- Changed: `compare-engine.js` (engine moved verbatim + methodology/metrics), `compare-explain.js` (explanation, inspector, export), integrity records + preserved originals, Benchmark page + synthetic dataset + CLI; METHODOLOGY.md, BENCHMARK.md.
+- Tests: 141/141 runs passed (full suite + V41 suites ×3 at 1280/830/390). Two bugs fixed (Compare header link pushed metrics down; CRLF-sensitive determinism test).
+- Not verified: real-world benchmark, IndexedDB eviction, integrity for CAPE/remote sources.
 
 ### 2026-12-14 — claude-v40 — MalTrace V40
 - Changed: six-section navigation (Compare, Analysis Standard/Expert, Sandbox, Encyclopedia, History, Settings); removed Lightweight and Performance Mode; new `sandbox-workspace.js`, `compare-evidence.js`, `static-workbench.js`, `threat-intel.js`; Encyclopedia sections; docs incl. `ARCHITECTURE.md`.
