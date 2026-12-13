@@ -1,0 +1,63 @@
+// V40 threat intelligence: only bundled or supplied data, manual lookup links, no automatic requests,
+// family references labelled as technique overlap, CVSS kept separate, observed indicators exported.
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const {readFile}=require('node:fs/promises');
+const {resolve}=require('node:path');
+const {chromium}=require('playwright');
+(async()=>{
+ const port=process.env.MT_TEST_PORT||'21070',base='http://127.0.0.1:'+port;
+ const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
+   MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:'',MALTRACE_OBJDUMP:''},stdio:['ignore','pipe','inherit']});
+ const closed=once(server,'close');let browser;
+ try{
+  await Promise.race([once(server.stdout,'data'),closed.then(([code])=>{throw Error('Server exited: '+code)})]);
+  browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
+  const width=Number(process.env.MT_TEST_WIDTH||1280);
+  const p=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});p.setDefaultTimeout(6000);
+  const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',r=>{const url=r.request().url();if(!url.startsWith(base+'/')){external.push(url);return r.abort()}return r.continue()});
+  await p.addInitScript(()=>localStorage.setItem('maltrace.setup.seen.v1','1'));
+  await p.goto(base+'/#analysis');
+  const intel=p.locator('#threat-intel');
+  await intel.getByText('Open a report or an executable to see intelligence for it.').waitFor();
+  await p.getByRole('button',{name:'Open complex demo'}).click();
+  await intel.getByText(/No reputation service is configured/).waitFor();
+  assert.match(await intel.textContent(),/A hash lookup needs a SHA-256/);
+  await intel.getByText('MITRE ATT&CK techniques').click();
+  await intel.getByRole('link',{name:/T1543\.003 · Windows Service/}).waitFor();
+  await intel.getByText('Malware family references').click();
+  assert.match(await intel.textContent(),/technique overlap, not attribution/);
+  assert.match(await intel.locator('a[href^="#encyclopedia/"]').first().getAttribute('href'),/^#encyclopedia\/[a-z0-9-]+$/);
+  await intel.getByText('Indicators of compromise').click();
+  assert.match(await intel.textContent(),/Published indicators: none are bundled/);
+  assert.match(await intel.textContent(),/Domain/);
+  const dl=p.waitForEvent('download');await intel.getByRole('button',{name:'Export observed indicators (CSV)'}).click();
+  const csv=await readFile(await (await dl).path(),'utf8');
+  assert.match(csv,/^type,value,source,provenance\r\n/);assert.match(csv,/observed in report/);
+  await intel.getByText('Defensive recommendations').click();
+  assert.match(await intel.textContent(),/T1543\.003 · Windows Service.*Investigate:/s);
+
+  // Report with a SHA-256 and CVSS records, opened from History.
+  const hash='c'.repeat(64);
+  const report={schema:'maltrace/v1',schemaVersion:2,name:'cvss-fixture.exe',sha256:hash,
+    findings:[{id:'attack-t1486',label:'Data Encrypted for Impact',source:'dynamic',evidence:'Synthetic evidence'}],
+    vulnerabilities:[{id:'CVE-2099-0001',ratings:{'3.1':{score:9.8,source:'Fictional source'},'4.0':{score:9.3,source:'Fictional source'}}}]};
+  await p.goto(base+'/#compare-title');
+  await p.locator('#files').setInputFiles({name:'cvss.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(report))});
+  await p.getByText('1 reports processed.',{exact:true}).waitFor();
+  await p.getByRole('link',{name:'History',exact:true}).click();
+  await p.locator('#history-list li').filter({hasText:'cvss-fixture.exe'}).getByRole('link',{name:'Threat intelligence'}).click();
+  await p.waitForFunction(()=>['standard','expert'].includes(document.body.dataset.room));
+  const lookup=intel.getByRole('link',{name:'Look up on VirusTotal'});
+  assert.equal(await lookup.getAttribute('href'),'https://www.virustotal.com/gui/file/'+hash);
+  assert.equal(await lookup.getAttribute('target'),'_blank');assert.match(await lookup.getAttribute('rel'),/noreferrer/);
+  await intel.getByText('Documented vulnerabilities (CVE and CVSS)').click();
+  assert.match(await intel.textContent(),/CVE-2099-0001\s*9\.8\s*9\.3\s*Fictional source/);
+  assert.match(await intel.textContent(),/kept separate from malware severity/);
+  assert.deepEqual(external,[],'intelligence must not contact external services');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: threat intelligence uses bundled and supplied data only, manual lookups, family overlap labels, CVSS separation, indicator export ('+width+'px).');
+ }finally{await browser?.close();server.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});
