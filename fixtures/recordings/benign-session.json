@@ -1,0 +1,212 @@
+{
+    "recording":  {
+                      "kind":  "benign-recording",
+                      "recorder":  "tools/record-benign-session.ps1",
+                      "recordedAt":  "2026-12-13 19:25:38,998",
+                      "note":  "Genuine recording of harmless MalTrace fixtures on a Windows workstation. Not a sandbox run and not malware. Host details are omitted."
+                  },
+    "info":  {
+                 "id":  1,
+                 "category":  "file",
+                 "started":  "2026-12-13 19:25:38,998",
+                 "ended":  "2026-12-13 19:25:40,519",
+                 "duration":  1.5,
+                 "machine":  {
+                                 "name":  "redacted-workstation",
+                                 "platform":  "windows"
+                             },
+                 "package":  "benign-recorder",
+                 "version":  "recorder-1"
+             },
+    "target":  {
+                   "file":  {
+                                "name":  "fixture-gui-x64.exe",
+                                "size":  13312,
+                                "sha256":  "0f41fa9380098dd267455bf759a3302098fbb9fcdec0dfc858ec38d2aebd20bb",
+                                "type":  "Benign MalTrace GUI fixture (PE32+)"
+                            }
+               },
+    "behavior":  {
+                     "processes":  [
+                                       {
+                                           "process_name":  "record-benign-session.ps1 (PowerShell)",
+                                           "process_id":  24972,
+                                           "parent_id":  null,
+                                           "first_seen":  "2026-12-13 19:25:38,998",
+                                           "calls":  [
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,012",
+                                                             "api":  "Recorder: CreateDirectory",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,025",
+                                                             "api":  "Recorder: WriteFile",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording\\notes.txt",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,028",
+                                                             "api":  "Recorder: CopyFile",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording\\notes-copy.txt",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,031",
+                                                             "api":  "Recorder: MoveFile",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording\\notes-renamed.txt",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,034",
+                                                             "api":  "Recorder: DeleteFile",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording\\notes-renamed.txt",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:40,524",
+                                                             "api":  "Recorder: DeleteDirectory",
+                                                             "category":  "filesystem",
+                                                             "status":  true,
+                                                             "arguments":  [
+                                                                               {
+                                                                                   "value":  "%TEMP%\\maltrace-recording",
+                                                                                   "name":  "Path"
+                                                                               }
+                                                                           ]
+                                                         }
+                                                     ]
+                                       },
+                                       {
+                                           "process_name":  "fixture-x64-release.exe",
+                                           "process_id":  1956,
+                                           "parent_id":  24972,
+                                           "first_seen":  "2026-12-13 19:25:39,035",
+                                           "environ":  {
+                                                           "CommandLine":  "fixture-x64-release.exe date"
+                                                       },
+                                           "calls":  [
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,035",
+                                                             "api":  "Recorder: process started",
+                                                             "category":  "process",
+                                                             "status":  true
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,084",
+                                                             "api":  "Recorder: process exited with code 0 after printing 17 lines",
+                                                             "category":  "process",
+                                                             "status":  true
+                                                         }
+                                                     ]
+                                       },
+                                       {
+                                           "process_name":  "fixture-gui-x64.exe",
+                                           "process_id":  2084,
+                                           "parent_id":  24972,
+                                           "first_seen":  "2026-12-13 19:25:39,090",
+                                           "environ":  {
+                                                           "CommandLine":  "fixture-gui-x64.exe"
+                                                       },
+                                           "calls":  [
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:39,813",
+                                                             "api":  "Recorder: dialog shown (PrintWindow capture)",
+                                                             "category":  "ui",
+                                                             "status":  true
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:40,488",
+                                                             "api":  "Recorder: dialog shown (PrintWindow capture)",
+                                                             "category":  "ui",
+                                                             "status":  true
+                                                         },
+                                                         {
+                                                             "timestamp":  "2026-12-13 19:25:40,519",
+                                                             "api":  "Recorder: process exited with code 0",
+                                                             "category":  "process",
+                                                             "status":  true
+                                                         }
+                                                     ]
+                                       }
+                                   ],
+                     "summary":  {
+                                     "write_files":  [
+                                                         "%TEMP%\\maltrace-recording\\notes.txt",
+                                                         "%TEMP%\\maltrace-recording\\notes-copy.txt"
+                                                     ],
+                                     "delete_files":  [
+                                                          "%TEMP%\\maltrace-recording\\notes-renamed.txt"
+                                                      ],
+                                     "executed_commands":  [
+                                                               "fixture-x64-release.exe date",
+                                                               "fixture-gui-x64.exe"
+                                                           ]
+                                 }
+                 },
+    "screenshots":  [
+                        {
+                            "number":  1,
+                            "timestamp":  "2026-12-13 19:25:39,813",
+                            "process_id":  2084,
+                            "event":  "behavior.processes[2].calls[0]",
+                            "note":  "Captured with PrintWindow from the fixture\u0027s own dialog window",
+                            "sha256":  "8671d69ad38e4050168452f3d6ebce1f819bdc48dcd631e9945b88381016c9f2",
+                            "file":  "benign-dialog-1.png"
+                        },
+                        {
+                            "number":  2,
+                            "timestamp":  "2026-12-13 19:25:40,488",
+                            "process_id":  2084,
+                            "event":  "behavior.processes[2].calls[1]",
+                            "note":  "Captured with PrintWindow from the fixture\u0027s own dialog window",
+                            "sha256":  "212b8ded061ca3b7e83848c6fb741300cd0a27c169d9e6c40083540e9e3849ce",
+                            "file":  "benign-dialog-2.png"
+                        }
+                    ],
+    "network":  {
+                    "dns":  [
+
+                            ],
+                    "http":  [
+
+                             ],
+                    "tcp":  [
+
+                            ],
+                    "udp":  [
+
+                            ]
+                }
+}

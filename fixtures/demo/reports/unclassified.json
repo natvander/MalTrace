@@ -1,0 +1,92 @@
+{
+ "schema": "maltrace/v1",
+ "schemaVersion": 2,
+ "name": "Synthetic unclassified suspicious sample",
+ "synthetic": true,
+ "demo": {
+  "synthetic": true,
+  "fixture": "unclassified",
+  "version": "demo-2.0.0",
+  "note": "Synthetic MalTrace demo fixture. Invented, inert data; not an observed malware run."
+ },
+ "findings": [
+  {
+   "id": "attack-t1027.002",
+   "source": "static",
+   "label": "Software Packing",
+   "evidence": "Synthetic static finding: packed entry section, few imports",
+   "evidenceState": "observed",
+   "references": [
+    "static.findings[0]"
+   ]
+  },
+  {
+   "id": "attack-t1497",
+   "source": "static",
+   "label": "Virtualization/Sandbox Evasion",
+   "evidence": "Synthetic static finding: strings reference a VM vendor name",
+   "evidenceState": "observed",
+   "references": [
+    "static.findings[1]"
+   ]
+  },
+  {
+   "id": "attack-t1082",
+   "source": "dynamic",
+   "label": "System Information Discovery",
+   "evidence": "Synthetic observation: GetSystemInfo, then the process exited after 2 seconds",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[2]"
+   ]
+  }
+ ],
+ "sha256": "5af6d638ba58f73cb7d9900919badc85f09139c48e54b6a4f34b153dff425655",
+ "sample": {
+  "name": "unknown-tool.exe",
+  "hashes": {
+   "sha256": "5af6d638ba58f73cb7d9900919badc85f09139c48e54b6a4f34b153dff425655",
+   "md5": "c48e308c4fa2f46a0912008da35074ed"
+  },
+  "size": 184320,
+  "type": "Synthetic sample metadata (no such file exists)",
+  "architecture": "x64"
+ },
+ "telemetry": {
+  "networkAvailable": false,
+  "records": [],
+  "processes": [
+   {
+    "pid": 8800,
+    "ppid": 1880,
+    "name": "unknown-tool.exe",
+    "path": "C:/Users/Demo/Downloads/unknown-tool.exe"
+   }
+  ],
+  "timeline": [
+   {
+    "time": "2026-12-01 02:00:01",
+    "api": "GetSystemInfo",
+    "actor": "unknown-tool.exe",
+    "path": "system",
+    "outcome": "success"
+   }
+  ]
+ },
+ "reportedAssessment": {
+  "level": "Insufficient evidence",
+  "confidence": "Low",
+  "source": "Synthetic fixture declaration"
+ },
+ "analysis": {
+  "source": "file-import",
+  "tools": [
+   {
+    "name": "MalTrace demo fixture generator",
+    "version": "demo-2.0.0"
+   }
+  ],
+  "startedAt": "2026-12-01 09:00:00",
+  "completedAt": "2026-12-01 09:05:00"
+ }
+}

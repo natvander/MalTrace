@@ -19,7 +19,8 @@ const sbProvenance={
  observed:'Observed · CAPE lab task run from MalTrace',
  imported:'Reported · imported CAPE JSON (MalTrace cannot re-verify it)',
  remote:'Reported · retrieved from a remote CAPE-compatible server',
- excerpt:'Stored excerpt · bounded telemetry saved with the report'
+ excerpt:'Stored excerpt · bounded telemetry saved with the report',
+ recorded:'Recorded benign session · the file declares a recording of harmless fixtures (not CAPE, not malware); MalTrace cannot re-verify it'
 };
 
 function sandboxSessionFromCape(raw,{name,demo=false,provenance}){
@@ -119,7 +120,7 @@ function sandboxSessionFromStored(r){
 function attachSandboxSession(uid){
  if(!sandboxPending)return;
  const r=reports.find(x=>x.uid===uid);
- const prov=sandboxPending.demo?'synthetic':r?.provenance==='cape-verified'?'observed':r?.provenance==='remote-retrieved'?'remote':'imported';
+ const prov=sandboxPending.demo?'synthetic':sandboxPending.recorded?'recorded':r?.provenance==='cape-verified'?'observed':r?.provenance==='remote-retrieved'?'remote':'imported';
  const s=sandboxSessionFromCape(sandboxPending.raw,{name:sandboxPending.name,demo:sandboxPending.demo,provenance:prov});
  s.uid=uid;s.taskKey=sandboxPending.taskKey;
  sandboxPending=null;
@@ -227,7 +228,7 @@ function sandboxToolbar(s){
      if(!obj(raw)||!obj(raw.target?.file)||!(obj(raw.behavior)||Array.isArray(raw.signatures)))throw Error('This is not a CAPE report. The Sandbox workspace needs target.file and behavior.');
      const [normalized]=adapters(raw,file.name);
      const r=add({...normalized,provenance:'imported'});reports.push(r);options(r.uid);render();
-     sandboxPending={raw,name:normalized.name,demo:raw.demo?.synthetic===true};attachSandboxSession(r.uid);
+     sandboxPending={raw,name:normalized.name,demo:raw.demo?.synthetic===true,recorded:raw.recording?.kind==='benign-recording'};attachSandboxSession(r.uid);
      sbImportMessage='Opened '+file.name.slice(0,100)+'. Evidence is shown as reported; MalTrace did not run the file.';
      sbState={...sbState,tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,highlight:null};renderSandboxWorkspace();
    }catch(err){say(err instanceof SyntaxError?'The file is not valid JSON.':err.message)}
@@ -490,7 +491,7 @@ function sandboxScreensTab(s,panel){
    frames.forEach((f,i)=>{
      const card=el('figure','sb-shot'+(i===sbState.frame?' active':''));
      const open=sbButton('','sb-shot-open');open.setAttribute('aria-label','Show '+(f.illustrative?'illustrative frame ':'screenshot ')+f.number+' in the session display');
-     const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';
+     const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};
      sandboxThumb(f.src).then(u=>{img.src=u});
      open.append(img);open.onclick=()=>{sbState.frame=i;sbSelectFrame(s,i);if(f.event)sbState.highlight=f.event;renderSandboxWorkspace()};
      const cap=el('figcaption');
@@ -507,7 +508,7 @@ function sandboxScreensTab(s,panel){
    if(sbState.compare.length===2){
      const [a,b]=sbState.compare.map(i=>frames[i]);
      const cmp=el('div','sb-side');cmp.setAttribute('aria-label','Screenshot comparison');
-     for(const f of [a,b]){const fig=el('figure');const img=el('img');img.src=f.src;img.alt=(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number;
+     for(const f of [a,b]){const fig=el('figure');const img=el('img');img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};img.src=f.src;img.alt=(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number;
        fig.append(img,el('figcaption','muted',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number+' · '+(f.timestamp||'time not documented')));cmp.append(fig)}
      const full=sbButton('View comparison fullscreen');full.onclick=()=>cmp.requestFullscreen?.().catch(()=>{});
      panel.append(cmp,full);
@@ -562,7 +563,7 @@ function sandboxPrint(s){
  out.append(el('p','','Processes: '+s.processes.length+' · API events: '+s.events.length+' · Connections: '+s.network.connections.length+
    ' · DNS: '+s.network.dns.length+' · HTTP: '+s.network.http.length+' · Files: '+s.files.length+' · Registry: '+s.registry.length));
  for(const f of (s.frames||[]).slice(0,12)){
-   const fig=el('figure');const img=el('img');img.src=f.src;img.alt='';img.style.maxWidth='100%';
+   const fig=el('figure');const img=el('img');img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};img.src=f.src;img.alt='';img.style.maxWidth='100%';
    fig.append(img,el('figcaption','',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number+' · '+(f.timestamp||'capture time not documented')+' · '+f.provenance));out.append(fig);
  }
  if(!(s.frames||[]).length)out.append(el('p','','Screenshots: evidence unavailable.'));

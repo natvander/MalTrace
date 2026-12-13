@@ -4,7 +4,7 @@ import {openRemote} from './remote-reports.mjs';
 import {AppError, openSettings, createHardware, analysisResources, createDependencies, createQueue, createCache, runTool, safeCmdArg, tools, sha256} from './local-services.mjs';
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
 import { mkdtemp, writeFile, readFile, stat, rm } from 'node:fs/promises';
 import { delimiter, dirname, join } from 'node:path';
@@ -12,11 +12,20 @@ import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const autoFiles=new Map(['/auto-match.mjs','/auto-compare.mjs','/sandbox-ui.mjs','/compare-workspace.js','/settings-ui.mjs',
-  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js'].map(path=>[path,readFileSync(new URL('.'+path,import.meta.url))]));
+  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js'].map(path=>[path,readFileSync(new URL('.'+path,import.meta.url))]));
 const demoImages=new Map([1,2].map(i=>{
  const path='/demo/sandbox-frame-'+i+'.png';
  return [path,readFileSync(new URL('.'+path,import.meta.url))];
 }));
+// Demo & Validation Suite 2.0: benign fixture assets read once at startup (exact names only, bounded size).
+const demoAssets=new Map(),demoTypes={png:'image/png',json:'application/json; charset=utf-8',exe:'application/octet-stream'};
+for(const [dir,pattern] of [['fixtures/screens',/^[a-z0-9-]+\.png$/],['fixtures/recordings',/^[a-z0-9-]+\.(png|json)$/],['fixtures/pe/bin',/^fixture-[a-z0-9-]+\.exe$/]]){
+  let names=[];try{names=readdirSync(new URL('./'+dir+'/',import.meta.url))}catch{}
+  for(const name of names.filter(n=>pattern.test(n)).slice(0,40)){
+    const url=new URL('./'+dir+'/'+name,import.meta.url);if(statSync(url).size>4*1024*1024)continue;
+    demoAssets.set('/'+dir+'/'+name,{type:demoTypes[name.split('.').pop()],data:readFileSync(url)});
+  }
+}
 const htmlTemplate=readFileSync(new URL('./index.html',import.meta.url));
 const encyclopediaUI=readFileSync(new URL('./encyclopedia.js',import.meta.url));
 const attackReports=readFileSync(new URL('./attack-reports.js',import.meta.url));
@@ -337,6 +346,9 @@ const server=createServer(async(req,res)=>{
       !['same-origin','none'].includes(req.headers['sec-fetch-site'])))throw new AppError(403,'Open the dashboard from the local MalTrace address.');
     if(req.method==='GET'&&demoImages.has(req.url)){
       const data=demoImages.get(req.url);res.writeHead(200,{'Content-Type':'image/png','Content-Length':data.length});return res.end(data);
+    }
+    if(req.method==='GET'&&demoAssets.has(req.url)){
+      const {type,data}=demoAssets.get(req.url);res.writeHead(200,{'Content-Type':type,'Content-Length':data.length});return res.end(data);
     }
     if(req.method==='GET'&&autoFiles.has(req.url)){
       const data=autoFiles.get(req.url);res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Length':data.length});return res.end(data);

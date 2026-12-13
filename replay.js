@@ -37,7 +37,7 @@ function sandboxReplayTab(s,panel){
  const list=timed.filter(visible);
  rpState.index=Math.min(rpState.index,Math.max(0,list.length-1));
  const ann=replayAnnotations(s);
- panel.append(el('p','sb-replay-banner','Replay of recorded data from '+(sbProvenance[s.provenance]||'a report').toLowerCase()+'. This is not a live session. Events are shown in recorded time order, one step at a time; the spacing between steps is not real time.'));
+ panel.append(el('p','sb-replay-banner','Replay of recorded data from '+(t=>t[0].toLowerCase()+t.slice(1))(sbProvenance[s.provenance]||'A report')+'. This is not a live session. Events are shown in recorded time order, one step at a time; the spacing between steps is not real time.'));
  // Controls
  const bar=el('div','toolbar rp-bar');
  const b=(label,fn,extra)=>{const x=sbButton(label);x.onclick=fn;if(extra)x.setAttribute('aria-label',extra);return x};
@@ -88,7 +88,7 @@ function sandboxReplayTab(s,panel){
    if(fi<0&&cur.key){let best=-1;frames.forEach((f,i)=>{if(f.key&&f.key<=cur.key&&(best<0||f.key>frames[best].key))best=i});
      if(best>=0){fi=best;why='Nearest earlier capture by documented time ('+frames[best].timestamp+'). Not documented for this event.'}}
    const shot=el('figure','rp-shot');
-   if(fi>=0&&frames[fi]){const f=frames[fi];const img=el('img');img.src=f.src;img.alt='Screenshot '+f.number+(f.illustrative?' (illustrative)':'');
+   if(fi>=0&&frames[fi]){const f=frames[fi];const img=el('img');img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};img.src=f.src;img.alt='Screenshot '+f.number+(f.illustrative?' (illustrative)':'');
      const dl=el('dl','sb-fields');const add=(k,v)=>dl.append(el('dt','',k),el('dd','',v));
      add('Capture time',f.timestamp||'Not documented');add('Session',s.taskKey?'CAPE task '+s.taskKey:s.uid?'Library report '+s.uid:s.name);
      add('Source',f.provenance||'Not recorded');add('Synchronization',why||'Selected screenshot');

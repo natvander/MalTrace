@@ -1,0 +1,1 @@
+{"schema":"maltrace/v1","name":"Edge · only required fields","synthetic":true,"findings":[{"id":"write-file","label":"Writes files","source":"dynamic","evidence":"Synthetic observation without optional fields"}]}

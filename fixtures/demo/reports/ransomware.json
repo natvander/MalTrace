@@ -1,0 +1,213 @@
+{
+ "schema": "maltrace/v1",
+ "schemaVersion": 2,
+ "name": "Synthetic ransomware scenario",
+ "synthetic": true,
+ "demo": {
+  "synthetic": true,
+  "fixture": "ransomware",
+  "version": "demo-2.0.0",
+  "note": "Synthetic MalTrace demo fixture. Invented, inert data; not an observed malware run."
+ },
+ "findings": [
+  {
+   "id": "attack-t1027",
+   "source": "static",
+   "label": "Obfuscated Files or Information",
+   "evidence": "Synthetic static finding: high-entropy section .rsrc2",
+   "evidenceState": "observed",
+   "references": [
+    "static.findings[0]"
+   ]
+  },
+  {
+   "id": "crypto-imports",
+   "source": "static",
+   "label": "Imports cryptography functions",
+   "evidence": "Synthetic import table: bcrypt.dll BCryptEncrypt",
+   "evidenceState": "observed",
+   "references": [
+    "static.findings[1]"
+   ]
+  },
+  {
+   "id": "attack-t1486",
+   "source": "dynamic",
+   "label": "Data Encrypted for Impact",
+   "evidence": "Synthetic observation: 24 lab documents rewritten with the .locked extension",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[2]"
+   ]
+  },
+  {
+   "id": "attack-t1490",
+   "source": "dynamic",
+   "label": "Inhibit System Recovery",
+   "evidence": "Synthetic observation: vssadmin.exe delete shadows /all /quiet",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[3]"
+   ]
+  },
+  {
+   "id": "attack-t1083",
+   "source": "dynamic",
+   "label": "File and Directory Discovery",
+   "evidence": "Synthetic observation: FindFirstFileW over C:/Users/Demo/Documents",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[4]"
+   ]
+  },
+  {
+   "id": "write-file",
+   "source": "dynamic",
+   "label": "Writes files",
+   "evidence": "Synthetic observation: C:/Users/Demo/Documents/README-RESTORE.txt",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[5]"
+   ]
+  }
+ ],
+ "sha256": "4b2cb3f7838ac70e35447e4451281b81b32a2e67902f6eaa85f92f54e86d41fd",
+ "sample": {
+  "name": "invoice-viewer.exe",
+  "hashes": {
+   "sha256": "4b2cb3f7838ac70e35447e4451281b81b32a2e67902f6eaa85f92f54e86d41fd",
+   "md5": "31bad473862f79f66925b6fed0364ba9"
+  },
+  "size": 184320,
+  "type": "Synthetic sample metadata (no such file exists)",
+  "architecture": "x64"
+ },
+ "telemetry": {
+  "networkAvailable": true,
+  "records": [
+   {
+    "kind": "dns",
+    "protocol": "DNS",
+    "target": "pay.locker-demo.example",
+    "port": "53",
+    "path": "network.dns",
+    "actor": "invoice-viewer.exe",
+    "time": "2026-12-01 02:00:02",
+    "value": ""
+   },
+   {
+    "kind": "packet",
+    "protocol": "TCP",
+    "target": "198.51.100.23",
+    "port": "443",
+    "path": "network.packet",
+    "actor": "invoice-viewer.exe",
+    "time": "2026-12-01 02:00:03",
+    "value": ""
+   }
+  ],
+  "processes": [
+   {
+    "pid": 4200,
+    "ppid": 1880,
+    "name": "invoice-viewer.exe",
+    "path": "C:/Users/Demo/Downloads/invoice-viewer.exe"
+   },
+   {
+    "pid": 4216,
+    "ppid": 4200,
+    "name": "cmd.exe",
+    "path": "C:/Users/Demo/Downloads/cmd.exe"
+   },
+   {
+    "pid": 4232,
+    "ppid": 4216,
+    "name": "vssadmin.exe",
+    "path": "C:/Users/Demo/Downloads/vssadmin.exe"
+   },
+   {
+    "pid": 4248,
+    "ppid": 4200,
+    "name": "notepad.exe",
+    "path": "C:/Users/Demo/Downloads/notepad.exe"
+   }
+  ],
+  "timeline": [
+   {
+    "time": "2026-12-01 02:00:01",
+    "api": "FindFirstFileW",
+    "actor": "invoice-viewer.exe",
+    "path": "C:/Users/Demo/Documents",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:02",
+    "api": "CreateFileW",
+    "actor": "invoice-viewer.exe",
+    "path": "C:/Users/Demo/Documents/report-01.docx.locked",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:03",
+    "api": "CreateProcessW",
+    "actor": "invoice-viewer.exe",
+    "path": "C:/Windows/System32/cmd.exe",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:04",
+    "api": "CreateProcessW",
+    "actor": "cmd.exe",
+    "path": "C:/Windows/System32/vssadmin.exe",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:05",
+    "api": "RegSetValueExW",
+    "actor": "invoice-viewer.exe",
+    "path": "HKCU/Software/SyntheticLocker/Id",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:07",
+    "api": "WriteFile",
+    "actor": "invoice-viewer.exe",
+    "path": "C:/Users/Demo/Documents/README-RESTORE.txt",
+    "outcome": "success"
+   }
+  ]
+ },
+ "reportedAssessment": {
+  "level": "Critical",
+  "confidence": "High",
+  "source": "Synthetic fixture declaration"
+ },
+ "vulnerabilities": [
+  {
+   "id": "CVE-2099-0101",
+   "ratings": {
+    "3.1": {
+     "score": 8.8,
+     "source": "Synthetic fixture rating (not a published CVE)",
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+    },
+    "4.0": {
+     "score": 8.6,
+     "source": "Synthetic fixture rating (not a published CVE)",
+     "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+    }
+   }
+  }
+ ],
+ "analysis": {
+  "source": "file-import",
+  "tools": [
+   {
+    "name": "MalTrace demo fixture generator",
+    "version": "demo-2.0.0"
+   }
+  ],
+  "startedAt": "2026-12-01 09:00:00",
+  "completedAt": "2026-12-01 09:05:00"
+ }
+}

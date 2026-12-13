@@ -1,0 +1,186 @@
+{
+ "schema": "maltrace/v1",
+ "schemaVersion": 2,
+ "name": "Synthetic remote access scenario",
+ "synthetic": true,
+ "demo": {
+  "synthetic": true,
+  "fixture": "rat",
+  "version": "demo-2.0.0",
+  "note": "Synthetic MalTrace demo fixture. Invented, inert data; not an observed malware run."
+ },
+ "findings": [
+  {
+   "id": "attack-t1071.001",
+   "source": "static",
+   "label": "Web Protocols",
+   "evidence": "Synthetic static finding: WinHTTP imports and a URL template",
+   "evidenceState": "observed",
+   "references": [
+    "static.findings[0]"
+   ]
+  },
+  {
+   "id": "attack-t1059.001",
+   "source": "dynamic",
+   "label": "PowerShell",
+   "evidence": "Synthetic observation: powershell.exe -NoProfile -EncodedCommand (inert placeholder)",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[1]"
+   ]
+  },
+  {
+   "id": "attack-t1547.001",
+   "source": "dynamic",
+   "label": "Registry Run Keys / Startup Folder",
+   "evidence": "Synthetic observation: HKCU/Software/Microsoft/Windows/CurrentVersion/Run/SyncAgent",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[2]"
+   ]
+  },
+  {
+   "id": "attack-t1056.001",
+   "source": "dynamic",
+   "label": "Keylogging",
+   "evidence": "Synthetic observation: SetWindowsHookExW WH_KEYBOARD_LL",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[3]"
+   ]
+  },
+  {
+   "id": "attack-t1105",
+   "source": "dynamic",
+   "label": "Ingress Tool Transfer",
+   "evidence": "Synthetic observation: download of plugin.dat from relay.rat-demo.example",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[4]"
+   ]
+  },
+  {
+   "id": "attack-t1082",
+   "source": "dynamic",
+   "label": "System Information Discovery",
+   "evidence": "Synthetic observation: GetComputerNameW",
+   "evidenceState": "observed",
+   "references": [
+    "behavior.findings[5]"
+   ]
+  }
+ ],
+ "sha256": "09fc60f141c0798a3e97011c45a42d6db0bb02f553559fda183a8c6020c8da3d",
+ "sample": {
+  "name": "sync-agent.exe",
+  "hashes": {
+   "sha256": "09fc60f141c0798a3e97011c45a42d6db0bb02f553559fda183a8c6020c8da3d",
+   "md5": "7fe24ce527f79e72638101a6bce74e45"
+  },
+  "size": 184320,
+  "type": "Synthetic sample metadata (no such file exists)",
+  "architecture": "x64"
+ },
+ "telemetry": {
+  "networkAvailable": true,
+  "records": [
+   {
+    "kind": "dns",
+    "protocol": "DNS",
+    "target": "relay.rat-demo.example",
+    "port": "53",
+    "path": "network.dns",
+    "actor": "sync-agent.exe",
+    "time": "2026-12-01 02:00:02",
+    "value": ""
+   },
+   {
+    "kind": "packet",
+    "protocol": "TCP",
+    "target": "192.0.2.77",
+    "port": "8443",
+    "path": "network.packet",
+    "actor": "sync-agent.exe",
+    "time": "2026-12-01 02:00:03",
+    "value": ""
+   },
+   {
+    "kind": "http",
+    "protocol": "HTTP",
+    "target": "relay.rat-demo.example",
+    "port": "80",
+    "path": "network.http",
+    "actor": "sync-agent.exe",
+    "time": "2026-12-01 02:00:05",
+    "value": ""
+   }
+  ],
+  "processes": [
+   {
+    "pid": 6300,
+    "ppid": 1880,
+    "name": "sync-agent.exe",
+    "path": "C:/Users/Demo/Downloads/sync-agent.exe"
+   },
+   {
+    "pid": 6320,
+    "ppid": 6300,
+    "name": "powershell.exe",
+    "path": "C:/Users/Demo/Downloads/powershell.exe"
+   },
+   {
+    "pid": 6328,
+    "ppid": 6320,
+    "name": "conhost.exe",
+    "path": "C:/Users/Demo/Downloads/conhost.exe"
+   }
+  ],
+  "timeline": [
+   {
+    "time": "2026-12-01 02:00:01",
+    "api": "RegSetValueExW",
+    "actor": "sync-agent.exe",
+    "path": "HKCU/Software/Microsoft/Windows/CurrentVersion/Run/SyncAgent",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:02",
+    "api": "CreateProcessW",
+    "actor": "sync-agent.exe",
+    "path": "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:03",
+    "api": "SetWindowsHookExW",
+    "actor": "sync-agent.exe",
+    "path": "WH_KEYBOARD_LL",
+    "outcome": "success"
+   },
+   {
+    "time": "2026-12-01 02:00:04",
+    "api": "URLDownloadToFileW",
+    "actor": "powershell.exe",
+    "path": "C:/Users/Demo/AppData/Roaming/SyncAgent/plugin.dat",
+    "outcome": "success"
+   }
+  ]
+ },
+ "reportedAssessment": {
+  "level": "High",
+  "confidence": "Medium",
+  "source": "Synthetic fixture declaration"
+ },
+ "analysis": {
+  "source": "file-import",
+  "tools": [
+   {
+    "name": "MalTrace demo fixture generator",
+    "version": "demo-2.0.0"
+   }
+  ],
+  "startedAt": "2026-12-01 09:00:00",
+  "completedAt": "2026-12-01 09:05:00"
+ }
+}

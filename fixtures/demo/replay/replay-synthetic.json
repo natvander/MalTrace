@@ -1,0 +1,1086 @@
+{
+ "demo": {
+  "synthetic": true,
+  "scenario": "Synthetic educational replay",
+  "fixture": "replay-demo",
+  "version": "demo-2.0.0",
+  "note": "Synthetic MalTrace demo fixture. Invented, inert data; not an observed malware run."
+ },
+ "info": {
+  "id": 9021,
+  "category": "file",
+  "duration": 90,
+  "started": "2026-12-02 10:00:00,000",
+  "ended": "2026-12-02 10:01:30,000",
+  "machine": {
+   "name": "demo-windows",
+   "platform": "windows"
+  },
+  "package": "exe",
+  "version": "synthetic"
+ },
+ "target": {
+  "file": {
+   "name": "replay-demo.exe",
+   "size": 204800,
+   "sha256": "fa1efc1a3f7c0f521d636d777cc2cc89ea5698aa659dc056daaa662770050285",
+   "md5": "9fd296cb9215c9728f91d48a6a18fd35",
+   "type": "Synthetic Windows sample metadata (no such file exists)"
+  }
+ },
+ "behavior": {
+  "processes": [
+   {
+    "process_name": "replay-demo.exe",
+    "process_id": 4000,
+    "parent_id": 1880,
+    "first_seen": "2026-12-02 10:00:00,000",
+    "module_path": "C:/DemoSandbox/replay-demo/bin/proc-0.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/replay-demo/bin/proc-0.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:06,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:07,500",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:11,250",
+      "api": "connect",
+      "category": "network",
+      "status": false,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:12,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:14,250",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:17,250",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:20,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:21,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:24,750",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": false,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:31,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:32,250",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:35,250",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:39,000",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:44,250",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:53,250",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:57,750",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:01,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": false,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:12,000",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": false,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:14,250",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:17,250",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:21,750",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:22,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:23,250",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:26,250",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:27,750",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     }
+    ]
+   },
+   {
+    "process_name": "helper-1.exe",
+    "process_id": 4004,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:09,000",
+    "module_path": "C:/DemoSandbox/replay-demo/bin/proc-1.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/replay-demo/bin/proc-1.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:00,750",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:05,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:08,250",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:09,000",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:18,750",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:21,750",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:22,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:37,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:41,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:43,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:49,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:55,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:59,250",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": false,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:00,750",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": false,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:06,750",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:09,750",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:15,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:18,750",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:24,750",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:25,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     }
+    ]
+   },
+   {
+    "process_name": "scan-2.exe",
+    "process_id": 4008,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:18,000",
+    "module_path": "C:/DemoSandbox/replay-demo/bin/proc-2.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/replay-demo/bin/proc-2.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:00,000",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:24,000",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:26,250",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:27,000",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:33,750",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:34,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:36,750",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:39,750",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:48,000",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:48,750",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:51,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:51,750",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:54,000",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:57,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:58,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": false,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:00,000",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:03,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:03,750",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:05,250",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:07,500",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:11,250",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:12,750",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:13,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:16,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:18,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:20,250",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     }
+    ]
+   },
+   {
+    "process_name": "sync-3.exe",
+    "process_id": 4012,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:27,000",
+    "module_path": "C:/DemoSandbox/replay-demo/bin/proc-3.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/replay-demo/bin/proc-3.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:02,250",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:03,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:09,750",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:12,750",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:13,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": false,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:15,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:19,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:25,500",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:27,750",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": false,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:28,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:29,250",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:30,000",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:38,250",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:40,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:42,750",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:45,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:46,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:52,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:56,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:06,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:09,000",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:10,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:21,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:24,000",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:27,000",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4013"
+     }
+    ]
+   },
+   {
+    "process_name": "util-4.exe",
+    "process_id": 4016,
+    "parent_id": 4004,
+    "first_seen": "2026-12-02 10:00:36,000",
+    "module_path": "C:/DemoSandbox/replay-demo/bin/proc-4.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/replay-demo/bin/proc-4.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:01,500",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:03,750",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:04,500",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:06,750",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:10,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:15,750",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:16,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:18,000",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:23,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:30,750",
+      "api": "connect",
+      "category": "network",
+      "status": false,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:33,000",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:36,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:42,000",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:45,750",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:47,250",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:50,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:54,750",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:02,250",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:04,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:08,250",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:15,750",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:19,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:28,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:01:29,250",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": false,
+      "thread_id": "4017"
+     }
+    ]
+   }
+  ],
+  "summary": {
+   "created_services": [
+    "DemoSyntheticService"
+   ],
+   "write_files": [
+    "C:/DemoSandbox/replay-demo/out/file-0000.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0001.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0002.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0003.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0004.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0005.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0006.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0007.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0008.dat",
+    "C:/DemoSandbox/replay-demo/out/file-0009.dat"
+   ],
+   "write_keys": [
+    "HKCU/Software/MalTraceDemo/replay-demo/Value0",
+    "HKCU/Software/MalTraceDemo/replay-demo/Value1",
+    "HKCU/Software/MalTraceDemo/replay-demo/Value2",
+    "HKCU/Software/MalTraceDemo/replay-demo/Value3",
+    "HKCU/Software/MalTraceDemo/replay-demo/Value4"
+   ],
+   "executed_commands": [
+    "\"C:/DemoSandbox/replay-demo/bin/proc-0.exe\" --synthetic"
+   ]
+  }
+ },
+ "network": {
+  "dns": [
+   {
+    "request": "node-0.replay-demo.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.1"
+     }
+    ]
+   },
+   {
+    "request": "node-1.replay-demo.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.2"
+     }
+    ]
+   },
+   {
+    "request": "node-2.replay-demo.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.3"
+     }
+    ]
+   }
+  ],
+  "tcp": [
+   {
+    "src": "10.0.2.15",
+    "sport": "49152",
+    "dst": "198.51.100.1",
+    "dport": "443",
+    "time": "1"
+   },
+   {
+    "src": "10.0.2.15",
+    "sport": "49153",
+    "dst": "198.51.100.2",
+    "dport": "443",
+    "time": "2"
+   }
+  ],
+  "http": [
+   {
+    "method": "GET",
+    "host": "node-0.replay-demo.example",
+    "uri": "/synthetic/0",
+    "status_code": 200
+   }
+  ]
+ },
+ "signatures": [
+  {
+   "name": "demo_signature_0",
+   "description": "Synthetic finding 0 recorded by the demo generator",
+   "severity": 1
+  },
+  {
+   "name": "demo_signature_1",
+   "description": "Synthetic finding 1 recorded by the demo generator",
+   "severity": 2
+  },
+  {
+   "name": "demo_signature_2",
+   "description": "Synthetic finding 2 recorded by the demo generator",
+   "severity": 3
+  },
+  {
+   "name": "demo_signature_3",
+   "description": "Synthetic finding 3 recorded by the demo generator",
+   "severity": 1
+  }
+ ],
+ "screenshots": [
+  {
+   "number": 1,
+   "timestamp": "2026-12-02 10:00:07,500",
+   "process_id": 4000,
+   "event": "behavior.processes[0].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 2,
+   "timestamp": "2026-12-02 10:00:22,500",
+   "process_id": 4004,
+   "event": "behavior.processes[1].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 3,
+   "timestamp": "2026-12-02 10:00:37,500",
+   "process_id": 4008,
+   "event": "behavior.processes[2].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 4,
+   "timestamp": "2026-12-02 10:00:52,500",
+   "process_id": 4012,
+   "event": "behavior.processes[3].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 5,
+   "timestamp": "2026-12-02 10:01:07,500",
+   "process_id": 4016,
+   "event": "behavior.processes[4].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 6,
+   "timestamp": "2026-12-02 10:01:22,500",
+   "process_id": 4016,
+   "event": "behavior.processes[4].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  }
+ ]
+}

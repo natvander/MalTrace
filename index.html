@@ -444,6 +444,9 @@ body:is([data-room=standard],[data-room=expert]) main>section[data-workspace=ana
 body[data-room=sandbox] main>section[data-workspace=sandbox],body[data-room=history] main>section[data-workspace=history]{display:block}
 body[data-room=benchmark] main>section[data-workspace=benchmark]{display:block}
 body[data-room=intel] main>section[data-workspace=intel]{display:block}
+body[data-room=demo] main>section[data-workspace=demo]{display:block}
+body[data-room=demo]{--h:215;--muted:#b7c5d8;--bg:#05070d}
+body[data-room=demo] .ambient-standard{opacity:0}
 body[data-room=benchmark]{--h:215;--muted:#b7c5d8;--bg:#05070d}
 body[data-room=benchmark] .ambient-standard{opacity:0}
 body[data-room=history]{--h:215;--muted:#b7c5d8;--bg:#05070d}
@@ -588,6 +591,17 @@ body:is([data-room=standard],[data-room=expert]) main>section#threat-intel{displ
 @media(max-width:760px){.rp-stage,.rp-lists{grid-template-columns:1fr}}
 /* V44 intelligence */
 .intel-page{max-width:1280px;margin:0 auto}.intel-page .sb-tablist{margin:10px 0}
+/* Demo Center (Demo & Validation Suite 2.0) */
+.demo-page{max-width:1240px;margin:0 auto}.demo-page h1{display:flex;align-items:center;gap:10px}.dc-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.dc-group{margin-top:24px}.dc-group h2{margin:0 0 10px}
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.dc-card{border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dc-card h3{margin:0;font-size:1.05rem}.dc-card p{margin:0}.dc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.dc-tag{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.8rem;color:var(--muted)}
+.dc-label{margin-top:4px!important;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.dc-features{margin:0;padding-left:18px}.dc-expected summary{cursor:pointer;color:var(--muted)}.dc-expected ul{margin:6px 0 0;padding-left:18px}
+.dc-actions{margin-top:auto;padding-top:6px;flex-wrap:wrap}.dc-note{font-size:.84rem}
+@media(max-width:430px){.dc-grid{grid-template-columns:1fr}}
 .iv-table td{vertical-align:top;font-size:.86rem}.iv-value{word-break:break-all;max-width:28rem}
 .iv-matrix{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin:10px 0}
 .iv-col{flex:0 0 190px;display:flex;flex-direction:column;gap:6px}.iv-col h4{margin:0 0 4px;font-size:.82rem;color:var(--muted)}
@@ -918,7 +932,7 @@ node server.mjs</pre>
 <div id="intel-body"></div>
 </section>
 <section id="compare-workspace" data-workspace="compare" aria-labelledby="compare-title">
-<header class="aura-banner compare-hero"><div class="intro-copy"><p class="eyebrow">MalTrace workspace</p><h1 id="compare-title" tabindex="-1">Compare Findings</h1><p>Compare local reports or MITRE ATT&amp;CK profiles side by side. See how it performs on a labeled synthetic dataset: <a href="#benchmark" id="benchmark-open">Benchmark results</a>.</p></div><svg class="aura-lines" viewBox="0 0 430 246" fill="none" stroke="currentColor" stroke-opacity=".60" stroke-width=".8" aria-hidden="true"><use href="#aura-contours"/></svg></header>
+<header class="aura-banner compare-hero"><div class="intro-copy"><p class="eyebrow">MalTrace workspace</p><h1 id="compare-title" tabindex="-1">Compare Findings</h1><p>Compare local reports or MITRE ATT&amp;CK profiles side by side. See how it performs on a labeled synthetic dataset: <a href="#benchmark" id="benchmark-open">Benchmark results</a>. Guided demonstrations with synthetic and benign fixtures: <a href="#demo-center" id="demo-center-open">Demo Center</a>.</p></div><svg class="aura-lines" viewBox="0 0 430 246" fill="none" stroke="currentColor" stroke-opacity=".60" stroke-width=".8" aria-hidden="true"><use href="#aura-contours"/></svg></header>
 <section class="panel pad compare-controls" aria-label="Comparison setup">
 <div class="compare-controls-head"><h2>Choose what to compare</h2><div class="toolbar compare-actions"><button id="load" type="button" class="button primary"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-upload-simple"/></svg><span id="report-import-label">Import JSON reports</span></button>
 <input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
@@ -986,6 +1000,11 @@ node server.mjs</pre>
 <h1 id="benchmark-title" tabindex="-1"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-chart-bar"/></svg>Benchmark results</h1>
 <p class="muted">Measures how the comparison engine ranks a labeled <strong>synthetic</strong> dataset. These numbers describe engine behavior on invented reports; they are not an estimate of real-world malware classification accuracy.</p>
 <div id="benchmark-root" aria-live="polite"></div></div></section>
+<section id="demo-center" data-workspace="demo" aria-labelledby="demo-center-title"><div class="pad demo-page">
+<p><a class="button subtle" href="#compare-title"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-arrow-left"/></svg>Back to Compare</a></p>
+<h1 id="demo-center-title" tabindex="-1"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-list-magnifying-glass"/></svg>Demo Center</h1>
+<p class="muted">Guided demonstrations that use synthetic reports, benign executables, a recorded benign session and inert intelligence. No demonstration runs malware or contacts a network address. Each demo imports its fixtures through the normal importers, so validation and labels are the same as for your own files.</p>
+<div id="demo-root"></div></div></section>
 <section id="intel-workspace" data-workspace="intel" aria-labelledby="intel-workspace-title"><div class="pad intel-page">
 <p><a class="button subtle" href="#analysis"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-arrow-left"/></svg>Back to Analysis</a></p>
 <h1 id="intel-workspace-title" tabindex="-1"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-shield-check"/></svg>Threat intelligence workspace</h1>
@@ -2883,9 +2902,10 @@ function syncRoom(navigate=false){
  const sandboxRoom=['#sandbox','#sandbox-title','#sandbox-workspace','#sandbox-gallery-title'].includes(hash);
  const benchmarkRoom=['#benchmark','#benchmark-title'].includes(hash);
  const intelRoom=['#intel-workspace','#intel-workspace-title'].includes(hash);
+ const demoRoom=['#demo-center','#demo-center-title'].includes(hash);
  const historyRoom=['#history','#history-title','#library-actions','#library-title'].includes(hash);
  const compareRoute=!hash||hash==='#home'||compare||['#auto-title','#auto-compare-tool','#code-evidence','#code-compare-title'].includes(hash);
- const room=encyclopediaPage?'encyclopedia':expert?'expert':analyze?'standard':sandboxRoom?'sandbox':historyRoom?'history':benchmarkRoom?'benchmark':intelRoom?'intel':compareRoute?'compare':document.body.dataset.room;
+ const room=encyclopediaPage?'encyclopedia':expert?'expert':analyze?'standard':sandboxRoom?'sandbox':historyRoom?'history':benchmarkRoom?'benchmark':intelRoom?'intel':demoRoom?'demo':compareRoute?'compare':document.body.dataset.room;
  if(room==='standard'||room==='expert'){
   presentation=room;try{localStorage.setItem(presentationKey,room)}catch{}
  }
@@ -2893,16 +2913,17 @@ function syncRoom(navigate=false){
  if(room==='history')renderHistory();
  if(room==='benchmark'&&typeof renderBenchmark==='function')renderBenchmark();
  if(room==='intel'&&typeof renderIntelWorkspace==='function')renderIntelWorkspace();
+ if(room==='demo'&&typeof renderDemoCenter==='function')renderDemoCenter();
  if(room==='sandbox'&&typeof renderSandboxWorkspace==='function')renderSandboxWorkspace();
  if(navigate && document.body.dataset.room!==room)document.body.dataset.roomMotion='';
  document.body.dataset.room=room;
- const active={encyclopedia:'#encyclopedia',expert:'#analysis',compare:'#compare-title',standard:'#analysis',sandbox:'#sandbox-title',history:'#history-title',benchmark:'#compare-title',intel:'#analysis'}[room];
+ const active={encyclopedia:'#encyclopedia',expert:'#analysis',compare:'#compare-title',standard:'#analysis',sandbox:'#sandbox-title',history:'#history-title',benchmark:'#compare-title',intel:'#analysis',demo:'#compare-title'}[room];
  document.querySelectorAll('.main-nav a').forEach(link=>{
   if(link.getAttribute('href')===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  });
  if(encyclopediaPage)renderEncyclopedia(encyclopediaPage,navigate);
- else if(navigate && (expert&&!intelRoute || analysisHub || sandboxRoom&&hash!=='#sandbox-gallery-title' || hash==='#history'||hash==='#history-title' || benchmarkRoom || intelRoom || hash==='#compare-title'||hash==='#home'||!hash)){
-  window.scrollTo(0,0);focusRoomTarget($(expert?'expert-page-title':analyze?'page-title':sandboxRoom?'sandbox-title':historyRoom?'history-title':benchmarkRoom?'benchmark-title':intelRoom?'intel-workspace-title':'compare-title'));
+ else if(navigate && (expert&&!intelRoute || analysisHub || sandboxRoom&&hash!=='#sandbox-gallery-title' || hash==='#history'||hash==='#history-title' || benchmarkRoom || intelRoom || demoRoom || hash==='#compare-title'||hash==='#home'||!hash)){
+  window.scrollTo(0,0);focusRoomTarget($(expert?'expert-page-title':analyze?'page-title':sandboxRoom?'sandbox-title':historyRoom?'history-title':benchmarkRoom?'benchmark-title':intelRoom?'intel-workspace-title':demoRoom?'demo-center-title':'compare-title'));
  }else if(navigate && hash){
      let dest=document.getElementById(hash.slice(1));
      if(!isLocalAnalysis()&&dest?.closest('[data-local-analysis]'))dest=$(analyze?'standard-report-title':'compare-title');
@@ -2979,4 +3000,4 @@ $('setup-speak').onclick=()=>{
 const setupObserver=new MutationObserver(()=>{if(setupDialog.open)updateSetupStatus()});
 for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{childList:true,characterData:true,subtree:true});
 // Setup is available from the toolbar; Compare opens without a modal.
-</script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/intel-workspace.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>
+</script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/intel-workspace.js"></script><script src="/demo-fixtures.js"></script><script src="/demo-center.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>

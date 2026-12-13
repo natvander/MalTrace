@@ -20,6 +20,17 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
 
+## Demo Center and fixtures
+
+Open **Compare → Demo Center** (`#demo-center`) for guided demonstrations. They use:
+
+- benign executables;
+- synthetic reports, labeled as synthetic;
+- a genuine recording of benign programs;
+- inert intelligence (reserved `.example` domains, documentation IP ranges, fictitious `CVE-2099-*` IDs).
+
+Nothing runs malware or contacts the network. **DEMO.md** describes every fixture, its expected results, a presentation workflow and known limitations. `fixtures/pe/BUILD.md` explains how to rebuild the executables.
+
 ## V44: threat intelligence and IOC correlation
 
 Open **Analysis → Threat intelligence workspace** (`#intel-workspace`).

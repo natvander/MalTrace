@@ -1,0 +1,692 @@
+{
+ "version": "demo-benchmark-1",
+ "note": "Synthetic labeled corpus. Labels were assigned when the corpus was generated, before any scoring. Results measure agreement on invented data, not real-world classification accuracy.",
+ "rules": {
+  "positive": "Same family label, both reports complete.",
+  "negative": "Different family labels, or any pair involving a benign control.",
+  "ambiguous": "Pairs involving an ambiguous report are excluded from precision and recall and reported separately.",
+  "incomplete": "Variant 4 of each family is static-only; its pairs are evaluated and also reported separately."
+ },
+ "reports": [
+  {
+   "id": "ransomware-1",
+   "label": "ransomware",
+   "role": "positive",
+   "name": "Bench · ransomware 1",
+   "findings": [
+    {
+     "id": "attack-t1027",
+     "source": "static",
+     "label": "Obfuscated Files or Information",
+     "evidence": "Synthetic static finding: high-entropy section .rsrc2 (variant 1)"
+    },
+    {
+     "id": "crypto-imports",
+     "source": "static",
+     "label": "Imports cryptography functions",
+     "evidence": "Synthetic import table: bcrypt.dll BCryptEncrypt (variant 1)"
+    },
+    {
+     "id": "attack-t1486",
+     "source": "dynamic",
+     "label": "Data Encrypted for Impact",
+     "evidence": "Synthetic observation: 24 lab documents rewritten with the .locked extension (variant 1)"
+    },
+    {
+     "id": "attack-t1490",
+     "source": "dynamic",
+     "label": "Inhibit System Recovery",
+     "evidence": "Synthetic observation: vssadmin.exe delete shadows /all /quiet (variant 1)"
+    },
+    {
+     "id": "write-file",
+     "source": "dynamic",
+     "label": "Writes files",
+     "evidence": "Synthetic observation: C:/Users/Demo/Documents/README-RESTORE.txt (variant 1)"
+    }
+   ]
+  },
+  {
+   "id": "ransomware-2",
+   "label": "ransomware",
+   "role": "positive",
+   "name": "Bench · ransomware 2",
+   "findings": [
+    {
+     "id": "attack-t1027",
+     "source": "static",
+     "label": "Obfuscated Files or Information",
+     "evidence": "Synthetic static finding: high-entropy section .rsrc2 (variant 2)"
+    },
+    {
+     "id": "crypto-imports",
+     "source": "static",
+     "label": "Imports cryptography functions",
+     "evidence": "Synthetic import table: bcrypt.dll BCryptEncrypt (variant 2)"
+    },
+    {
+     "id": "attack-t1486",
+     "source": "dynamic",
+     "label": "Data Encrypted for Impact",
+     "evidence": "Synthetic observation: 24 lab documents rewritten with the .locked extension (variant 2)"
+    },
+    {
+     "id": "attack-t1083",
+     "source": "dynamic",
+     "label": "File and Directory Discovery",
+     "evidence": "Synthetic observation: FindFirstFileW over C:/Users/Demo/Documents (variant 2)"
+    },
+    {
+     "id": "write-file",
+     "source": "dynamic",
+     "label": "Writes files",
+     "evidence": "Synthetic observation: C:/Users/Demo/Documents/README-RESTORE.txt (variant 2)"
+    }
+   ]
+  },
+  {
+   "id": "ransomware-3",
+   "label": "ransomware",
+   "role": "positive",
+   "name": "Bench · ransomware 3",
+   "findings": [
+    {
+     "id": "attack-t1027",
+     "source": "static",
+     "label": "Obfuscated Files or Information",
+     "evidence": "Synthetic static finding: high-entropy section .rsrc2 (variant 3)"
+    },
+    {
+     "id": "crypto-imports",
+     "source": "static",
+     "label": "Imports cryptography functions",
+     "evidence": "Synthetic import table: bcrypt.dll BCryptEncrypt (variant 3)"
+    },
+    {
+     "id": "attack-t1490",
+     "source": "dynamic",
+     "label": "Inhibit System Recovery",
+     "evidence": "Synthetic observation: vssadmin.exe delete shadows /all /quiet (variant 3)"
+    },
+    {
+     "id": "attack-t1083",
+     "source": "dynamic",
+     "label": "File and Directory Discovery",
+     "evidence": "Synthetic observation: FindFirstFileW over C:/Users/Demo/Documents (variant 3)"
+    },
+    {
+     "id": "write-file",
+     "source": "dynamic",
+     "label": "Writes files",
+     "evidence": "Synthetic observation: C:/Users/Demo/Documents/README-RESTORE.txt (variant 3)"
+    }
+   ]
+  },
+  {
+   "id": "ransomware-4",
+   "label": "ransomware",
+   "role": "incomplete",
+   "name": "Bench · ransomware 4",
+   "findings": [
+    {
+     "id": "attack-t1027",
+     "source": "static",
+     "label": "Obfuscated Files or Information",
+     "evidence": "Synthetic static finding: high-entropy section .rsrc2 (variant 4)"
+    }
+   ]
+  },
+  {
+   "id": "infostealer-1",
+   "label": "infostealer",
+   "role": "positive",
+   "name": "Bench · infostealer 1",
+   "findings": [
+    {
+     "id": "attack-t1027.002",
+     "source": "static",
+     "label": "Software Packing",
+     "evidence": "Synthetic static finding: UPX-like section names (variant 1)"
+    },
+    {
+     "id": "attack-t1555.003",
+     "source": "dynamic",
+     "label": "Credentials from Web Browsers",
+     "evidence": "Synthetic observation: read of a browser Login Data copy in the lab profile (variant 1)"
+    },
+    {
+     "id": "attack-t1005",
+     "source": "dynamic",
+     "label": "Data from Local System",
+     "evidence": "Synthetic observation: archive staged at C:/Users/Demo/AppData/Local/Temp/st.zip (variant 1)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetComputerNameW, GetVersionExW (variant 1)"
+    },
+    {
+     "id": "attack-t1113",
+     "source": "dynamic",
+     "label": "Screen Capture",
+     "evidence": "Synthetic observation: BitBlt from the desktop device context (variant 1)"
+    }
+   ]
+  },
+  {
+   "id": "infostealer-2",
+   "label": "infostealer",
+   "role": "positive",
+   "name": "Bench · infostealer 2",
+   "findings": [
+    {
+     "id": "attack-t1027.002",
+     "source": "static",
+     "label": "Software Packing",
+     "evidence": "Synthetic static finding: UPX-like section names (variant 2)"
+    },
+    {
+     "id": "attack-t1555.003",
+     "source": "dynamic",
+     "label": "Credentials from Web Browsers",
+     "evidence": "Synthetic observation: read of a browser Login Data copy in the lab profile (variant 2)"
+    },
+    {
+     "id": "attack-t1005",
+     "source": "dynamic",
+     "label": "Data from Local System",
+     "evidence": "Synthetic observation: archive staged at C:/Users/Demo/AppData/Local/Temp/st.zip (variant 2)"
+    },
+    {
+     "id": "attack-t1041",
+     "source": "dynamic",
+     "label": "Exfiltration Over C2 Channel",
+     "evidence": "Synthetic observation: HTTP POST to collector.stealer-demo.example/upload (variant 2)"
+    },
+    {
+     "id": "attack-t1113",
+     "source": "dynamic",
+     "label": "Screen Capture",
+     "evidence": "Synthetic observation: BitBlt from the desktop device context (variant 2)"
+    }
+   ]
+  },
+  {
+   "id": "infostealer-3",
+   "label": "infostealer",
+   "role": "positive",
+   "name": "Bench · infostealer 3",
+   "findings": [
+    {
+     "id": "attack-t1027.002",
+     "source": "static",
+     "label": "Software Packing",
+     "evidence": "Synthetic static finding: UPX-like section names (variant 3)"
+    },
+    {
+     "id": "attack-t1555.003",
+     "source": "dynamic",
+     "label": "Credentials from Web Browsers",
+     "evidence": "Synthetic observation: read of a browser Login Data copy in the lab profile (variant 3)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetComputerNameW, GetVersionExW (variant 3)"
+    },
+    {
+     "id": "attack-t1041",
+     "source": "dynamic",
+     "label": "Exfiltration Over C2 Channel",
+     "evidence": "Synthetic observation: HTTP POST to collector.stealer-demo.example/upload (variant 3)"
+    },
+    {
+     "id": "attack-t1113",
+     "source": "dynamic",
+     "label": "Screen Capture",
+     "evidence": "Synthetic observation: BitBlt from the desktop device context (variant 3)"
+    }
+   ]
+  },
+  {
+   "id": "infostealer-4",
+   "label": "infostealer",
+   "role": "incomplete",
+   "name": "Bench · infostealer 4",
+   "findings": [
+    {
+     "id": "attack-t1027.002",
+     "source": "static",
+     "label": "Software Packing",
+     "evidence": "Synthetic static finding: UPX-like section names (variant 4)"
+    }
+   ]
+  },
+  {
+   "id": "rat-1",
+   "label": "rat",
+   "role": "positive",
+   "name": "Bench · rat 1",
+   "findings": [
+    {
+     "id": "attack-t1071.001",
+     "source": "static",
+     "label": "Web Protocols",
+     "evidence": "Synthetic static finding: WinHTTP imports and a URL template (variant 1)"
+    },
+    {
+     "id": "attack-t1059.001",
+     "source": "dynamic",
+     "label": "PowerShell",
+     "evidence": "Synthetic observation: powershell.exe -NoProfile -EncodedCommand (inert placeholder) (variant 1)"
+    },
+    {
+     "id": "attack-t1547.001",
+     "source": "dynamic",
+     "label": "Registry Run Keys / Startup Folder",
+     "evidence": "Synthetic observation: HKCU/Software/Microsoft/Windows/CurrentVersion/Run/SyncAgent (variant 1)"
+    },
+    {
+     "id": "attack-t1056.001",
+     "source": "dynamic",
+     "label": "Keylogging",
+     "evidence": "Synthetic observation: SetWindowsHookExW WH_KEYBOARD_LL (variant 1)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetComputerNameW (variant 1)"
+    }
+   ]
+  },
+  {
+   "id": "rat-2",
+   "label": "rat",
+   "role": "positive",
+   "name": "Bench · rat 2",
+   "findings": [
+    {
+     "id": "attack-t1071.001",
+     "source": "static",
+     "label": "Web Protocols",
+     "evidence": "Synthetic static finding: WinHTTP imports and a URL template (variant 2)"
+    },
+    {
+     "id": "attack-t1059.001",
+     "source": "dynamic",
+     "label": "PowerShell",
+     "evidence": "Synthetic observation: powershell.exe -NoProfile -EncodedCommand (inert placeholder) (variant 2)"
+    },
+    {
+     "id": "attack-t1547.001",
+     "source": "dynamic",
+     "label": "Registry Run Keys / Startup Folder",
+     "evidence": "Synthetic observation: HKCU/Software/Microsoft/Windows/CurrentVersion/Run/SyncAgent (variant 2)"
+    },
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic observation: download of plugin.dat from relay.rat-demo.example (variant 2)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetComputerNameW (variant 2)"
+    }
+   ]
+  },
+  {
+   "id": "rat-3",
+   "label": "rat",
+   "role": "positive",
+   "name": "Bench · rat 3",
+   "findings": [
+    {
+     "id": "attack-t1071.001",
+     "source": "static",
+     "label": "Web Protocols",
+     "evidence": "Synthetic static finding: WinHTTP imports and a URL template (variant 3)"
+    },
+    {
+     "id": "attack-t1059.001",
+     "source": "dynamic",
+     "label": "PowerShell",
+     "evidence": "Synthetic observation: powershell.exe -NoProfile -EncodedCommand (inert placeholder) (variant 3)"
+    },
+    {
+     "id": "attack-t1056.001",
+     "source": "dynamic",
+     "label": "Keylogging",
+     "evidence": "Synthetic observation: SetWindowsHookExW WH_KEYBOARD_LL (variant 3)"
+    },
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic observation: download of plugin.dat from relay.rat-demo.example (variant 3)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetComputerNameW (variant 3)"
+    }
+   ]
+  },
+  {
+   "id": "rat-4",
+   "label": "rat",
+   "role": "incomplete",
+   "name": "Bench · rat 4",
+   "findings": [
+    {
+     "id": "attack-t1071.001",
+     "source": "static",
+     "label": "Web Protocols",
+     "evidence": "Synthetic static finding: WinHTTP imports and a URL template (variant 4)"
+    }
+   ]
+  },
+  {
+   "id": "downloader-1",
+   "label": "downloader",
+   "role": "positive",
+   "name": "Bench · downloader 1",
+   "findings": [
+    {
+     "id": "attack-t1105",
+     "source": "static",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic static finding: URLDownloadToFileW import (variant 1)"
+    },
+    {
+     "id": "attack-t1204.002",
+     "source": "dynamic",
+     "label": "Malicious File",
+     "evidence": "Synthetic observation: started from a mail attachment folder (variant 1)"
+    },
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic observation: second-stage.bin downloaded from cdn.dl-demo.example (variant 1)"
+    },
+    {
+     "id": "attack-t1059.003",
+     "source": "dynamic",
+     "label": "Windows Command Shell",
+     "evidence": "Synthetic observation: cmd.exe /c start second-stage.exe (variant 1)"
+    }
+   ]
+  },
+  {
+   "id": "downloader-2",
+   "label": "downloader",
+   "role": "positive",
+   "name": "Bench · downloader 2",
+   "findings": [
+    {
+     "id": "attack-t1105",
+     "source": "static",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic static finding: URLDownloadToFileW import (variant 2)"
+    },
+    {
+     "id": "attack-t1204.002",
+     "source": "dynamic",
+     "label": "Malicious File",
+     "evidence": "Synthetic observation: started from a mail attachment folder (variant 2)"
+    },
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic observation: second-stage.bin downloaded from cdn.dl-demo.example (variant 2)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW (variant 2)"
+    }
+   ]
+  },
+  {
+   "id": "downloader-3",
+   "label": "downloader",
+   "role": "positive",
+   "name": "Bench · downloader 3",
+   "findings": [
+    {
+     "id": "attack-t1204.002",
+     "source": "dynamic",
+     "label": "Malicious File",
+     "evidence": "Synthetic observation: started from a mail attachment folder (variant 3)"
+    },
+    {
+     "id": "attack-t1059.003",
+     "source": "dynamic",
+     "label": "Windows Command Shell",
+     "evidence": "Synthetic observation: cmd.exe /c start second-stage.exe (variant 3)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW (variant 3)"
+    }
+   ]
+  },
+  {
+   "id": "downloader-4",
+   "label": "downloader",
+   "role": "incomplete",
+   "name": "Bench · downloader 4",
+   "findings": [
+    {
+     "id": "attack-t1105",
+     "source": "static",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic static finding: URLDownloadToFileW import (variant 4)"
+    }
+   ]
+  },
+  {
+   "id": "benign-1",
+   "label": "benign-unique",
+   "role": "benign-control",
+   "name": "Bench · benign control 1",
+   "findings": [
+    {
+     "id": "gui-app",
+     "source": "static",
+     "label": "Standard GUI application imports",
+     "evidence": "Synthetic static finding: user32.dll CreateWindowExW, comdlg32.dll GetSaveFileNameW (variant 1)"
+    },
+    {
+     "id": "settings-file",
+     "source": "dynamic",
+     "label": "Writes its settings file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Roaming/QuillNotes/settings.ini (variant 1)"
+    },
+    {
+     "id": "attack-t1083",
+     "source": "dynamic",
+     "label": "File and Directory Discovery",
+     "evidence": "Synthetic observation: Open dialog lists C:/Users/Demo/Documents (variant 1)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW at start-up (variant 1)"
+    }
+   ]
+  },
+  {
+   "id": "benign-2",
+   "label": "benign-unique",
+   "role": "benign-control",
+   "name": "Bench · benign control 2",
+   "findings": [
+    {
+     "id": "gui-app",
+     "source": "static",
+     "label": "Standard GUI application imports",
+     "evidence": "Synthetic static finding: user32.dll CreateWindowExW, comdlg32.dll GetSaveFileNameW (variant 2)"
+    },
+    {
+     "id": "settings-file",
+     "source": "dynamic",
+     "label": "Writes its settings file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Roaming/QuillNotes/settings.ini (variant 2)"
+    },
+    {
+     "id": "temp-file",
+     "source": "dynamic",
+     "label": "Writes a temporary file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Local/Temp/quill-autosave.tmp (variant 2)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW at start-up (variant 2)"
+    }
+   ]
+  },
+  {
+   "id": "benign-3",
+   "label": "benign-unique",
+   "role": "benign-control",
+   "name": "Bench · benign control 3",
+   "findings": [
+    {
+     "id": "gui-app",
+     "source": "static",
+     "label": "Standard GUI application imports",
+     "evidence": "Synthetic static finding: user32.dll CreateWindowExW, comdlg32.dll GetSaveFileNameW (variant 3)"
+    },
+    {
+     "id": "settings-file",
+     "source": "dynamic",
+     "label": "Writes its settings file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Roaming/QuillNotes/settings.ini (variant 3)"
+    },
+    {
+     "id": "attack-t1083",
+     "source": "dynamic",
+     "label": "File and Directory Discovery",
+     "evidence": "Synthetic observation: Open dialog lists C:/Users/Demo/Documents (variant 3)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW at start-up (variant 3)"
+    }
+   ]
+  },
+  {
+   "id": "benign-4",
+   "label": "benign-unique",
+   "role": "benign-control",
+   "name": "Bench · benign control 4",
+   "findings": [
+    {
+     "id": "gui-app",
+     "source": "static",
+     "label": "Standard GUI application imports",
+     "evidence": "Synthetic static finding: user32.dll CreateWindowExW, comdlg32.dll GetSaveFileNameW (variant 4)"
+    },
+    {
+     "id": "settings-file",
+     "source": "dynamic",
+     "label": "Writes its settings file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Roaming/QuillNotes/settings.ini (variant 4)"
+    },
+    {
+     "id": "temp-file",
+     "source": "dynamic",
+     "label": "Writes a temporary file",
+     "evidence": "Synthetic observation: C:/Users/Demo/AppData/Local/Temp/quill-autosave.tmp (variant 4)"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic observation: GetVersionExW at start-up (variant 4)"
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-1",
+   "label": "ambiguous",
+   "role": "ambiguous",
+   "name": "Bench · ambiguous loader 1",
+   "findings": [
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic: download"
+    },
+    {
+     "id": "attack-t1547.001",
+     "source": "dynamic",
+     "label": "Registry Run Keys / Startup Folder",
+     "evidence": "Synthetic: Run key"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic: system info"
+    },
+    {
+     "id": "attack-t1486",
+     "source": "dynamic",
+     "label": "Data Encrypted for Impact",
+     "evidence": "Synthetic: mixed behavior"
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-2",
+   "label": "ambiguous",
+   "role": "ambiguous",
+   "name": "Bench · ambiguous loader 2",
+   "findings": [
+    {
+     "id": "attack-t1105",
+     "source": "dynamic",
+     "label": "Ingress Tool Transfer",
+     "evidence": "Synthetic: download"
+    },
+    {
+     "id": "attack-t1547.001",
+     "source": "dynamic",
+     "label": "Registry Run Keys / Startup Folder",
+     "evidence": "Synthetic: Run key"
+    },
+    {
+     "id": "attack-t1082",
+     "source": "dynamic",
+     "label": "System Information Discovery",
+     "evidence": "Synthetic: system info"
+    },
+    {
+     "id": "attack-t1555.003",
+     "source": "dynamic",
+     "label": "Credentials from Web Browsers",
+     "evidence": "Synthetic: mixed behavior"
+    }
+   ]
+  }
+ ]
+}

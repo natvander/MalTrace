@@ -1,0 +1,141 @@
+{
+ "version": "demo-2.0.0",
+ "note": "Expected relationships were written from the scenario design, before scoring. They are ordinal: no similarity percentages are expected or displayed.",
+ "reports": [
+  {
+   "index": 0,
+   "name": "Cmp · ransomware baseline"
+  },
+  {
+   "index": 1,
+   "name": "Cmp · ransomware identical copy"
+  },
+  {
+   "index": 2,
+   "name": "Cmp · ransomware close variant"
+  },
+  {
+   "index": 3,
+   "name": "Cmp · ransomware partial overlap"
+  },
+  {
+   "index": 4,
+   "name": "Cmp · unrelated infostealer"
+  },
+  {
+   "index": 5,
+   "name": "Cmp · benign control A"
+  },
+  {
+   "index": 6,
+   "name": "Cmp · benign control B"
+  },
+  {
+   "index": 7,
+   "name": "Cmp · common findings: backup utility"
+  },
+  {
+   "index": 8,
+   "name": "Cmp · common findings: remote access tool"
+  },
+  {
+   "index": 9,
+   "name": "Cmp · missing evidence: static only"
+  },
+  {
+   "index": 10,
+   "name": "Cmp · contradictory run 1 (encrypts)"
+  },
+  {
+   "index": 11,
+   "name": "Cmp · contradictory run 2 (no file activity)"
+  },
+  {
+   "index": 12,
+   "name": "Cmp · duplicated observations"
+  }
+ ],
+ "relations": [
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · ransomware identical copy",
+   "relation": "identical",
+   "expectation": "Highest possible similarity: every finding and observation matches."
+  },
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · ransomware close variant",
+   "relation": "highly-similar",
+   "expectation": "Ranks below identical and above the partial overlap."
+  },
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · ransomware partial overlap",
+   "relation": "partially-similar",
+   "expectation": "Ranks below the close variant and above the unrelated report."
+  },
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · unrelated infostealer",
+   "relation": "unrelated",
+   "expectation": "Ranks below the partial overlap; shared items are common techniques only."
+  },
+  {
+   "a": "Cmp · benign control A",
+   "b": "Cmp · benign control B",
+   "relation": "benign-control",
+   "expectation": "Two benign applications are similar to each other; this does not make either suspicious."
+  },
+  {
+   "a": "Cmp · common findings: backup utility",
+   "b": "Cmp · common findings: remote access tool",
+   "relation": "common-findings-only",
+   "expectation": "Overlap consists of common discovery findings; it must not be read as a family link and ranks below the close variant."
+  },
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · missing evidence: static only",
+   "relation": "missing-evidence",
+   "expectation": "Dynamic evidence is unavailable for one side; fewer categories are comparable and this is shown, not treated as a mismatch."
+  },
+  {
+   "a": "Cmp · contradictory run 1 (encrypts)",
+   "b": "Cmp · contradictory run 2 (no file activity)",
+   "relation": "contradictory",
+   "expectation": "Same sample hash, two runs that disagree; both stay separate runs and neither overrides the other."
+  },
+  {
+   "a": "Cmp · ransomware baseline",
+   "b": "Cmp · duplicated observations",
+   "relation": "duplicated-observations",
+   "expectation": "Duplicated network and timeline records do not change the result compared with the identical copy."
+  }
+ ],
+ "ordering": [
+  [
+   "identical",
+   ">=",
+   "highly-similar"
+  ],
+  [
+   "highly-similar",
+   ">",
+   "partially-similar"
+  ],
+  [
+   "partially-similar",
+   ">",
+   "unrelated"
+  ],
+  [
+   "highly-similar",
+   ">",
+   "common-findings-only"
+  ],
+  [
+   "duplicated-observations",
+   "==",
+   "identical"
+  ]
+ ]
+}

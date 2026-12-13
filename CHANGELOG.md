@@ -1,5 +1,28 @@
 # Changelog
 
+## Demo & Validation Suite 2.0 (on V44)
+
+- **Demo Center** (`demo-center.js`, `#demo-center`, linked from Compare): 21 demonstrations in seven groups (Getting Started, Static Analysis, Behavioral Investigation, Advanced Comparison, Evidence Visualization, Threat Intelligence, Benchmarking).
+  - Each card shows its difficulty, dataset type, the features demonstrated and the expected observations.
+  - **Open investigation** and **Open comparison** import the fixtures through the normal importers.
+- **Fixtures:**
+  - Benign PE executables (x64/x86, debug/release, and a GUI dialog) with C sources and a reproducible build: `fixtures/pe/`.
+  - A deterministic synthetic generator, `demo-fixtures.js`, which writes `fixtures/demo/` through `tools/build-demo-fixtures.mjs`:
+    - six category reports and 13 comparison scenarios, with expected relationships written independently of the engine;
+    - small, medium and large evidence graphs and a synthetic replay;
+    - 100, 1,000 and 10,000 events and a 200-report library;
+    - error fixtures;
+    - a MalTrace feed and a STIX bundle with CVSS 3.1 and 4.0;
+    - a labeled benchmark corpus, evaluated with `tools/run-demo-benchmark.mjs`.
+  - A genuine benign recording (`tools/record-benign-session.ps1`, `fixtures/recordings/`): it captures only the fixture's own dialog window.
+  - Illustration frames with a visible SYNTHETIC banner, plus an invalid image (`fixtures/screens/`).
+- **Sandbox:** a new provenance, "Recorded benign session", for files that declare `recording.kind: "benign-recording"`.
+- **Fixed:**
+  - Thumbnails, side-by-side views, the replay stage and the print view now show "Evidence unavailable" for images that cannot be decoded, instead of a broken image.
+  - The replay banner no longer lowercases proper nouns in the provenance label.
+- **Server:** serves the fixture images, the recording and the benign EXEs read once at startup (exact names, at most 4 MiB each).
+- New tests: `tests/demo-fixtures.cjs` (node:test), `tests/demo-center.cjs`, `tests/demo-pe-tools.cjs`. Guide: `DEMO.md`.
+
 ## V44
 
 - Added the **Threat intelligence workspace** (`intel-workspace.js`, `#intel-workspace`, linked from Analysis, the threat intelligence panel and the Encyclopedia).

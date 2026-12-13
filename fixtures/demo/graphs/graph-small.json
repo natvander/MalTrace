@@ -1,0 +1,567 @@
+{
+ "demo": {
+  "synthetic": true,
+  "scenario": "Small evidence graph",
+  "fixture": "graph-small",
+  "version": "demo-2.0.0",
+  "note": "Synthetic MalTrace demo fixture. Invented, inert data; not an observed malware run."
+ },
+ "info": {
+  "id": 9011,
+  "category": "file",
+  "duration": 60,
+  "started": "2026-12-02 10:00:00,000",
+  "ended": "2026-12-02 10:01:00,000",
+  "machine": {
+   "name": "demo-windows",
+   "platform": "windows"
+  },
+  "package": "exe",
+  "version": "synthetic"
+ },
+ "target": {
+  "file": {
+   "name": "graph-small.exe",
+   "size": 204800,
+   "sha256": "11ef00e19d91072aa10874586b69f6cd37a208f5552f5a0abef76804d600d345",
+   "md5": "3d4248206185aa423d838edd50a45871",
+   "type": "Synthetic Windows sample metadata (no such file exists)"
+  }
+ },
+ "behavior": {
+  "processes": [
+   {
+    "process_name": "graph-small.exe",
+    "process_id": 4000,
+    "parent_id": 1880,
+    "first_seen": "2026-12-02 10:00:00,000",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-0.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-0.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:03,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:22,500",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:45,000",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4001"
+     }
+    ]
+   },
+   {
+    "process_name": "helper-1.exe",
+    "process_id": 4004,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:03,750",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-1.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-1.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:07,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4005"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:10,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4005"
+     }
+    ]
+   },
+   {
+    "process_name": "scan-2.exe",
+    "process_id": 4008,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:07,500",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-2.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-2.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:15,000",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:33,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:37,500",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4009"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:42,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": false,
+      "thread_id": "4009"
+     }
+    ]
+   },
+   {
+    "process_name": "sync-3.exe",
+    "process_id": 4012,
+    "parent_id": 4000,
+    "first_seen": "2026-12-02 10:00:11,250",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-3.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-3.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:04,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:06,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:09,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:12,000",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:24,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4013"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:30,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": false,
+      "thread_id": "4013"
+     }
+    ]
+   },
+   {
+    "process_name": "util-4.exe",
+    "process_id": 4016,
+    "parent_id": 4004,
+    "first_seen": "2026-12-02 10:00:15,000",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-4.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-4.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:00,000",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:01,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:19,500",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:25,500",
+      "api": "NtAllocateVirtualMemory",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:46,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:48,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4017"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:51,000",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4017"
+     }
+    ]
+   },
+   {
+    "process_name": "worker-5.exe",
+    "process_id": 4020,
+    "parent_id": 4004,
+    "first_seen": "2026-12-02 10:00:18,750",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-5.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-5.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:18,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:27,000",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:28,500",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:31,500",
+      "api": "connect",
+      "category": "network",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:36,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:52,500",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:54,000",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:55,500",
+      "api": "GetSystemInfo",
+      "category": "system",
+      "status": true,
+      "thread_id": "4021"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:58,500",
+      "api": "CreateFileW",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4021"
+     }
+    ]
+   },
+   {
+    "process_name": "helper-6.exe",
+    "process_id": 4024,
+    "parent_id": 4004,
+    "first_seen": "2026-12-02 10:00:22,500",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-6.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-6.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:13,500",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4025"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:21,000",
+      "api": "LdrLoadDll",
+      "category": "system",
+      "status": true,
+      "thread_id": "4025"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:34,500",
+      "api": "WriteFile",
+      "category": "filesystem",
+      "status": true,
+      "thread_id": "4025"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:39,000",
+      "api": "CreateProcessW",
+      "category": "process",
+      "status": true,
+      "thread_id": "4025"
+     }
+    ]
+   },
+   {
+    "process_name": "scan-7.exe",
+    "process_id": 4028,
+    "parent_id": 4008,
+    "first_seen": "2026-12-02 10:00:26,250",
+    "module_path": "C:/DemoSandbox/graph-small/bin/proc-7.exe",
+    "environ": {
+     "CommandLine": "\"C:/DemoSandbox/graph-small/bin/proc-7.exe\" --synthetic"
+    },
+    "calls": [
+     {
+      "timestamp": "2026-12-02 10:00:16,500",
+      "api": "RegSetValueExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4029"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:40,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4029"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:43,500",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4029"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:49,500",
+      "api": "getaddrinfo",
+      "category": "network",
+      "status": true,
+      "thread_id": "4029"
+     },
+     {
+      "timestamp": "2026-12-02 10:00:57,000",
+      "api": "RegOpenKeyExW",
+      "category": "registry",
+      "status": true,
+      "thread_id": "4029"
+     }
+    ]
+   }
+  ],
+  "summary": {
+   "created_services": [
+    "DemoSyntheticService"
+   ],
+   "write_files": [
+    "C:/DemoSandbox/graph-small/out/file-0000.dat",
+    "C:/DemoSandbox/graph-small/out/file-0001.dat",
+    "C:/DemoSandbox/graph-small/out/file-0002.dat",
+    "C:/DemoSandbox/graph-small/out/file-0003.dat",
+    "C:/DemoSandbox/graph-small/out/file-0004.dat",
+    "C:/DemoSandbox/graph-small/out/file-0005.dat",
+    "C:/DemoSandbox/graph-small/out/file-0006.dat",
+    "C:/DemoSandbox/graph-small/out/file-0007.dat",
+    "C:/DemoSandbox/graph-small/out/file-0008.dat",
+    "C:/DemoSandbox/graph-small/out/file-0009.dat",
+    "C:/DemoSandbox/graph-small/out/file-0010.dat",
+    "C:/DemoSandbox/graph-small/out/file-0011.dat"
+   ],
+   "write_keys": [
+    "HKCU/Software/MalTraceDemo/graph-small/Value0",
+    "HKCU/Software/MalTraceDemo/graph-small/Value1",
+    "HKCU/Software/MalTraceDemo/graph-small/Value2",
+    "HKCU/Software/MalTraceDemo/graph-small/Value3",
+    "HKCU/Software/MalTraceDemo/graph-small/Value4",
+    "HKCU/Software/MalTraceDemo/graph-small/Value5"
+   ],
+   "executed_commands": [
+    "\"C:/DemoSandbox/graph-small/bin/proc-0.exe\" --synthetic"
+   ]
+  }
+ },
+ "network": {
+  "dns": [
+   {
+    "request": "node-0.graph-small.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.1"
+     }
+    ]
+   },
+   {
+    "request": "node-1.graph-small.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.2"
+     }
+    ]
+   },
+   {
+    "request": "node-2.graph-small.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.3"
+     }
+    ]
+   },
+   {
+    "request": "node-3.graph-small.example",
+    "type": "A",
+    "answers": [
+     {
+      "type": "A",
+      "data": "192.0.2.4"
+     }
+    ]
+   }
+  ],
+  "tcp": [
+   {
+    "src": "10.0.2.15",
+    "sport": "49152",
+    "dst": "198.51.100.1",
+    "dport": "443",
+    "time": "1"
+   },
+   {
+    "src": "10.0.2.15",
+    "sport": "49153",
+    "dst": "198.51.100.2",
+    "dport": "443",
+    "time": "2"
+   },
+   {
+    "src": "10.0.2.15",
+    "sport": "49154",
+    "dst": "198.51.100.3",
+    "dport": "443",
+    "time": "3"
+   }
+  ],
+  "http": [
+   {
+    "method": "GET",
+    "host": "node-0.graph-small.example",
+    "uri": "/synthetic/0",
+    "status_code": 200
+   },
+   {
+    "method": "GET",
+    "host": "node-1.graph-small.example",
+    "uri": "/synthetic/1",
+    "status_code": 200
+   }
+  ]
+ },
+ "signatures": [
+  {
+   "name": "demo_signature_0",
+   "description": "Synthetic finding 0 recorded by the demo generator",
+   "severity": 1
+  },
+  {
+   "name": "demo_signature_1",
+   "description": "Synthetic finding 1 recorded by the demo generator",
+   "severity": 2
+  },
+  {
+   "name": "demo_signature_2",
+   "description": "Synthetic finding 2 recorded by the demo generator",
+   "severity": 3
+  },
+  {
+   "name": "demo_signature_3",
+   "description": "Synthetic finding 3 recorded by the demo generator",
+   "severity": 1
+  }
+ ],
+ "screenshots": [
+  {
+   "number": 1,
+   "timestamp": "2026-12-02 10:00:10,000",
+   "process_id": 4000,
+   "event": "behavior.processes[0].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 2,
+   "timestamp": "2026-12-02 10:00:30,000",
+   "process_id": 4004,
+   "event": "behavior.processes[1].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  },
+  {
+   "number": 3,
+   "timestamp": "2026-12-02 10:00:50,000",
+   "process_id": 4008,
+   "event": "behavior.processes[2].calls[0]",
+   "note": "Synthetic metadata for an illustrative frame"
+  }
+ ]
+}

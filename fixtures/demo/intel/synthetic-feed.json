@@ -1,0 +1,122 @@
+{
+ "schema": "maltrace/intel-feed-v1",
+ "name": "MalTrace synthetic demo feed (not real intelligence)",
+ "publisher": "MalTrace demo generator",
+ "published": "2026-12-01",
+ "indicators": [
+  {
+   "type": "SHA-256",
+   "value": "4b2cb3f7838ac70e35447e4451281b81b32a2e67902f6eaa85f92f54e86d41fd",
+   "reputation": "Listed as malicious in this synthetic feed",
+   "family": "Synthetic Locker",
+   "confidence": "high",
+   "firstSeen": "2026-11-20",
+   "references": [
+    "https://example.org/synthetic/locker"
+   ]
+  },
+  {
+   "type": "SHA-256",
+   "value": "5c593962f3cb35ee3552f7078c3d7f650256b5368e339886215248236fb4582d",
+   "reputation": "Listed as suspicious in this synthetic feed",
+   "family": "Agent Tesla",
+   "confidence": "medium",
+   "firstSeen": "2026-11-22",
+   "references": [
+    "https://example.org/synthetic/stealer"
+   ]
+  },
+  {
+   "type": "Domain",
+   "value": "pay.locker-demo.example",
+   "family": "Synthetic Locker",
+   "confidence": "high"
+  },
+  {
+   "type": "Domain",
+   "value": "collector.stealer-demo.example",
+   "family": "Agent Tesla",
+   "confidence": "medium"
+  },
+  {
+   "type": "IP address",
+   "value": "198.51.100.23",
+   "family": "Synthetic Locker",
+   "confidence": "medium"
+  },
+  {
+   "type": "URL",
+   "value": "http://relay.rat-demo.example/gate",
+   "confidence": "low"
+  },
+  {
+   "type": "File path",
+   "value": "C:/Users/Demo/Documents/README-RESTORE.txt",
+   "family": "Synthetic Locker",
+   "confidence": "medium"
+  },
+  {
+   "type": "Registry key",
+   "value": "HKCU/Software/Microsoft/Windows/CurrentVersion/Run/SyncAgent",
+   "confidence": "low"
+  },
+  {
+   "type": "Domain",
+   "value": "unseen-only-in-feed.example",
+   "confidence": "low"
+  },
+  {
+   "type": "IP address",
+   "value": "not-an-ip",
+   "confidence": "low"
+  }
+ ],
+ "families": [
+  {
+   "name": "Synthetic Locker",
+   "aliases": [
+    "Demo Locker"
+   ]
+  },
+  {
+   "name": "Agent Tesla",
+   "attackId": "S0331",
+   "references": [
+    "https://attack.mitre.org/software/S0331/"
+   ]
+  }
+ ],
+ "vulnerabilities": [
+  {
+   "id": "CVE-2099-0101",
+   "ratings": {
+    "3.1": {
+     "score": 8.8,
+     "source": "Synthetic fixture rating (not a published CVE)",
+     "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+    }
+   },
+   "advisories": [
+    "https://example.org/synthetic/advisory-0101"
+   ],
+   "mitigations": [
+    "Synthetic guidance: apply the vendor update."
+   ],
+   "published": "2026-11-01"
+  },
+  {
+   "id": "CVE-2099-0102",
+   "ratings": {
+    "4.0": {
+     "score": 5.3,
+     "source": "Synthetic fixture rating (not a published CVE)",
+     "vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N"
+    }
+   },
+   "mitigations": [
+    "Synthetic guidance: restrict local access."
+   ],
+   "published": "2026-11-15"
+  }
+ ]
+}
