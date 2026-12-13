@@ -526,6 +526,15 @@ body[data-room=sandbox] .ambient-standard::before,body[data-room=sandbox] .ambie
 .process-compare,.process-compare ul{list-style:none;padding-left:14px;margin:4px 0;font-size:.84rem}
 .process-compare li.shared{color:var(--teal)}
 .process-compare .badge{margin-left:6px}
+/* V40 static workbench */
+.workbench-block{margin:0 0 18px}
+.workbench-block h3{margin-bottom:6px}
+.hash-list{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0}
+.hash-list dd{margin:0;overflow-wrap:anywhere;font-size:.82rem}
+#functions-list table{width:100%;border-collapse:collapse;font-size:.84rem}
+#functions-list th,#functions-list td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+#functions-list td .button{min-height:30px;padding:.15rem .6rem;margin-right:4px}
+#bookmark-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 @media(max-width:620px){.measure-list{grid-template-columns:1fr}}
 @media(max-width:1100px){.sb-layout,.sb-layout.sb-collapsed{grid-template-columns:minmax(0,1fr)}.sb-stage{order:-1}.sb-process,.sb-inspector{max-height:none}}
 @media(max-width:620px){.sb-side{grid-template-columns:1fr}}
@@ -736,6 +745,9 @@ node server.mjs</pre>
 <button type="button" id="work-assembly" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-terminal-window"/></svg>Assembly</button>
 <button type="button" id="work-decompile" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-brackets-curly"/></svg>Decompile</button>
 <button type="button" id="work-listing" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-list-bullets"/></svg>Code listing</button>
+<button type="button" id="work-functions" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-tree-structure"/></svg>Functions</button>
+<button type="button" id="work-capabilities" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-shield-check"/></svg>Capabilities</button>
+<button type="button" id="work-bookmarks" class="button" aria-pressed="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-floppy-disk"/></svg>Bookmarks</button>
 </div>
 <section id="pane-layout" class="workbench-pane" aria-labelledby="work-layout">
 <p id="pe-overview" class="muted">Open a Windows PE file (.exe, .dll, or .sys) to inspect its headers and sections.</p>
@@ -791,6 +803,27 @@ node server.mjs</pre>
 <div class="toolbar"><button id="listing-prev" type="button" class="button" disabled>Previous page</button><button id="listing-next" type="button" class="button" disabled>Next page</button></div>
 <p id="listing-status" class="status" role="status"></p>
 <pre id="listing-output" class="code-surface listing"></pre>
+</section>
+<section id="pane-functions" class="workbench-pane" aria-labelledby="work-functions" hidden>
+<p class="muted">Index the open executable with local Ghidra to list recognized functions. The file is sent only to the local MalTrace server and is not run. The index covers up to 72 recognized executable functions and 96 instructions each.</p>
+<div class="inspect-controls"><button type="button" id="functions-index" class="button primary" disabled>Index functions</button>
+<label class="field">Filter functions<input id="functions-filter" type="search" maxlength="100" placeholder="Name or address"></label></div>
+<p id="functions-status" class="status" role="status">Open an x86 or x64 executable to index its functions.</p>
+<div id="functions-list" class="workbench-scroll"></div>
+</section>
+<section id="pane-capabilities" class="workbench-pane" aria-labelledby="work-capabilities" hidden>
+<p class="muted">Import a CAPA JSON result for this file. MalTrace lists each matched capability with its ATT&amp;CK mapping and the addresses CAPA reported. A capability match describes code that may perform an action; it does not prove the action ran.</p>
+<input id="capa-file" type="file" accept=".json,application/json" hidden>
+<div class="inspect-controls"><button type="button" id="capa-open" class="button">Import CAPA JSON</button></div>
+<p id="capa-status" class="status" role="status"></p>
+<div id="capa-list"></div>
+</section>
+<section id="pane-bookmarks" class="workbench-pane" aria-labelledby="work-bookmarks" hidden>
+<p class="muted">Bookmarks are kept in this browser for the file's SHA-256 and are not included in report exports.</p>
+<div class="inspect-controls"><label class="field">Note<input id="bookmark-note" maxlength="160" placeholder="Why this location matters"></label>
+<button type="button" id="bookmark-add" class="button" disabled>Bookmark current location</button></div>
+<p id="bookmark-status" class="status" role="status"></p>
+<ul id="bookmark-list" class="settings-list"></ul>
 </section>
 </section>
 
@@ -2326,7 +2359,24 @@ function parsePE(bytes){
      }
    }
  }
- return {machine,wide,entry,base,sections,entryOffset:entry?resolve(entry):null,modules,importNote};
+ // V40: export directory (data directory 0), bounded to 256 names.
+ const exports={name:null,count:0,names:[],note:'No export directory was found.'};
+ if(dirs>0&&optSize>=min+8){
+   const rva=u32(dir),size=u32(dir+4),e=rva&&size?resolve(rva,40):null;
+   if(rva&&size&&e===null)exports.note='The export directory is outside the available file bytes or malformed.';
+   if(e!==null){
+     exports.name=cString(u32(e+12));exports.count=u32(e+20);
+     const names=Math.min(256,u32(e+24)),fn=u32(e+28),np=u32(e+32),op=u32(e+36),ordinalBase=u32(e+16);
+     exports.note=u32(e+24)>256?'First 256 named exports shown.':'Named exports from the export directory.';
+     for(let i=0;i<names;i++){
+       const a=resolve(np+i*4,4),o=resolve(op+i*2,2);if(a===null||o===null)break;
+       const ord=u16(o),f=resolve(fn+ord*4,4),target=f===null?null:u32(f);
+       exports.names.push({name:cString(u32(a))||'(unreadable name)',ordinal:ord+ordinalBase,rva:target,
+         forwarded:target!==null&&target>=rva&&target<rva+size?cString(target):null});
+     }
+   }
+ }
+ return {machine,wide,entry,base,sections,entryOffset:entry?resolve(entry):null,modules,importNote,exports};
 }
 function findPrintable(bytes,limit=2500){
  const hits=[];let capped=false;
@@ -2353,7 +2403,7 @@ function findPrintable(bytes,limit=2500){
  hits.sort((a,b)=>a.offset-b.offset||a.encoding.localeCompare(b.encoding));
  return {hits,capped};
 }
-const views=['layout','hex','strings','assembly','decompile','listing'];
+const views=['layout','hex','strings','assembly','decompile','listing','functions','capabilities','bookmarks'];
 let inspectBytes=null, inspectName='', inspectOffset=0, marker=null, stringData=null, openedListing=null, listingPage=0;
 let loadedPE=null, decoder=false, asmBusy=false, inspectVersion=0, decoded=null;
 function workView(active,autoDecode=true){
@@ -2421,6 +2471,7 @@ function drawLayout(){
      if(m.symbols.length)d.append(el('pre','code-surface',m.symbols.join('\n')));
      pane.append(d);
    }
+   if(typeof enrichLayout==='function')enrichLayout(pane,pe,inspectBytes,inspectName);
  }catch(err){$('pe-overview').textContent=err.message}
 }
 function goHex(offset,jump=false){
@@ -2831,4 +2882,4 @@ $('setup-speak').onclick=()=>{
 const setupObserver=new MutationObserver(()=>{if(setupDialog.open)updateSetupStatus()});
 for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{childList:true,characterData:true,subtree:true});
 // Setup is available from the toolbar; Compare opens without a modal.
-</script><script src="/sandbox-workspace.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>
+</script><script src="/sandbox-workspace.js"></script><script src="/static-workbench.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>
