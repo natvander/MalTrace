@@ -112,6 +112,14 @@ const cape=createServer(async(req,res)=>{
    await gallery.getByRole('button',{name:'Next screenshots'}).click();
    await gallery.getByRole('button',{name:'Open Screenshot 5'}).waitFor();
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   // V40: the same task's frames appear in the Sandbox workspace with CAPE provenance.
+   await p.getByRole('link',{name:'Open in Sandbox workspace'}).click();
+   const workspace=p.locator('#sandbox-root');
+   await workspace.getByText(/Observed · CAPE lab task run from MalTrace/).waitFor();
+   await workspace.locator('.sb-stage figcaption').getByText(/Captured by CAPE/).waitFor();
+   assert.match(await workspace.locator('.sb-stage figcaption').textContent(),/Screenshot 1 of \d+.*Capture time not documented/);
+   assert.equal(await workspace.getByText('Synthetic demonstration · illustrative image, not observed sandbox evidence').count(),0);
+   await p.evaluate(()=>{location.hash='#run-title'});
 
    badReport=true;
    const upload=await fetch(base+'/api/analyze',{method:'POST',headers:{origin:base,'content-type':'application/octet-stream'},body:fakeExe});

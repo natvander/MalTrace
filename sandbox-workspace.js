@@ -1,0 +1,567 @@
+'use strict';
+// V40 Sandbox workspace. Everything shown here is read from a report or from screenshots the
+// report's task produced. Nothing is inferred into an observation: missing data stays "unavailable".
+// Sessions are kept in memory only, so raw reports never reach localStorage.
+
+const sandboxSessions=new Map();          // report uid -> session
+let sandboxPending=null;                  // raw report rendered in Analysis, waiting for its uid
+let sandboxCurrent=null;
+const sbLimits={calls:20000,events:5000,rows:100,frames:48,frameBytes:6*1024*1024};
+const sbThumbs=new Map();                 // image URL -> thumbnail object URL (cached, bounded)
+const sbText=(v,n=300)=>typeof v==='string'?v.trim().slice(0,n):Number.isFinite(v)?String(v):'';
+const sbPid=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+const sbTime=v=>{
+ const m=sbText(v,60).match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:[.,](\d{1,6}))?/);
+ return m?m[1]+' '+m[2]+'.'+(m[3]||'').padEnd(6,'0'):'';
+};
+const sbProvenance={
+ synthetic:'Synthetic demonstration · no file was executed',
+ observed:'Observed · CAPE lab task run from MalTrace',
+ imported:'Reported · imported CAPE JSON (MalTrace cannot re-verify it)',
+ remote:'Reported · retrieved from a remote CAPE-compatible server',
+ excerpt:'Stored excerpt · bounded telemetry saved with the report'
+};
+
+function sandboxSessionFromCape(raw,{name,demo=false,provenance}){
+ const s={name:sbText(name,160)||'Unnamed report',demo,provenance:demo?'synthetic':provenance||'imported',raw,
+   meta:[],processes:[],events:[],network:{connections:[],dns:[],http:[]},files:[],registry:[],
+   frames:[],framesState:'none',framesNote:'',scanned:0,bounded:false,taskKey:null,uid:null,video:null};
+ const info=obj(raw.info)?raw.info:{}, file=obj(raw.target?.file)?raw.target.file:{};
+ const meta=(label,value,path)=>{const text=sbText(value,300);if(text)s.meta.push({label,value:text,path})};
+ meta('Sample',file.name,'target.file.name');meta('SHA-256',sha(file.sha256)||'','target.file.sha256');
+ meta('MD5',file.md5,'target.file.md5');meta('File type',file.type,'target.file.type');
+ if(Number.isSafeInteger(file.size))meta('Size',file.size.toLocaleString('en-US')+' bytes','target.file.size');
+ meta('Task ID',info.id,'info.id');meta('Started',info.started,'info.started');meta('Ended',info.ended,'info.ended');
+ if(Number.isFinite(info.duration))meta('Duration',info.duration+' s','info.duration');
+ meta('Analysis machine',info.machine?.name,'info.machine.name');meta('Package',info.package,'info.package');
+ meta('CAPE version',info.version,'info.version');
+ if(raw.demo?.synthetic===true)meta('Scenario',raw.demo.scenario||'Synthetic demonstration','demo.scenario');
+ // Processes
+ list(raw.behavior?.processes).slice(0,400).forEach((p,i)=>{
+   if(!obj(p))return;
+   const pid=sbPid(p.process_id??p.pid);
+   const name=sbText(p.process_name??p.name,180);
+   if(pid===null&&!name)return;
+   s.processes.push({pid,ppid:sbPid(p.parent_id??p.ppid),name:name||'Unnamed process',index:i,
+     command:sbText(p.environ?.CommandLine??p.command_line,500),module:sbText(p.module_path,300),
+     first:sbText(p.first_seen,60),path:'behavior.processes['+i+']'});
+ });
+ // API events with timestamps, bounded
+ scan: for(const proc of s.processes){
+   const calls=list(raw.behavior.processes[proc.index]?.calls);
+   for(const [ci,c] of calls.entries()){
+     if(s.scanned>=sbLimits.calls){s.bounded=true;break scan}
+     s.scanned++;
+     if(!obj(c))continue;
+     const api=sbText(c.api,120);if(!api)continue;
+     if(s.events.length>=sbLimits.events){s.bounded=true;continue}
+     s.events.push({key:sbTime(c.timestamp),time:sbText(c.timestamp,60),api,category:sbText(c.category,80)||'Uncategorized',
+       pid:proc.pid,actor:proc.name+(proc.pid!==null?' · PID '+proc.pid:''),
+       status:c.status===true?'Succeeded':c.status===false?'Failed':'Not reported',
+       path:proc.path+'.calls['+ci+']'});
+   }
+ }
+ s.events.sort((a,b)=>(a.key||'~').localeCompare(b.key||'~')||a.path.localeCompare(b.path,'en',{numeric:true}));
+ // Network
+ for(const key of ['tcp','udp'])list(raw.network?.[key]).slice(0,500).forEach((r,i)=>{
+   if(!obj(r))return;
+   s.network.connections.push({protocol:key.toUpperCase(),src:sbText(r.src,80),sport:sbText(r.sport,8),dst:sbText(r.dst,80),dport:sbText(r.dport,8),
+     time:sbText(r.time,40),path:'network.'+key+'['+i+']'});
+ });
+ list(raw.network?.dns).slice(0,500).forEach((r,i)=>{
+   if(!obj(r))return;
+   const answers=list(r.answers).map(a=>sbText(a?.data,120)).filter(Boolean).slice(0,6).join(', ');
+   s.network.dns.push({request:sbText(r.request,200),type:sbText(r.type,12),answers,path:'network.dns['+i+']'});
+ });
+ for(const key of ['http','https'])list(raw.network?.[key]).slice(0,500).forEach((r,i)=>{
+   if(!obj(r))return;
+   const code=r.status_code??r.response_code;
+   s.network.http.push({method:sbText(r.method,12),host:sbText(r.host??r.dst,200),uri:sbText(r.uri??r.path,400),
+     status:Number.isInteger(code)?String(code):'Not reported',path:'network.'+key+'['+i+']'});
+ });
+ // File and registry activity from the behavior summary
+ const summary=obj(raw.behavior?.summary)?raw.behavior.summary:{};
+ const collect=(target,fields)=>{for(const [field,op] of fields)list(summary[field]).slice(0,1000).forEach((v,i)=>{
+   const text=sbText(v,500);if(text)target.push({op,value:text,path:'behavior.summary.'+field+'['+i+']'});
+ })};
+ collect(s.files,[['write_files','Written'],['file_written','Written'],['file_created','Created'],['delete_files','Deleted'],
+   ['file_deleted','Deleted'],['read_files','Read'],['file_read','Read'],['files','Accessed'],['file_opened','Opened']]);
+ collect(s.registry,[['write_keys','Written'],['regkey_written','Written'],['delete_keys','Deleted'],['regkey_deleted','Deleted'],
+   ['read_keys','Read'],['regkey_read','Read'],['keys','Accessed'],['regkey_opened','Opened']]);
+ // Screenshot metadata is used only when the report documents it (MalTrace "screenshots" extension).
+ s.documentedShots=list(raw.screenshots).slice(0,sbLimits.frames).filter(obj).map((d,i)=>({
+   number:Number.isSafeInteger(d.number)?d.number:i+1,timestamp:sbText(d.timestamp,60),key:sbTime(d.timestamp),
+   pid:sbPid(d.process_id),event:sbText(d.event,200),note:sbText(d.note,200),path:'screenshots['+i+']'}));
+ return s;
+}
+
+function sandboxSessionFromStored(r){
+ const t=r.telemetry||{};
+ const s={name:r.name,demo:r.demo,provenance:r.demo||r.synthetic?'synthetic':'excerpt',raw:null,meta:[],
+   processes:list(t.processes).map((p,i)=>({pid:p.pid,ppid:p.ppid,name:p.name||'Unnamed process',index:i,command:'',module:'',first:'',path:p.path})),
+   events:list(t.timeline).map(e=>({key:sbTime(e.time),time:e.time,api:e.api,category:'Not stored',pid:null,actor:e.actor,
+     status:e.outcome==='success'?'Succeeded':e.outcome==='failure'?'Failed':'Not reported',path:e.path})),
+   network:{connections:[],dns:[],http:[]},files:[],registry:[],frames:[],framesState:'none',framesNote:'',
+   scanned:0,bounded:Boolean(t.truncated||t.timelineTruncated),documentedShots:[],uid:r.uid,stored:true};
+ for(const rec of list(t.records)){
+   if(rec.kind==='dns')s.network.dns.push({request:rec.target,type:'',answers:'',path:rec.path});
+   else if(rec.kind==='http'||rec.protocol?.startsWith('HTTP'))s.network.http.push({method:'',host:rec.target,uri:'',status:'Not stored',path:rec.path});
+   else s.network.connections.push({protocol:rec.protocol,src:'',sport:'',dst:rec.target,dport:rec.port,time:rec.time,path:rec.path});
+ }
+ if(r.sha256)s.meta.push({label:'SHA-256',value:r.sha256,path:'sha256'});
+ if(r.sample?.size)s.meta.push({label:'Size',value:Number(r.sample.size).toLocaleString('en-US')+' bytes',path:'sample.size'});
+ if(r.analysis?.importedAt)s.meta.push({label:'Imported',value:r.analysis.importedAt,path:'analysis.importedAt'});
+ if(r.analysis?.remote?.task)s.meta.push({label:'Remote task',value:String(r.analysis.remote.task),path:'analysis.remote.task'});
+ return s;
+}
+
+// Called by Analysis after a report is rendered and its library entry exists.
+function attachSandboxSession(uid){
+ if(!sandboxPending)return;
+ const r=reports.find(x=>x.uid===uid);
+ const prov=sandboxPending.demo?'synthetic':r?.provenance==='cape-verified'?'observed':r?.provenance==='remote-retrieved'?'remote':'imported';
+ const s=sandboxSessionFromCape(sandboxPending.raw,{name:sandboxPending.name,demo:sandboxPending.demo,provenance:prov});
+ s.uid=uid;s.taskKey=sandboxPending.taskKey;
+ sandboxPending=null;
+ if(sandboxSessions.size>=12)sandboxSessions.delete(sandboxSessions.keys().next().value); // bound memory
+ sandboxSessions.set(uid,s);sandboxCurrent=s;
+ sandboxLoadFrames(s);
+ if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+}
+
+async function sandboxLoadFrames(s){
+ if(s.demo&&s.raw){
+   // Illustrative frames bundled with MalTrace. They are not sandbox evidence.
+   const shots=s.documentedShots.length?s.documentedShots:[{number:1},{number:2}];
+   s.frames=shots.slice(0,2).map((d,i)=>({...d,src:'/demo/sandbox-frame-'+(i+1)+'.png',illustrative:true,
+     provenance:'Illustrative image · synthetic demonstration, not captured from a VM'}));
+   s.framesState='ready';return;
+ }
+ if(!s.taskKey){
+   s.framesState=s.documentedShots?.length?'metadata-only':'none';
+   s.framesNote=s.documentedShots?.length?'The report documents screenshots, but the images are not available in MalTrace.':'';
+   return;
+ }
+ s.framesState='loading';
+ const path='/api/analysis/'+encodeURIComponent(s.taskKey)+'/screenshots';
+ try{
+   const gallery=await api(path,undefined,22000);
+   const task=s.meta.find(m=>m.label==='Task ID')?.value;
+   s.frames=list(gallery.frames).slice(0,sbLimits.frames).map((f,i)=>{
+     const doc=s.documentedShots.find(d=>d.number===f.number)||{};
+     return {...doc,number:f.number,src:path+'/'+i,provenance:'Captured by CAPE'+(task?' for task '+task:'')+' · report SHA-256 verified before retrieval'};
+   });
+   s.framesState=s.frames.length?'ready':'none';
+   s.framesNote=gallery.limited?'Some frames exceeded the gallery limits and are not shown.':'';
+ }catch(err){s.framesState='error';s.framesNote='Screenshots unavailable. '+err.message}
+ if(sandboxCurrent===s&&document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+}
+
+function sandboxThumb(src){
+ if(sbThumbs.has(src))return Promise.resolve(sbThumbs.get(src));
+ const job=(async()=>{
+   try{
+     const blob=await (await fetch(src)).blob();
+     const bitmap=await createImageBitmap(blob);
+     const scale=Math.min(1,320/bitmap.width), canvas=document.createElement('canvas');
+     canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+     canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+     const small=await new Promise(ok=>canvas.toBlob(ok,'image/png'));
+     return small?URL.createObjectURL(small):src;
+   }catch{return src}
+ })();
+ if(sbThumbs.size>=96){const [old,url]=sbThumbs.entries().next().value;sbThumbs.delete(old);url.then?.(u=>{if(u.startsWith('blob:'))URL.revokeObjectURL(u)})}
+ sbThumbs.set(src,job);return job;
+}
+
+// ---------- Rendering ----------
+let sbPlayer=null,sbImportMessage='';
+function sbStop(){clearInterval(sbPlayer);sbPlayer=null}
+let sbState={tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,processCollapsed:false,playing:null};
+function sbButton(label,cls='button subtle'){const b=el('button',cls,label);b.type='button';return b}
+
+function renderSandboxWorkspace(){
+ const root=$('sandbox-root');if(!root)return;
+ if(sandboxSource?.kind==='library'){
+   const uid=sandboxSource.uid;sandboxSource=null;
+   const r=reports.find(x=>x.uid===uid);
+   if(r){sandboxCurrent=sandboxSessions.get(uid)||sandboxSessionFromStored(r);sbState={...sbState,pid:null,page:0,frame:0,compare:[],selected:null}}
+ }
+ const s=sandboxCurrent;
+ root.replaceChildren(sandboxToolbar(s));
+ if(!s){
+   const empty=el('section','panel pad sb-empty');
+   empty.append(el('h2','','No session open'),
+     el('p','muted','Open a CAPE report to investigate it here. Run a file or open a demo in Analysis, import a CAPE JSON report below, or choose a report in History.'),
+     el('p','muted','Screenshots, recorded sessions and API events appear only when the report or its CAPE task provides them.'));
+   root.append(empty);return;
+ }
+ const head=el('section','panel pad sb-head');
+ const title=el('div');title.append(el('p','eyebrow',sbProvenance[s.provenance]||'Reported'),el('h2','',s.name));
+ const actions=el('div','toolbar');
+ if(s.uid&&reports.some(r=>r.uid===s.uid)){
+   const cmp=el('a','button primary','Compare this report');cmp.href='#compare-title';
+   cmp.onclick=()=>{selected=null;options(s.uid);render()};actions.append(cmp);
+ }
+ const exp=sbButton('Export session evidence');exp.onclick=()=>sandboxExport(s);
+ const prt=sbButton('Print or save as PDF');prt.onclick=()=>sandboxPrint(s);
+ actions.append(exp,prt);head.append(title,actions);
+ if(s.stored)head.append(el('p','muted','Only the bounded telemetry stored with this report is available. Re-import the original CAPE JSON for files, registry, screenshots and the full API event list.'));
+ const layout=el('div','sb-layout'+(sbState.processCollapsed?' sb-collapsed':''));
+ layout.append(sandboxProcessPanel(s),sandboxStage(s),sandboxInspector(s));
+ root.append(head,layout,sandboxTabs(s));
+}
+
+function sandboxToolbar(s){
+ const bar=el('section','panel pad sb-sources');
+ const input=el('input');input.type='file';input.accept='.json,application/json';input.hidden=true;input.id='sandbox-import-file';
+ const imp=sbButton('Import CAPE report JSON','button'+(s?'':' primary'));imp.onclick=()=>input.click();
+ const demo=sbButton('Open synthetic demo session');demo.onclick=()=>$('run-complex-demo').click()||sandboxAfterDemo();
+ const status=el('p','status',sbImportMessage);status.id='sandbox-import-status';status.setAttribute('role','status');
+ const say=text=>{sbImportMessage=text;$('sandbox-import-status').textContent=text};
+ input.onchange=async()=>{
+   const file=input.files[0];input.value='';if(!file)return;
+   if(file.size>64*1024*1024){say('The report is larger than 64 MiB and was not opened.');return}
+   try{
+     const raw=JSON.parse(await file.text());
+     if(!obj(raw)||!obj(raw.target?.file)||!(obj(raw.behavior)||Array.isArray(raw.signatures)))throw Error('This is not a CAPE report. The Sandbox workspace needs target.file and behavior.');
+     const [normalized]=adapters(raw,file.name);
+     const r=add({...normalized,provenance:'imported'});reports.push(r);options(r.uid);render();
+     sandboxPending={raw,name:normalized.name,demo:raw.demo?.synthetic===true};attachSandboxSession(r.uid);
+     sbImportMessage='Opened '+file.name.slice(0,100)+'. Evidence is shown as reported; MalTrace did not run the file.';
+     sbState={...sbState,tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,highlight:null};renderSandboxWorkspace();
+   }catch(err){say(err instanceof SyntaxError?'The file is not valid JSON.':err.message)}
+ };
+ bar.append(el('h2','sb-sr','Session source'),imp,demo,input,status);
+ bar.classList.add('toolbar');
+ return bar;
+}
+function sandboxAfterDemo(){
+ // The complex demo renders in Analysis; return to the Sandbox room and show its session.
+ location.hash='#sandbox-title';renderSandboxWorkspace();
+}
+
+function sandboxProcessPanel(s){
+ const panel=el('aside','panel pad sb-process');panel.setAttribute('aria-label','Process tree');
+ const head=el('div','sb-panel-head');
+ const toggle=sbButton(sbState.processCollapsed?'Show':'Hide','button subtle sb-small');
+ toggle.setAttribute('aria-label',sbState.processCollapsed?'Show process panel':'Hide process panel');
+ toggle.setAttribute('aria-expanded',String(!sbState.processCollapsed));
+ toggle.onclick=()=>{sbState.processCollapsed=!sbState.processCollapsed;renderSandboxWorkspace()};
+ head.append(el('h3','',sbState.processCollapsed?'':'Processes · '+s.processes.length),toggle);panel.append(head);
+ if(sbState.processCollapsed)return panel;
+ if(!s.processes.length){panel.append(el('p','muted','Evidence unavailable: the report lists no processes.'));return panel}
+ const byPid=new Map(s.processes.filter(p=>p.pid!==null).map(p=>[p.pid,p]));
+ const kids=new Map();
+ for(const p of s.processes){const parent=byPid.get(p.ppid);if(parent&&parent!==p){if(!kids.has(parent))kids.set(parent,[]);kids.get(parent).push(p)}}
+ const roots=s.processes.filter(p=>!byPid.get(p.ppid)||byPid.get(p.ppid)===p);
+ const all=sbButton('All processes','sb-proc'+(sbState.pid===null?' active':''));
+ all.onclick=()=>{sbState.pid=null;sbState.page=0;renderSandboxWorkspace()};
+ const tree=el('ul','sb-tree');tree.setAttribute('role','tree');
+ const seen=new Set();
+ const add=(p,parent,depth)=>{
+   if(seen.has(p)||depth>24)return;seen.add(p);
+   const li=el('li');li.setAttribute('role','treeitem');
+   const b=sbButton(p.name+(p.pid!==null?' · '+p.pid:''),'sb-proc'+(sbState.pid===p.pid&&p.pid!==null?' active':''));
+   b.onclick=()=>{sbState.pid=p.pid;sbState.page=0;sbState.selected={title:p.name,path:p.path,fields:[['PID',p.pid],['Parent PID',p.ppid],['Command line',p.command],['Module',p.module],['First seen',p.first]]};renderSandboxWorkspace()};
+   li.append(b);const children=kids.get(p)||[];
+   if(children.length){const ul=el('ul');ul.setAttribute('role','group');children.forEach(c=>add(c,ul,depth+1));li.append(ul)}
+   parent.append(li);
+ };
+ roots.forEach(p=>add(p,tree,0));
+ panel.append(all,tree);
+ if(s.processes.length>1){
+   const graph=el('details','sb-graph');graph.append(el('summary','','Process graph'));
+   graph.ontoggle=()=>{
+     if(!graph.open||graph.dataset.ready)return;graph.dataset.ready='1';
+     const nodes=s.processes.map(p=>({pid:p.pid,parent:p.ppid,name:p.name,index:p.index,children:[],owner:null}));
+     const map=new Map(nodes.filter(n=>n.pid!==null).map(n=>[n.pid,n]));
+     for(const n of nodes){const parent=map.get(n.parent);if(parent&&parent!==n&&!sbAncestor(parent,n)){n.owner=parent;parent.children.push(n)}}
+     const label=n=>n.name+(n.pid!==null?' · PID '+n.pid:'');
+     graph.append(processGraph(nodes.filter(n=>!n.owner),label,n=>n.owner?'Reported parent: '+label(n.owner):'No linked parent process.',
+       path=>{sbState.selected={title:'Process',path};renderSandboxWorkspace()}));
+   };
+   panel.append(graph);
+ }
+ return panel;
+}
+function sbAncestor(node,target){for(let c=node,i=0;c&&i<64;c=c.owner,i++)if(c===target)return true;return false}
+
+function sandboxStage(s){
+ const stage=el('section','panel sb-stage');stage.setAttribute('aria-label','Session display');
+ const frames=s.frames||[];
+ if(s.video){
+   const fig=el('figure','sb-figure');const v=el('video');v.controls=true;v.src=s.video.url;v.preload='metadata';
+   fig.append(v,el('figcaption','muted','Recorded session supplied by the analyst from '+s.video.name+'. Provenance is not verified by MalTrace.'));
+   stage.append(fig);
+ }else if(s.framesState==='ready'&&frames.length){
+   sbState.frame=Math.min(sbState.frame,frames.length-1);
+   const f=frames[sbState.frame];
+   const fig=el('figure','sb-figure');fig.id='sandbox-stage-figure';
+   const img=el('img');img.src=f.src;img.alt=(f.illustrative?'Illustrative demo frame ':'Screenshot ')+f.number;img.decoding='async';
+   img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};
+   const cap=el('figcaption');
+   cap.append(el('strong','',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number+' of '+frames.length),
+     el('span','muted',' · '+(f.timestamp?'Captured '+f.timestamp:'Capture time not documented')+' · '+f.provenance));
+   fig.append(img,cap);stage.append(fig);
+   const bar=el('div','toolbar sb-player');
+   const prev=sbButton('Previous frame'),next=sbButton('Next frame'),play=sbButton(sbPlayer?'Pause':'Play');
+   const full=sbButton('Fullscreen');
+   const range=el('input');range.type='range';range.min='0';range.max=String(frames.length-1);range.value=String(sbState.frame);
+   range.setAttribute('aria-label','Frame');
+   prev.disabled=sbState.frame===0;next.disabled=sbState.frame>=frames.length-1;
+   const go=i=>{sbState.frame=Math.max(0,Math.min(frames.length-1,i));sbSelectFrame(s,sbState.frame);renderSandboxWorkspace()};
+   prev.onclick=()=>go(sbState.frame-1);next.onclick=()=>go(sbState.frame+1);range.onchange=()=>go(Number(range.value));
+   play.disabled=frames.length<2;
+   play.onclick=()=>{
+     if(sbPlayer){sbStop();renderSandboxWorkspace();$('sandbox-stage-figure')?.parentElement.querySelector('.sb-player button:nth-child(2)')?.focus();return}
+     if(sbState.frame>=frames.length-1)sbState.frame=0;
+     sbPlayer=setInterval(()=>{
+       if(sandboxCurrent!==s||document.body.dataset.room!=='sandbox'||document.hidden||sbState.frame>=frames.length-1){sbStop();renderSandboxWorkspace();return}
+       sbState.frame++;sbSelectFrame(s,sbState.frame);renderSandboxWorkspace();
+     },1400);
+     renderSandboxWorkspace();
+   };
+   full.onclick=()=>fig.requestFullscreen?.().catch(()=>{});
+   bar.append(prev,play,next,range,full);stage.append(bar);
+   if(f.illustrative)stage.append(el('p','sb-label-synthetic','Synthetic demonstration · illustrative image, not observed sandbox evidence'));
+ }else{
+   const msg=s.framesState==='loading'?'Fetching screenshots from CAPE…':s.framesState==='error'?s.framesNote:
+     s.framesState==='metadata-only'?s.framesNote:'Evidence unavailable: no screenshots or recorded session for this report.';
+   stage.append(el('p','sb-unavailable',msg));
+   if(typeof liveConsole==='string'&&liveConsole&&s.provenance==='observed'){
+     const link=el('a','button','Open CAPE console');link.href=liveConsole;link.target='_blank';link.rel='noopener noreferrer';stage.append(link);
+   }
+ }
+ const local=el('div','toolbar sb-video');
+ const input=el('input');input.type='file';input.accept='video/webm,video/mp4';input.hidden=true;
+ const load=sbButton(s.video?'Replace recorded session':'Load recorded session video');load.onclick=()=>input.click();
+ input.onchange=()=>{
+   const file=input.files[0];input.value='';if(!file)return;
+   if(!/^video\/(webm|mp4)$/.test(file.type)||file.size>512*1024*1024){alert('Choose a WebM or MP4 recording up to 512 MiB.');return}
+   if(s.video)URL.revokeObjectURL(s.video.url);
+   s.video={url:URL.createObjectURL(file),name:file.name.slice(0,120)};renderSandboxWorkspace();
+ };
+ local.append(load,input);
+ if(s.video){const clear=sbButton('Close recording');clear.onclick=()=>{URL.revokeObjectURL(s.video.url);s.video=null;renderSandboxWorkspace()};local.append(clear)}
+ stage.append(local,el('p','muted','Recorded sessions are opened locally from a file you choose and are not uploaded or stored.'));
+ return stage;
+}
+
+function sbSelectFrame(s,i){
+ const f=s.frames[i];if(!f)return;
+ sbState.selected={title:(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number,path:f.path||'',
+   fields:[['Captured',f.timestamp||'Not documented'],['Report',s.name],['Session',s.taskKey?'CAPE task session':s.provenance],
+     ['Process',f.pid!==null&&f.pid!==undefined?'PID '+f.pid:'Not documented'],['Timeline event',f.event||'Not documented'],['Provenance',f.provenance]]};
+}
+
+function sandboxInspector(s){
+ const box=el('aside','panel pad sb-inspector');box.setAttribute('aria-label','Evidence inspector');
+ box.append(el('h3','','Evidence inspector'));
+ const sel=sbState.selected;
+ if(!sel){box.append(el('p','muted','Select a process, event, connection or screenshot to see its source.'));}
+ else{
+   box.append(el('strong','',sel.title));
+   const dl=el('dl','sb-fields');
+   for(const [k,v] of sel.fields||[]){if(v===null||v===undefined||v==='')continue;dl.append(el('dt','',k),el('dd','',String(v)))}
+   box.append(dl);
+   if(sel.path){box.append(el('p','muted','Source field'),el('code','evidence-path',sel.path))}
+   if(s.raw&&sel.path){
+     const value=sel.path.replace(/\[(\d+)\]/g,'.$1').split('.').reduce((v,k)=>v!=null&&typeof v==='object'?v[k]:undefined,s.raw);
+     if(value!==undefined){const text=JSON.stringify(value,null,2)||'';box.append(el('pre','report-value sb-raw',text.length>2400?text.slice(0,2400)+'\n… [excerpt truncated]':text))}
+   }
+ }
+ const sev=el('div','sb-severity');
+ const r=s.uid&&reports.find(x=>x.uid===s.uid);
+ sev.append(el('h4','','Severity assessment'));
+ if(r&&typeof assess==='function'){
+   const a=assess(r);
+   sev.append(el('p','',a.level+' · confidence: '+a.confidence),el('p','muted',a.rule+'. '+a.why));
+ }else sev.append(el('p','muted','Not assessed: no report findings are attached to this session.'));
+ sev.append(el('p','muted','Severity is separate from similarity and evidence coverage.'));
+ box.append(sev);
+ return box;
+}
+
+const sbTabs=[['timeline','Timeline'],['network','Connections'],['dnshttp','DNS and HTTP'],['files','Files'],['registry','Registry'],
+ ['api','API events'],['screens','Screenshots'],['meta','Metadata']];
+function sandboxTabs(s){
+ const wrap=el('section','panel pad sb-tabs');wrap.setAttribute('aria-label','Investigation tabs');
+ const list=el('div','toolbar sb-tablist');list.setAttribute('role','tablist');
+ const counts={timeline:s.events.length,network:s.network.connections.length,dnshttp:s.network.dns.length+s.network.http.length,
+   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length};
+ for(const [id,label] of sbTabs){
+   const t=sbButton(label+' · '+counts[id],'button subtle sb-tab');t.setAttribute('role','tab');t.id='sb-tab-'+id;
+   t.setAttribute('aria-selected',String(sbState.tab===id));t.tabIndex=sbState.tab===id?0:-1;
+   t.onclick=()=>{sbState.tab=id;sbState.page=0;renderSandboxWorkspace();$('sb-tab-'+id)?.focus()};
+   t.onkeydown=e=>{
+     const i=sbTabs.findIndex(([x])=>x===id),n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:null;
+     if(n===null)return;e.preventDefault();const next=sbTabs[(n+sbTabs.length)%sbTabs.length][0];
+     sbState.tab=next;sbState.page=0;renderSandboxWorkspace();$('sb-tab-'+next)?.focus();
+   };
+   list.append(t);
+ }
+ const panel=el('div','sb-tabpanel');panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','sb-tab-'+sbState.tab);
+ wrap.append(list,panel);
+ const filt=arr=>sbState.pid===null?arr:arr.filter(x=>x.pid===sbState.pid);
+ const pidNote=sbState.pid!==null?el('p','muted','Filtered to PID '+sbState.pid+'. Choose All processes to clear.'):null;
+ if(pidNote&&['timeline','api'].includes(sbState.tab))panel.append(pidNote);
+ const table=(rows,cols,select)=>{
+   if(!rows.length){panel.append(el('p','muted','Evidence unavailable: the report contains no entries for this view.'));return}
+   const pages=Math.ceil(rows.length/sbLimits.rows);sbState.page=Math.min(sbState.page,pages-1);
+   const shown=rows.slice(sbState.page*sbLimits.rows,(sbState.page+1)*sbLimits.rows);
+   const scroll=el('div','workbench-scroll sb-table');const t=el('table');const head=el('tr');
+   cols.forEach(([h])=>head.append(el('th','',h)));t.append(head);
+   for(const row of shown){
+     const tr=el('tr');if(row.marker)tr.className='sb-marker';
+     if(sbState.highlight&&row.path===sbState.highlight)tr.classList.add('sb-hit');
+     cols.forEach(([,get],ci)=>{const td=el('td');
+       if(ci===0){const b=sbButton(String(get(row)||'—'),'evidence-jump');b.onclick=()=>select(row);td.append(b)}else td.textContent=String(get(row)??'');
+       tr.append(td)});
+     t.append(tr);
+   }
+   scroll.append(t);panel.append(scroll);
+   if(pages>1){
+     const nav=el('div','toolbar'),p=sbButton('Previous page'),n=sbButton('Next page');
+     p.disabled=sbState.page===0;n.disabled=sbState.page>=pages-1;
+     p.onclick=()=>{sbState.page--;renderSandboxWorkspace()};n.onclick=()=>{sbState.page++;renderSandboxWorkspace()};
+     nav.append(p,n,el('span','muted','Page '+(sbState.page+1)+' of '+pages+' · '+rows.length+' entries'));panel.append(nav);
+   }
+ };
+ const pick=(title,row,fields)=>{sbState.selected={title,path:row.path,fields};renderSandboxWorkspace()};
+ if(sbState.tab==='timeline'){
+   const timed=filt(s.events).filter(e=>e.key);
+   const markers=(s.frames||[]).filter(f=>f.key).map((f,i)=>({marker:true,key:f.key,time:f.timestamp,api:'Screenshot '+f.number+' captured',actor:f.pid!=null?'PID '+f.pid:'',status:'',frame:s.frames.indexOf(f),path:f.path||'frame-'+i}));
+   const rows=timed.concat(markers).sort((a,b)=>a.key.localeCompare(b.key));
+   if(s.bounded)panel.append(el('p','muted','Bounded view: '+s.scanned.toLocaleString('en-US')+' calls inspected; later events are not shown.'));
+   if(markers.length)panel.append(el('p','muted','Screenshot rows use capture times documented in the report.'));
+   table(rows,[['Event',r=>r.api],['Time',r=>r.time],['Process',r=>r.actor],['Result',r=>r.status]],row=>{
+     if(row.marker){sbState.frame=row.frame;sbSelectFrame(s,row.frame);sbState.highlight=row.path;renderSandboxWorkspace();return}
+     const linked=(s.frames||[]).findIndex(f=>f.event&&f.event===row.path);
+     if(linked>=0){sbState.frame=linked}
+     sbState.highlight=row.path;
+     pick(row.api,row,[['Time',row.time],['Process',row.actor],['Category',row.category],['Result',row.status],['Linked screenshot',linked>=0?'Frame '+s.frames[linked].number:'None documented']]);
+   });
+ }else if(sbState.tab==='network'){
+   table(s.network.connections,[['Destination',r=>r.dst+(r.dport?':'+r.dport:'')],['Protocol',r=>r.protocol],['Source',r=>r.src+(r.sport?':'+r.sport:'')],['Time',r=>r.time||'Not reported']],
+     row=>pick('Connection',row,[['Protocol',row.protocol],['Destination',row.dst+(row.dport?':'+row.dport:'')],['Outcome','Reported packet activity; connection outcome not confirmed']]));
+ }else if(sbState.tab==='dnshttp'){
+   panel.append(el('h4','','DNS'));
+   table(s.network.dns,[['Request',r=>r.request],['Type',r=>r.type],['Answers',r=>r.answers||'Not reported']],row=>pick('DNS lookup',row,[['Request',row.request],['Answers',row.answers||'Not reported']]));
+   panel.append(el('h4','','HTTP'));
+   table(s.network.http,[['Host',r=>r.host],['Method',r=>r.method],['URI',r=>r.uri],['Status',r=>r.status]],row=>pick('HTTP request',row,[['Host',row.host],['URI',row.uri],['Status',row.status]]));
+ }else if(sbState.tab==='files'){
+   table(s.files,[['Path',r=>r.value],['Operation',r=>r.op]],row=>pick('File activity',row,[['Operation',row.op],['Path',row.value]]));
+ }else if(sbState.tab==='registry'){
+   table(s.registry,[['Key',r=>r.value],['Operation',r=>r.op]],row=>pick('Registry activity',row,[['Operation',row.op],['Key',row.value]]));
+ }else if(sbState.tab==='api'){
+   const counts=new Map();for(const e of filt(s.events)){const k=e.api+'\u0000'+e.category;const c=counts.get(k)||{api:e.api,category:e.category,count:0,failed:0,path:e.path,pid:e.pid};c.count++;if(e.status==='Failed')c.failed++;counts.set(k,c)}
+   const rows=[...counts.values()].sort((a,b)=>b.count-a.count);
+   panel.append(el('p','muted','Counts of API calls reported in the inspected process data. A call does not establish intent.'));
+   table(rows,[['API',r=>r.api],['Category',r=>r.category],['Calls',r=>r.count],['Failed',r=>r.failed]],row=>pick(row.api,row,[['Category',row.category],['Reported calls',row.count],['Failed',row.failed],['First example',row.path]]));
+ }else if(sbState.tab==='screens'){
+   sandboxScreensTab(s,panel);
+ }else if(sbState.tab==='meta'){
+   if(!s.meta.length)panel.append(el('p','muted','Evidence unavailable: no session metadata was reported.'));
+   const dl=el('dl','sb-fields sb-meta');
+   for(const m of s.meta)dl.append(el('dt','',m.label),el('dd','',m.value));
+   dl.append(el('dt','','Provenance'),el('dd','',sbProvenance[s.provenance]||'Reported'));
+   panel.append(dl);
+ }
+ return wrap;
+}
+
+function sandboxScreensTab(s,panel){
+ const frames=s.frames||[];
+ if(!frames.length){
+   panel.append(el('p','sb-unavailable',s.framesNote||'Evidence unavailable: no screenshots for this report.'));
+   if(s.documentedShots?.length)panel.append(el('p','muted',s.documentedShots.length+' screenshots are documented in the report metadata only.'));
+ }else{
+   if(frames.some(f=>f.illustrative))panel.append(el('p','sb-label-synthetic','Synthetic demonstration · these illustrative images are not observed sandbox evidence.'));
+   if(s.framesNote)panel.append(el('p','muted',s.framesNote));
+   panel.append(el('p','muted','Select two screenshots to compare them side by side.'));
+   const grid=el('div','sb-shots');
+   frames.forEach((f,i)=>{
+     const card=el('figure','sb-shot'+(i===sbState.frame?' active':''));
+     const open=sbButton('','sb-shot-open');open.setAttribute('aria-label','Show '+(f.illustrative?'illustrative frame ':'screenshot ')+f.number+' in the session display');
+     const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';
+     sandboxThumb(f.src).then(u=>{img.src=u});
+     open.append(img);open.onclick=()=>{sbState.frame=i;sbSelectFrame(s,i);if(f.event)sbState.highlight=f.event;renderSandboxWorkspace()};
+     const cap=el('figcaption');
+     cap.append(el('strong','',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number),
+       el('span','muted',f.timestamp?'Captured '+f.timestamp:'Capture time not documented'),
+       el('span','muted',f.pid!=null?'Process PID '+f.pid:'Process not documented'),
+       el('span','muted',f.event?'Event '+f.event:'No timeline event documented'));
+     const pickLabel=el('label','sb-pick');const box=el('input');box.type='checkbox';box.checked=sbState.compare.includes(i);
+     box.onchange=()=>{sbState.compare=box.checked?[...sbState.compare,i].slice(-2):sbState.compare.filter(x=>x!==i);renderSandboxWorkspace()};
+     pickLabel.append(box,' Compare');
+     cap.append(pickLabel);card.append(open,cap);grid.append(card);
+   });
+   panel.append(grid);
+   if(sbState.compare.length===2){
+     const [a,b]=sbState.compare.map(i=>frames[i]);
+     const cmp=el('div','sb-side');cmp.setAttribute('aria-label','Screenshot comparison');
+     for(const f of [a,b]){const fig=el('figure');const img=el('img');img.src=f.src;img.alt=(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number;
+       fig.append(img,el('figcaption','muted',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number+' · '+(f.timestamp||'time not documented')));cmp.append(fig)}
+     const full=sbButton('View comparison fullscreen');full.onclick=()=>cmp.requestFullscreen?.().catch(()=>{});
+     panel.append(cmp,full);
+   }
+ }
+ // Analyst-supplied images for imported reports (for example CAPE's shots folder). Kept in memory only.
+ const input=el('input');input.type='file';input.accept='image/png,image/jpeg';input.multiple=true;input.hidden=true;
+ const add=sbButton('Attach screenshot files');add.onclick=()=>input.click();
+ input.onchange=async()=>{
+   const files=[...input.files].slice(0,sbLimits.frames);input.value='';
+   const accepted=[];
+   for(const file of files){
+     if(file.size>sbLimits.frameBytes)continue;
+     const head=new Uint8Array(await file.slice(0,8).arrayBuffer());
+     const png=head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47, jpg=head[0]===0xff&&head[1]===0xd8&&head[2]===0xff;
+     if(!png&&!jpg)continue;
+     try{const bmp=await createImageBitmap(file);const ok=bmp.width<=8192&&bmp.height<=8192;bmp.close?.();if(!ok)continue}catch{continue}
+     const number=Number(file.name.match(/(\d{1,6})\.(?:png|jpe?g)$/i)?.[1])||accepted.length+1;
+     const doc=s.documentedShots?.find(d=>d.number===number)||{};
+     accepted.push({...doc,number,src:URL.createObjectURL(file),provenance:'Analyst-supplied file '+file.name.slice(0,80)+' · not verified by CAPE or MalTrace'});
+   }
+   for(const f of s.frames||[])if(f.src.startsWith('blob:'))URL.revokeObjectURL(f.src);
+   s.frames=accepted.sort((a,b)=>a.number-b.number);s.framesState=accepted.length?'ready':s.framesState;
+   s.framesNote=files.length>accepted.length?(files.length-accepted.length)+' files were skipped: only PNG or JPEG images up to 6 MiB and 8192 px are accepted.':'';
+   sbState.frame=0;sbState.compare=[];renderSandboxWorkspace();
+ };
+ if(!s.taskKey&&!s.demo){panel.append(add,input)}
+}
+
+async function sandboxExport(s){
+ const frames=[];
+ for(const f of s.frames||[]){
+   let digest=null;
+   try{const bytes=await (await fetch(f.src)).arrayBuffer();digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch{}
+   frames.push({number:f.number,timestamp:f.timestamp||null,processId:f.pid??null,event:f.event||null,provenance:f.provenance,
+     illustrative:Boolean(f.illustrative),sha256:digest});
+ }
+ download({schema:'maltrace/session-v1',exported:new Date().toISOString(),report:s.name,provenance:sbProvenance[s.provenance]||'Reported',
+   metadata:s.meta.map(({label,value,path})=>({label,value,path})),
+   counts:{processes:s.processes.length,events:s.events.length,connections:s.network.connections.length,dns:s.network.dns.length,
+     http:s.network.http.length,files:s.files.length,registry:s.registry.length},bounded:s.bounded,
+   processes:s.processes.slice(0,400).map(({pid,ppid,name,path})=>({pid,ppid,name,path})),screenshots:frames,
+   note:'Screenshot images are not embedded; SHA-256 identifies each image that was available at export time.'},
+   'maltrace-session-'+s.name.replace(/[^a-z0-9._-]+/gi,'_').slice(0,60)+'.json');
+}
+
+function sandboxPrint(s){
+ const out=$('report-print');out.replaceChildren();
+ out.append(el('h1','','MalTrace sandbox session · '+s.name),el('p','',sbProvenance[s.provenance]||'Reported'));
+ const dl=el('dl');for(const m of s.meta)dl.append(el('dt','',m.label),el('dd','',m.value));out.append(dl);
+ out.append(el('p','','Processes: '+s.processes.length+' · API events: '+s.events.length+' · Connections: '+s.network.connections.length+
+   ' · DNS: '+s.network.dns.length+' · HTTP: '+s.network.http.length+' · Files: '+s.files.length+' · Registry: '+s.registry.length));
+ for(const f of (s.frames||[]).slice(0,12)){
+   const fig=el('figure');const img=el('img');img.src=f.src;img.alt='';img.style.maxWidth='100%';
+   fig.append(img,el('figcaption','',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number+' · '+(f.timestamp||'capture time not documented')+' · '+f.provenance));out.append(fig);
+ }
+ if(!(s.frames||[]).length)out.append(el('p','','Screenshots: evidence unavailable.'));
+ document.body.dataset.printReport='';
+ const done=()=>{delete document.body.dataset.printReport;out.replaceChildren();removeEventListener('afterprint',done)};
+ addEventListener('afterprint',done);print();
+}
+$('open-sandbox').onclick=()=>{if(activeRun)sandboxSource={kind:'library',uid:activeRun}};
+if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();
