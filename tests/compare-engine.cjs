@@ -92,3 +92,20 @@ test('dataset generator is deterministic',()=>{
  assert.equal(read(),before,'line endings aside, regeneration must be byte-identical');
  assert.ok(dataset.reports.every(x=>x.report.synthetic===true));
 });
+test('a small labeled investigation corpus exposes duplicate, missing, contradictory and unrelated evidence without changing scores',()=>{
+  const report=(id,label,findings,kind)=>({...rep(id,findings),id,label,synthetic:true,
+    telemetry:kind?{records:[{kind,protocol:'Socket',target:'fixture.invalid',port:'443',path:'fixture.'+kind}]}:null});
+  const a=report('a','fixture',[['dynamic','same'],['dynamic','same']],'confirmed');
+  const b=report('b','fixture',[['dynamic','same']],'failed');
+  const c=report('c','benign-unique',[['dynamic','unrelated']]);
+  const d=report('d','benign-unique',[['static','incomplete']]);
+  const rows=e.compare(a,[b,c,d],'all');
+  assert.deepEqual(rows.map(row=>[row.r.id,row.score]),[['b',1],['c',0],['d',null]]);
+  const context=e.similarityBreakdown(a,b,[b,c,d]).find(row=>row.id==='network');
+  assert.equal(context.scored,false);
+  const run=()=>e.runBenchmark({version:'investigation-controls',reports:[a,b,c,d]},{now:()=>0});
+  const result=run();
+  assert.deepEqual(result.matrix,{tp:1,fp:0,fn:0,tn:5});
+  assert.equal(result.distribution.notComparable.different,3);
+  assert.deepEqual(result,run());assert.deepEqual(result,run());
+});

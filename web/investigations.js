@@ -18,7 +18,7 @@ function invEvidence(raw){
     report:invText(raw.report,12000),peer:invText(raw.peer,12000),route:invRoutes.includes(raw.route)?raw.route:'#compare-title',
     locator:invText(raw.locator,250),finding:invText(raw.finding,120),side:['a','b'].includes(raw.side)?raw.side:null,
     image:/^\/(?:demo\/sandbox-frame-[12]\.png|fixtures\/(?:screens|recordings)\/[a-z0-9-]+\.png)$/.test(raw.image||'')?raw.image:null,
-    note:invText(raw.note,2000),tags:invTags(raw.tags),included:raw.included!==false,created:invTime(raw.created)};
+    note:invText(raw.note,2000),tags:invTags(raw.tags),included:raw.included!==false,confirmedAt:invTime(raw.confirmedAt),created:invTime(raw.created)};
 }
 function invRead(){
   try{
@@ -153,6 +153,9 @@ function invRows(c){
     if(readonly)fields.querySelectorAll('input,textarea').forEach(field=>{field.readOnly=true});
     const include=el('label','');const tick=el('input');tick.type='checkbox';tick.checked=item.included;tick.disabled=readonly;
     tick.onchange=()=>{item.included=tick.checked;invSave(c)};include.append(tick,document.createTextNode(' Include in report'));
+    const confirmLabel=el('label','');const confirmed=el('input');confirmed.type='checkbox';confirmed.checked=Boolean(item.confirmedAt);confirmed.disabled=readonly;
+    confirmed.onchange=()=>{item.confirmedAt=confirmed.checked?new Date().toISOString():null;invSave(c)};
+    confirmLabel.append(confirmed,document.createTextNode(' Analyst-confirmed evidence (annotation only)'));
     const buttons=el('div','toolbar');buttons.append(invButton('Go to source',()=>invNavigate(item)));
     for(const direction of [-1,1]){
       const button=invButton(direction<0?'Move up':'Move down',()=>{
@@ -163,7 +166,8 @@ function invRows(c){
     }
     const remove=invButton('Remove from board',()=>{c.evidence.splice(index,1);invSave(c);invRows(c)});
     remove.disabled=readonly;buttons.append(remove);
-    card.append(fields,include,buttons);out.append(card);
+    const annotations=el('div','toolbar');annotations.append(include,confirmLabel);
+    card.append(fields,annotations,buttons);out.append(card);
   });
   if(!out.children.length)out.append(el('p','muted',c.evidence.length?'No saved evidence matches these filters.':'Use “Add … to case” in an evidence viewer to start this board.'));
 }

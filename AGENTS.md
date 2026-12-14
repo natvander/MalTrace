@@ -61,6 +61,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-investigation — Investigation V47 evidence and deterministic summaries
+- Changed: summary in Compare, independent analyst-confirmed annotations and textual-alignment labels; benchmark controls for duplicate, missing, unrelated and conflicting findings. Engine unchanged.
+- Tests: `investigation.cjs` at 1280/830/390; compare engine 12/12 ×3; code-highlight, compare-explain, compare-insights and public-compare passed. Synthetic benchmark fingerprint `d0228744` over three runs.
+- Limits: no conclusions about real-world classification accuracy.
+
 ### 2026-12-14 — opencode-investigation — Investigation V46 search and tabs
 - Changed: bounded local search and workspace snapshots in `web/investigation-navigation.js`; findings, ATT&CK, reports, evidence metadata, notes and saved function indexes reuse existing stores and viewers.
 - Tests: `investigation.cjs` passed at 1280/830/390; `compare-workspace.cjs`, `analysis-mode.cjs`, `encyclopedia.cjs` passed at 1280.

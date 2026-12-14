@@ -206,8 +206,13 @@ function codeHlViewer(spec){
    if(O)codeHlReveal(scrollers[ot],lines[ot][i]);
    detail.replaceChildren();if(!L)return;
    const p=el('p');p.append(el('strong','',spec.sides[me].owner+' line '+L.n+(L.addr?' · '+L.addr:'')));
-   if(codeHlPrefs.on)p.append(document.createTextNode(' · '+codeHlLabels[L.cls]+(L.why?'. '+L.why:'')));
-   detail.append(p);
+    if(codeHlPrefs.on)p.append(document.createTextNode(' · '+codeHlLabels[L.cls]+(L.why?'. '+L.why:'')));
+    detail.append(p);
+    if(codeHlPrefs.on){
+      const quality={exact:'Exact textual match',partial:'Partial textual match',related:'Documented association',
+        unique:'No counterpart reported',none:O?'Insufficient evidence for a match':'Counterpart unavailable'};
+      if(quality[L.cls])detail.append(el('p','muted',quality[L.cls]+'. Textual alignment does not establish equivalent behavior.'));
+    }
    detail.append(el('p','muted',O?'Counterpart: '+spec.sides[ot].owner+' line '+O.n+(O.addr?' · '+O.addr:'')+(codeHlPrefs.on?' ('+codeHlLabels[O.cls].toLowerCase()+')':'')+', scrolled into view.':'No line-level counterpart in '+spec.sides[ot].owner+'.'));
     const extra=spec.onLine?.(side,L,state.tab,api);if(extra)detail.append(extra);
     if(L.text.trim())detail.append(invBookmark({kind:state.tab==='c'?'Decompiled C':'Assembly',

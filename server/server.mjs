@@ -20,6 +20,7 @@ const demoImages=new Map([1,2].map(i=>{
  return [path,readFileSync(new URL('.'+path,webRoot))];
 }));
 autoFiles.set('/investigation-navigation.js',readFileSync(new URL('./investigation-navigation.js',webRoot)));
+autoFiles.set('/investigation-summary.js',readFileSync(new URL('./investigation-summary.js',webRoot)));
 // Demo & Validation Suite 2.0: benign fixture assets read once at startup (exact names only, bounded size).
 const demoAssets=new Map(),demoTypes={png:'image/png',json:'application/json; charset=utf-8',exe:'application/octet-stream'};
 for(const [dir,pattern] of [['fixtures/screens',/^[a-z0-9-]+\.png$/],['fixtures/recordings',/^[a-z0-9-]+\.(png|json)$/],['fixtures/pe/bin',/^fixture-[a-z0-9-]+\.exe$/]]){

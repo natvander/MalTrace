@@ -63,7 +63,8 @@ function similarityExplainPanel(query,row,pool,mode,method){
 }
 
 function compareExplainPanels(query,row,pool,mode,method,measures){
- return [sideBySidePanel(query,row,measures),evidenceInspectorPanel(query,row),sourcesPanel(query,row,pool),...(typeof egComparePanel==='function'?[egComparePanel(query,row.r)]:[]),exportComparisonPanel(query,row,pool,mode,method,measures)];
+  return [sideBySidePanel(query,row,measures),evidenceInspectorPanel(query,row),sourcesPanel(query,row,pool),...(typeof egComparePanel==='function'?[egComparePanel(query,row.r)]:[]),
+    invSummaryPanel(query,pool,mode,method,row.r),exportComparisonPanel(query,row,pool,mode,method,measures)];
 }
 
 function sideBySidePanel(query,row,measures){
