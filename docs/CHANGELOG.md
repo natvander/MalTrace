@@ -1,5 +1,15 @@
 # Changelog
 
+## V56: reliability and performance
+
+- **Long tables render as you scroll.** The API call timeline (Dynamic analysis and the run report) no longer pages 200 rows at a time behind **Show 200 more events**: every event is reachable by scrolling, and only the rows near the visible part are in the page (new `web/virtual-table.js`). The 10,000-event synthetic session keeps about 40 rows in the DOM, and scrolling through it never blocked the page for more than a few frames in the audit. Tables of 150 rows or fewer render whole, as before. Screen readers still get the row count and position (`aria-rowcount`, `aria-rowindex`).
+- **Selection stays in view.** The workspace re-renders after every selection; the timeline now scrolls back to the selected event (or to where you were) instead of jumping to the top.
+- **Bookmark selected** works on every matching event (not only the rendered ones) and refuses more than 200 at once rather than creating hundreds of case entries.
+- **Less recomputation in `compare()`**: rarity weights and the query's evidence types are computed once per comparison instead of once per reference. Scores and rankings are identical (benchmark fingerprint `d0228744`, engine 1.0.0).
+- **Audit and negative tests.** New `tests/workspace-audit.cjs` opens every room and Settings at the test width, clean and with every saved preference corrupted in six ways (invalid JSON, wrong types, a prototype-pollution payload), and loads the 10,000-event session and the 200-report library with timing. New `tests/reliability.cjs` (node:test) checks that missing Ghidra, objdump and YARA, malformed or cross-origin requests, undersized files and a remote server that refuses connections all return bounded errors without local paths or tokens, and that the server keeps serving. Both found no new defect in the server or the room routing; the audit's results are in VERIFICATION.md.
+- **Test fix:** `tests/ui-redesign.cjs` waited for the Encyclopedia reference table to lay out before measuring a cell (it failed once at 390 px under load).
+- The app reads **MalTrace V56**.
+
 ## V55 RC: professional investigation workspace
 
 - **Visual identity:** neutral charcoal frosted glass with one blur level (12 px) on top-level panels only, much lower background and aura saturation (the blue, green and red breathing auras stay), white primary text and gray secondary text. Vivid color is kept for selections, severity, categories and evidence highlighting. Room hues and Phosphor icons are unchanged.

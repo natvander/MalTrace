@@ -93,14 +93,14 @@ const {chromium}=require('playwright');
   await table.getByRole('button',{name:'Timestamp',exact:true}).click();
   // Search, category and result filters.
   await tl.getByRole('searchbox',{name:'Search timeline'}).fill('CopyFile');
-  await p.waitForFunction(()=>/^Showing 1 of 1 events/.test(document.querySelector('.da-count').textContent));
+  await p.waitForFunction(()=>/^Showing 1 of 11 events/.test(document.querySelector('.da-count').textContent));
   await tl.getByRole('searchbox',{name:'Search timeline'}).fill('');
   await p.waitForFunction(()=>/^Showing 11 of 11/.test(document.querySelector('.da-count').textContent));
   const cats=await tl.getByRole('combobox',{name:'Category'}).locator('option').allTextContents();
   assert.ok(cats.some(c=>/^File system · \d+$/.test(c)),'semantic groups with counts: '+cats);
   await tl.getByRole('combobox',{name:'Category'}).selectOption({label:cats.find(c=>c.startsWith('File system'))});
   assert.ok((await rows.evaluateAll(r=>r.map(x=>x.dataset.cat))).every(c=>c==='file'));
-  assert.match(await count(),/filtered from 11/);
+  assert.match(await count(),/^Showing \d+ of 11 events/);
   await tl.getByRole('combobox',{name:'Category'}).selectOption('');
   await tl.getByRole('combobox',{name:'Result'}).selectOption('success');
   assert.ok((await rows.locator('.da-res').allTextContents()).every(t=>t==='Succeeded'));
@@ -178,7 +178,7 @@ const {chromium}=require('playwright');
   await tab(/^Evidence graph/);await panel.locator('.eg-wrap').first().waitFor();
   await tab(/^Replay/);await panel.getByText(/This is not a live session\./).waitFor();
   await tab(/^API timeline/);
-  assert.match(await root.getByRole('region',{name:'API call timeline',exact:true}).locator('.da-count').textContent(),/^Showing 200 of 470 events/);
+  assert.match(await root.getByRole('region',{name:'API call timeline',exact:true}).locator('.da-count').textContent(),/^Showing 470 of 470 events \(rows render as you scroll\)/);
   // The run report keeps its own timeline in the same table form.
   const runTl=p.locator('#run-report').getByRole('region',{name:'Run report API call timeline'});
   await runTl.locator('table.da-table').waitFor();

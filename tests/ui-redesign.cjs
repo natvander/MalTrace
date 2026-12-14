@@ -94,6 +94,8 @@ const {chromium}=require('playwright');
   assert.match(await p.locator('#encyclopedia').textContent(),/Unavailable:.*Indicators of compromise/s);
   const domain=p.locator('#encyclopedia .report-table td:first-child').first();
   assert.equal(await domain.evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');
+  // V56: under load the on-demand library can still be laying out the table; wait until the cell has text boxes.
+  await domain.evaluate(e=>new Promise(ok=>{const t=()=>{const r=document.createRange();r.selectNodeContents(e);r.getClientRects().length?ok():requestAnimationFrame(t)};t()}));
   assert.equal(await domain.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),1,'identifier cells stay on one line');
   await p.getByRole('button',{name:'Compare MITRE profile'}).click();
   await p.waitForFunction(()=>document.body.dataset.room==='compare');

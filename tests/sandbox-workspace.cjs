@@ -50,7 +50,12 @@ const png=makePng(16,10);
   await root.getByRole('button',{name:'All processes'}).click();
 
   // Timeline marker selects the documented frame; event with documented link reports it.
+  // V56: the 470-row timeline renders as you scroll; the selected row stays in view after the workspace re-renders.
+  await root.getByRole('searchbox',{name:'Search timeline'}).fill('Screenshot 2');
   await root.getByRole('button',{name:'Screenshot 2 captured',exact:true}).click();
+  await root.getByRole('searchbox',{name:'Search timeline'}).fill('');
+  await root.locator('.da-table tr.da-hit .da-api-name',{hasText:'Screenshot 2 captured'}).waitFor();
+  assert.ok(await root.locator('.da-table tr.da-hit').evaluate(tr=>{const s=tr.closest('.da-timeline-scroll').getBoundingClientRect(),r=tr.getBoundingClientRect();return r.top>=s.top-1&&r.bottom<=s.bottom+1}),'selected row is scrolled into view');
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 2 of 2/);
   assert.match(await root.getByRole('complementary',{name:'Evidence inspector'}).textContent(),/Timeline event\s*behavior\.processes\[0\]\.calls\[5\]/);
   await root.getByRole('button',{name:'AuroraReport.exe · 4100'}).click();
@@ -105,11 +110,20 @@ const png=makePng(16,10);
   await p.locator('#sandbox-import-file').setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(big))});
   await root.getByText(/Bounded view: 20,000 calls inspected/).waitFor({timeout:20000}).catch(async e=>{console.error('status:',await root.locator('#sandbox-import-status').textContent());throw e});
   const elapsed=Date.now()-start;
-  // V54: the timeline table renders 200 rows at a time and offers the rest.
-  assert.ok(await root.locator('.da-table tbody tr').count()<=200,'timeline must be bounded');
-  await root.getByText(/Showing 200 of 5000 events/).waitFor();
-  await root.getByRole('button',{name:'Show 200 more events'}).click();
-  await root.getByText(/Showing 400 of 5000 events/).waitFor();
+  // V56: every event is reachable by scrolling, but only the rows near the visible part are in the DOM.
+  await root.getByText(/Showing 5000 of 5000 events \(rows render as you scroll\)/).waitFor();
+  const tlTable=root.locator('.da-table').first(),tlScroll=root.locator('.da-timeline-scroll').first();
+  assert.ok(await tlTable.locator('tbody tr').count()<=200,'timeline must render a bounded window');
+  assert.equal(await tlTable.getAttribute('aria-rowcount'),'5001');
+  assert.equal(await root.getByRole('button',{name:/more events/}).count(),0,'no paging button');
+  const lastBefore=await tlTable.locator('tbody tr').last().getAttribute('aria-rowindex');
+  await tlScroll.evaluate(e=>{e.scrollTop=e.scrollHeight});
+  await p.waitForFunction(()=>document.querySelector('.da-table').dataset.rendered?.endsWith('-5000'));
+  assert.equal(await tlTable.locator('tbody tr').last().getAttribute('aria-rowindex'),'5001','the last event renders at the end of the scroll range');
+  assert.notEqual(lastBefore,'5001');
+  assert.ok(await tlTable.locator('tbody tr').count()<=200,'window stays bounded after scrolling');
+  await tlScroll.evaluate(e=>{e.scrollTop=0});
+  await p.waitForFunction(()=>document.querySelector('.da-table').dataset.rendered?.startsWith('1-'));
   const heap=await p.evaluate(()=>performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

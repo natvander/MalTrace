@@ -26,9 +26,11 @@ function compare(query,refs,mode,method='weighted'){
  const map=r=>new Map(r.findings.filter(f=>mode==='all'||mode===f.source).map(f=>[key(f),f]));
  const q=map(query), rr=refs.map(r=>({...r,map:map(r)})), freq=new Map();
  rr.forEach(r=>r.map.forEach((_,k)=>freq.set(k,(freq.get(k)||0)+1)));
- const weight=k=>1+Math.log((rr.length+1)/((freq.get(k)||0)+1));
+ // V56: weights and the query's evidence types are computed once per call instead of once per reference and
+ // comparison (same values, same order of summation, so scores are unchanged).
+ const wCache=new Map(),weight=k=>{let w=wCache.get(k);if(w===undefined){w=1+Math.log((rr.length+1)/((freq.get(k)||0)+1));wCache.set(k,w)}return w};
+ const qSources=new Set([...q.values()].map(f=>f.source));
  return rr.map(r=>{
-   const qSources=new Set([...q.values()].map(f=>f.source));
    const rSources=new Set([...r.map.values()].map(f=>f.source));
    const sameSource=f=>qSources.has(f.source)&&rSources.has(f.source);
    const unique=new Set([...q.values(),...r.map.values()].filter(sameSource).map(key));
