@@ -108,7 +108,12 @@ function evidenceInspectorPanel(query,row){
  const out=el('div','inspector-grid'),codeBox=el('div','inspector-code');
  // V48: code excerpts of either report in one side-by-side viewer with evidence highlighting.
   const show=k=>{const v=all.get(k);if(!v)return;pick.value=k;out.replaceChildren(inspectSide(query,v.a,(v.a||v.b),query,row.r),inspectSide(row.r,v.b,(v.a||v.b),query,row.r));
-   codeBox.replaceChildren();if((v.a?.code||v.b?.code)&&typeof codeHlFindingViewer==='function')codeBox.append(codeHlFindingViewer(query,v.a,row.r,v.b))};
+   // V53: a shared finding's code is shown once, in its Where they match card; one-sided findings keep the viewer here.
+   codeBox.replaceChildren();
+   if(v.a&&v.b){const i=row.common.findIndex(c=>c.a===v.a),p=el('p','muted',v.a.code||v.b.code?'Code excerpts for this shared finding are shown once, in Where they match. ':'Code evidence unavailable: neither report supplies a code excerpt for this shared finding. ');
+     if(i>=0&&typeof matchLink==='function')p.append(matchLink('evidence-'+i,'Open its evidence card'));codeBox.append(p)}
+   else if((v.a?.code||v.b?.code)&&typeof codeHlFindingViewer==='function')codeBox.append(codeHlFindingViewer(query,v.a,row.r,v.b));
+   else codeBox.append(el('p','sb-unavailable cv-missing','Code evidence unavailable: '+(v.a?xName(query):xName(row.r))+' supplies no code excerpt for this finding.'))};
  pick.onchange=()=>show(pick.value);
  inspectFinding=k=>{show(k);box.scrollIntoView({block:'start'});pick.focus({preventScroll:true})};
  if(!all.size)box.append(el('p','sb-unavailable','Evidence unavailable: no findings under this filter.'));
@@ -138,7 +143,7 @@ function inspectSide(r,f,ref,query,peer){
  else card.append(el('p','muted','Evidence unavailable: no timed event in this report matches the finding.'));
  const addr=[...new Set((f.evidence.match(/\b0x[0-9a-f]{4,16}\b/gi)||[]))].slice(0,4);
  card.append(el('h5','','Code location'));
- if(f.code)card.append(el('p','',(f.code.function||'Function')+(f.code.address?' · '+f.code.address:'')+' · the code excerpt is shown in the side-by-side code viewer below.'));
+ if(f.code)card.append(el('p','',(f.code.function||'Function')+(f.code.address?' · '+f.code.address:'')+' · '+f.code.origin+'.'));
  else if(addr.length){const p=el('p','',addr.join(' · ')+' · ');const go=el('a','','Open Expert to view assembly or pseudocode');go.href='#expert-title';p.append(go,document.createTextNode(' (requires the same file to be opened there).'));card.append(p)}
  else card.append(el('p','muted','Evidence unavailable: the report records no code address or code excerpt for this finding.'));
  const shots=sandboxScreens(r);

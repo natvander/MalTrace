@@ -76,9 +76,10 @@ let codeIndexMatcher=null;
 function codeIndexRank(sample,ref){return (codeIndexMatcher??=import('/auto-match.mjs')).then(m=>m.rankFunctions(sample,[ref])[0])}
 
 // Compare panel. Code similarity is a separate measure: it is never added to the behavior similarity score.
-function codeComparePanel(query,ref){
- const box=document.createElement('section');box.className='compare-block';box.setAttribute('aria-label','Code similarity');
- const h=document.createElement('h3');h.textContent='Code similarity (separate measure)';box.append(h);
+// V53: nested inside the Compare "Code evidence" section; matched function pairs open in the shared code viewer.
+function codeComparePanel(query,ref,nested=false){
+ const box=document.createElement(nested?'div':'section');box.className=nested?'code-similarity':'compare-block';box.setAttribute('aria-label','Code similarity');
+ const h=document.createElement(nested?'h4':'h3');h.textContent='Code similarity (separate measure)';box.append(h);
  const say=(text,cls='muted')=>{const p=document.createElement('p');p.className=cls;p.textContent=text;box.append(p);return p};
  const label=r=>r.demo?r.name:typeof reportLabel==='function'?reportLabel(r):r.name;
  const status=say('Checking saved code indexes…');
@@ -95,13 +96,18 @@ function codeComparePanel(query,ref){
    say((row.score===null?'Not comparable':codeIndexPercent(row.score)+' code similarity')+' · '+(row.reason||row.pairs.length+' matched function pairs · '+
      row.coverage.sample+' and '+row.coverage.reference+' eligible functions'),'code-similarity-score');
    if(a.partial||b.partial)say('At least one index is partial (analysis or the 72-function export limit was reached).');
+   if(row.unnamedPairs)say(row.unnamedPairs+' of '+row.pairs.length+' matched pairs are between unnamed functions (Ghidra default FUN_ names, typical of stripped builds). Runtime and startup code cannot be recognized without names, so these pairs may be compiler runtime rather than shared program code.','muted unnamed-pairs');
+   if(row.coverage.excluded)say(row.coverage.excluded+' recognized runtime or thunk functions were excluded across both indexes.');
    if(row.pairs.length){
-     const ul=document.createElement('ul');
-     for(const p of row.pairs.slice(0,3)){const li=document.createElement('li');li.textContent=p.a.name+' (RVA 0x'+p.a.rva+') ↔ '+p.b.name+' (RVA 0x'+p.b.rva+') · '+codeIndexPercent(p.score);ul.append(li)}
-     box.append(ul);
-   }
-   say('Indexed '+codeIndexDate(a.indexedAt)+' and '+codeIndexDate(b.indexedAt)+'. This measures indexed assembly only. It is not part of the similarity score above and does not identify a malware family.');
-   const link=document.createElement('a');link.href='#auto-compare-tool';link.textContent='Open Automatic Code Compare for aligned assembly';box.append(link);
+     // Each matched pair opens its indexed assembly in the same viewer used for report excerpts.
+     const ul=document.createElement('ul');ul.className='code-pairs';const view=document.createElement('div');view.className='code-pair-view';
+     const show=(p,btn)=>{for(const b of ul.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===btn));
+       view.replaceChildren(typeof codeHlIndexPairViewer==='function'?codeHlIndexPairViewer(a,b,p,label(query),label(ref)):document.createTextNode(''))};
+     row.pairs.slice(0,5).forEach((p,i)=>{const li=document.createElement('li'),btn=document.createElement('button');btn.type='button';btn.className='button subtle code-pair';
+       btn.textContent=p.a.name+' (RVA 0x'+p.a.rva+') ↔ '+p.b.name+' (RVA 0x'+p.b.rva+') · '+codeIndexPercent(p.score);btn.onclick=()=>show(p,btn);li.append(btn);ul.append(li);if(!i)queueMicrotask(()=>show(p,btn))});
+     box.append(ul,view);
+   }else say('No function pairs reached the matching threshold. That is not evidence that the code differs.');
+   say('Indexed '+codeIndexDate(a.indexedAt)+' and '+codeIndexDate(b.indexedAt)+'. This measures indexed assembly text only. It is not part of the similarity score above and does not identify a malware family.');
  })().catch(err=>{status.remove();say('Code similarity unavailable: '+err.message)});
  return box;
 }

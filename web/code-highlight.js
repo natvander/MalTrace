@@ -120,10 +120,11 @@ function codeHlViewer(spec){
  bar.append(tabs,toggle,filter,prev,next,search,full);
  const legend=el('ul','cv-legend');legend.setAttribute('aria-label','Highlight colors');
  for(const k of ['exact','partial','related','unique','none']){const li=el('li');li.dataset.hl=k;li.append(el('span','cv-swatch',codeHlGlyph[k]),document.createTextNode(codeHlLabels[k]));legend.append(li)}
+ const basis=el('p','cv-basis','Colors compare code text. A match is textual alignment, not verified equivalent behavior.');
  const status=el('p','cv-status');status.setAttribute('role','status');
  const panel=el('div','cv-blocks');panel.id=id+'-panel';panel.setAttribute('role','tabpanel');
  const detail=el('div','cv-detail');detail.setAttribute('aria-live','polite');
- root.append(bar,legend,status,panel,detail);if(spec.context)root.append(spec.context);
+ root.append(bar,legend,basis,status,panel,detail);if(spec.context)root.append(spec.context);
  const blocks=()=>state.tab==='both'?['assembly','c']:[state.tab];
  const rows=()=>flat.map(f=>f.r);
  const isMatch=r=>codeHlMatched.has(r.a?.cls)||codeHlMatched.has(r.b?.cls);
@@ -185,7 +186,7 @@ function codeHlViewer(spec){
  function apply(){
    const on=codeHlPrefs.on;root.classList.toggle('cv-off',!on);
    toggle.setAttribute('aria-pressed',String(on));toggle.replaceChildren(codeHlIcon('git-diff'),document.createTextNode(' Highlighting '+(on?'on':'off')));
-   filter.value=codeHlPrefs.filter;filter.disabled=!on;legend.hidden=!on;
+   filter.value=codeHlPrefs.filter;filter.disabled=!on;legend.hidden=basis.hidden=!on;
    const only=on&&codeHlPrefs.filter==='matched';
    rows().forEach((r,i)=>{const hide=only&&!isMatch(r);for(const s of [0,1])lines[s][i]?.classList.toggle('cv-hidden',hide)});
    matches=rows().map((r,i)=>i).filter(i=>isMatch(rows()[i])&&visible(i));
@@ -312,14 +313,14 @@ function codeHlGhidraSpec(cmp){
  const side=(x,tag)=>({owner:tag+' · '+x.file,fn:x.name,address:'VA 0x'+x.start,
    source:demo?'Illustrative code demo':'Local Ghidra export · selected RVA '+x.raw+(x.partial?' · analysis incomplete':'')+(x.truncated?' · bounded view':''),
    note:demo?'Simulated snippet written for this demo, not decompiled from a file.':null});
- const miss=(x,k,word)=>x[k].length?null:'Code unavailable: Ghidra returned no '+word+' for this function.';
+ const miss=(x,k,word)=>x[k].length?null:'Code evidence unavailable: Ghidra returned no '+word+' for this function.';
  const ctx=el('dl','detail-list cv-context');
  const row=(k,v)=>{const d=el('div');d.append(el('dt','',k),el('dd','',v));ctx.append(d)};
  row('Comparison finding','None recorded. These functions were chosen by RVA, not linked to a report finding.');
  row('ATT&CK association','No documented association for these functions.');
  row('Evidence references','None: the code comes from '+(demo?'the built-in illustrative demo.':'local Ghidra analysis of the two selected files.'));
  row('How lines are colored','Instruction alignment (exact text or normalized shape) and Ghidra\'s pseudocode-to-instruction mapping. Visual resemblance alone never colors a line.');
- return {label:'Code Evidence comparison',sides:[side(a,'A'),side(b,'B')],context:ctx,
+ return {label:'Function inspection',sides:[side(a,'A'),side(b,'B')],context:ctx,
    tabs:{assembly:{rows:asm,missing:{a:miss(a,'assembly','instructions'),b:miss(b,'assembly','instructions')}},c:{rows:c,missing:{a:miss(a,'pseudocode','pseudocode'),b:miss(b,'pseudocode','pseudocode')}}},
    onLine:(s,L,tab,api)=>{
      if(tab!=='c')return null;
@@ -371,7 +372,7 @@ function codeHlFindingSpec(q,qf,r,rf,profile){
  for(const [tab,key,lang,word] of [['assembly','assembly','asm','assembly'],['c','pseudocode','c','C pseudocode']]){
    const ta=qf?.code?.[key],tb=profile?null:rf?.code?.[key];
    const la=ta?codeHlExcerptLines(ta):null,lb=tb?codeHlExcerptLines(tb):null;
-   const gone=(s,fi,i)=>(i?'Reference':'Sample')+' code unavailable: '+(profile&&i?'public ATT&CK profiles document techniques, not executable code.':fi?owners[i]+' supplies no '+word+' excerpt for this finding.':owners[i]+' has no "'+label+'" finding. Unavailable is not evidence of absence.');
+   const gone=(s,fi,i)=>'Code evidence unavailable: '+(profile&&i?'public ATT&CK profiles document techniques, not executable code.':fi?owners[i]+' supplies no '+word+' excerpt for this finding.':owners[i]+' has no "'+label+'" finding. Unavailable is not evidence of absence.');
    const missing={a:la?null:gone('a',qf,0),b:lb?null:gone('b',rf,1)};
    let rows;
    if(la&&lb)rows=codeHlAlign(la,lb,lang);
@@ -397,3 +398,23 @@ function codeHlFindingSpec(q,qf,r,rf,profile){
   return {label:'Code comparison for '+label,sides,tabs,context:ctx,query:q,peer:profile?null:r,finding:key(f)};
 }
 const codeHlFindingViewer=(q,qf,r,rf,profile)=>codeHlViewer(codeHlFindingSpec(q,qf,r,rf,profile));
+
+/* V53: a matched function pair from two saved Ghidra code indexes (code-index-library.js). Indexes store assembly only,
+   so the C tab says so instead of showing anything. Lines are aligned with the same rules as report excerpts. */
+function codeHlIndexPairViewer(qi,ri,pair,qLabel,rLabel){
+ const lines=f=>f.instructions.map((ins,i)=>({n:i+1,addr:'0x'+ins.address.replace(/^0x/i,'').toLowerCase(),address:ins.address.replace(/^0x/i,'').toLowerCase(),text:ins.text}));
+ const why={exact:'Identical instruction text at the aligned position in both indexed functions.',partial:'Same instruction after replacing numeric constants; the constants differ.',
+   related:'Aligned by mnemonic only; operands differ. Not counted as a line match.',none:'No aligned counterpart in the other indexed function.'};
+ const rows=codeHlAlign(lines(pair.a),lines(pair.b),'asm').map(r=>{
+   for(const k of ['a','b'])if(r[k]&&r[k].cls!=='blank'){if(!(r.a&&r.b))r[k].cls='none';r[k].why=why[r[k].cls]}
+   return r;
+ });
+ const side=(idx,f,owner)=>({owner,fn:f.name,address:'RVA 0x'+f.rva,source:'Saved Ghidra code index · '+idx.name+' · indexed '+idx.indexedAt.slice(0,10)+(idx.partial?' · partial index':'')+(f.truncated?' · first 96 instructions':'')});
+ const ctx=el('dl','detail-list cv-context');
+ const row=(k,v)=>{const d=el('div');d.append(el('dt','',k),el('dd','',v));ctx.append(d)};
+ row('Comparison finding','None: these functions were paired by indexed-assembly similarity ('+Math.round(pair.score*100)+'% instruction-shape overlap), not by a report finding.');
+ row('How lines are colored','Instruction text aligned in order. Exact and constant-only differences are textual matches; they do not verify equivalent behavior.');
+ const c='Code evidence unavailable: saved code indexes store assembly only. Use Inspect functions to decompile this function with Ghidra.';
+ return codeHlViewer({label:'Indexed function pair',sides:[side(qi,pair.a,qLabel),side(ri,pair.b,rLabel)],context:ctx,
+   tabs:{assembly:{rows,missing:{a:null,b:null}},c:{rows:[],missing:{a:c,b:c}}}});
+}

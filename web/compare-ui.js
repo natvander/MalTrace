@@ -399,7 +399,7 @@ function coveragePanel(row,behavior,rankValue,mode){
    el('p','','Finding overlap: '+(row.score===null?'Not comparable':rankValue(row.score))+' · '+row.common.length+' shared / '+row.comparable+' comparable unique findings · '+row.queryCount+' A / '+row.refCount+' B.'),
    el('p','muted',mode==='static'?'Behavior alignment: excluded by the Static only filter.':
      'Behavior alignment: '+(behavior.left.length&&behavior.right.length?behavior.paired.length+' paired steps · '+behavior.left.length+' A / '+behavior.right.length+' B timed calls. '+behavior.differing.length+' paired steps have different known outcomes.':'Not comparable · '+behavior.left.length+' A / '+behavior.right.length+' B timed calls.')),
-   el('p','muted','Small evidence sets can produce high overlap. Code similarity is measured separately in Code Evidence; severity does not enter the score.'));
+   el('p','muted','Small evidence sets can produce high overlap. Code similarity is a separate measure (see Code evidence); severity does not enter the score.'));
  return section;
 }
 function behaviorPanel(a,b,view){
@@ -472,7 +472,103 @@ function compareCode(a,b){
    .map(([x,y])=>({x,y,kind:!x||!y?'Only on one side':sameText(x,y)?'Exact text':'Changed pseudocode'}));
  return {asm,pse,matches:asm.filter(r=>r.kind==='Exact text'||r.kind==='Similar instruction shape').length};
 }
-function openCodePanel(){ $('code-evidence').open=true;$('code-compare-title').focus(); }
+// V53: manual function inspection lives inside the comparison workspace and opens from a compact action.
+function setCodePanelState(open){
+ const box=$('code-evidence');if(!box)return;box.hidden=!open;
+ for(const b of document.querySelectorAll('[aria-controls="code-evidence"]'))b.setAttribute('aria-expanded',String(open));
+}
+function openCodePanel(focus=true){
+ setCodePanelState(true);
+ if(focus!==false){$('code-evidence').scrollIntoView({block:'start'});$('code-compare-title').focus({preventScroll:true})}
+}
+function closeCodePanel(){setCodePanelState(false);$('inspect-functions')?.focus()}
+function inspectButton(label='Inspect functions'){
+ const b=el('button','button subtle inspect-functions',label);b.type='button';b.setAttribute('aria-controls','code-evidence');
+ b.setAttribute('aria-expanded',String(!$('code-evidence')?.hidden));b.onclick=()=>openCodePanel();b.hidden=!isLocalAnalysis();return b;
+}
+const cmpName=r=>r.demo?r.name:typeof reportLabel==='function'?reportLabel(r):r.name;
+// Opens a match card, switching to Detailed when the overview does not show it.
+function jumpToMatch(id){
+ let card=$(id);
+ if(!card&&compareView!=='detailed'){compareView='detailed';try{localStorage.setItem(compareViewKey,'detailed')}catch{}render();card=$(id)}
+ if(!card)return;card.open=true;card.scrollIntoView({block:'start'});card.querySelector('summary')?.focus({preventScroll:true});
+}
+function matchLink(id,label='View evidence in Where they match'){
+ const a=el('a','match-jump',label);a.href='#'+id;a.onclick=e=>{e.preventDefault();jumpToMatch(id)};return a;
+}
+/* V53: one evidence card for every matched finding, used for report × report and report × MITRE profile.
+   Both sides keep their owner, source fields and provenance; code comes only from what a report supplies. */
+const matchBasis={
+ finding:['Textual match','Both reports name the same finding ID and evidence type. This compares report text; it does not verify that the behavior is the same.'],
+ technique:['Documented association','Your report maps to an ATT&CK technique that MITRE documents for this profile. This is an ID match, not verified behavior.']
+};
+function matchCard(o){
+ const d=el('details','match-card');if(o.id)d.id=o.id;d.open=!!o.open;if(o.technique)d.dataset.techniqueId=o.technique;
+ const s=el('summary');s.append(el('span','match-label',o.label+' '));for(const b of o.badges||[])s.append(el('span','badge',b));
+ if(o.code)s.append(el('span','pill match-has-code','Code excerpt'));
+ d.append(s);
+ const [tag,text]=matchBasis[o.basis];
+ const basis=el('p','match-basis');basis.append(el('span','basis-tag basis-'+o.basis,tag),document.createTextNode(' '+text));d.append(basis);
+ if(o.note)d.append(el('p','muted match-note',o.note));
+ const proof=el('div','proof');
+ o.sides.forEach((x,i)=>{
+   const side=el('div','proof-side '+(i?'proof-theirs':'proof-mine'));side.append(el('h4','',x.owner),el('p','proof-owner',x.role));
+   for(const n of x.body)if(n)side.append(typeof n==='string'?el('p','',n):n);
+   proof.append(side);
+ });
+ d.append(proof);
+ const code=el('div','match-code');code.append(el('h5','match-code-title','Code evidence'));
+ code.append(o.code||el('p','sb-unavailable cv-missing','Code evidence unavailable: '+o.codeMissing));
+ d.append(code);return d;
+}
+function matchSide(r,f,role){
+ const ctx=typeof findingContext==='function'?findingContext(f):{references:[]},cls=typeof evidenceClass==='function'?evidenceClass(r,f):null;
+ const classLine=el('p','match-class');
+ if(cls&&typeof xClassTag==='function')classLine.append(xClassTag(cls),document.createTextNode(' '+cls.why));else classLine.textContent='Evidence classification: '+(ctx.evidenceState||'unavailable');
+ const refs=ctx.references.length?el('p','evidence-path','Source fields: '+ctx.references.slice(0,3).join(' · ')):el('p','muted','Source fields: none recorded');
+ return {owner:cmpName(r),role,body:[el('p','match-finding',kind(f)+' · '+f.label),el('p','match-evidence',f.evidence),classLine,refs,
+   el('p','muted','Provenance: '+(typeof codeHlSource==='function'?codeHlSource(r):'report')),
+   el('p','muted',f.code?'Code excerpt: '+(f.code.function||'function not recorded')+(f.code.address?' · '+f.code.address:'')+' · '+f.code.origin:'Code excerpt: none recorded for this finding.')]};
+}
+function localMatchCards(query,row,n,method,detailed){
+ const sec=el('section','compare-block where-match');sec.setAttribute('aria-label','Where they match');
+ sec.append(cmpHeading('Where they match'),el('p','muted','Each card shows what '+cmpName(query)+' and '+cmpName(row.r)+' record for one shared finding, with the code excerpts either report supplies. Cards with code come first.'));
+ if(!row.common.length){sec.append(el('p','muted','No findings matched with this filter. A missing match may reflect limited observation.'));return sec}
+ const cap=detailed?row.common.length:3;
+ const ordered=row.common.map((c,i)=>[c,i]).sort(([x,i],[y,j])=>(y.a.code||y.b.code?1:0)-(x.a.code||x.b.code?1:0)||i-j);
+ ordered.slice(0,cap).forEach(([{a,b,count,weight},i],k)=>{
+   const code=(a.code||b.code)&&typeof codeHlFindingViewer==='function'?codeHlFindingViewer(query,a,row.r,b):null;
+   sec.append(matchCard({id:'evidence-'+i,open:k===0||(k<3&&!!code),label:a.label,badges:[kind(a)],basis:'finding',
+     note:'Present in '+count+' of '+n+' reference reports.'+(method==='weighted'?' Weight '+weight.toFixed(2)+' of '+row.totalWeight.toFixed(2)+' comparable weight.':' Counts as one shared finding.'),
+     sides:[matchSide(query,a,'Sample'),matchSide(row.r,b,'Reference')],code,
+     codeMissing:'neither report supplies a code excerpt for this finding. Reports carry code only when their analysis exported it; use Inspect functions to compare two local executables.'}));
+ });
+ if(row.common.length>cap){
+   const more=el('p','muted','Showing '+cap+' of '+row.common.length+' matches. ');
+   const all=el('button','button subtle','Show all '+row.common.length+' matches');all.type='button';all.onclick=()=>jumpToMatch('evidence-'+ordered[cap][1]);
+   more.append(all);sec.append(more);
+ }
+ return sec;
+}
+/* V53: one Code evidence section per comparison. It explains, per side, which code exists and why the rest is unavailable. */
+function codeEvidenceSection(query,ref,opts={}){
+ const sec=el('section','compare-block code-evidence-summary');sec.setAttribute('aria-label','Code evidence');
+ const head=el('div','section-head');head.append(cmpHeading('Code evidence'),inspectButton());sec.append(head);
+ const findings=opts.findings||[];
+ const rows=[[query,findings.filter(([a])=>a?.code).length,false],[ref,opts.profile?0:findings.filter(([,b])=>b?.code).length,!!opts.profile]];
+ const list=el('ul','code-availability');
+ for(const [r,n,profile] of rows){
+   const li=el('li');li.append(el('strong','',(profile?opts.profile:cmpName(r))+': '));
+   li.append(document.createTextNode(profile?'Code evidence unavailable: public ATT&CK profiles document techniques, not executable code.':
+     (n?n+' of '+findings.length+' matched finding'+(findings.length===1?'':'s')+' carry a code excerpt.':findings.length?'no matched finding carries a code excerpt.':'no matched findings under this filter.')+
+     (r.sha256?' Sample SHA-256 recorded, so a saved code index can be used.':' No sample SHA-256, so a saved code index cannot be matched.')));
+   list.append(li);
+ }
+ sec.append(list);
+ if(!opts.profile&&typeof codeComparePanel==='function')sec.append(codeComparePanel(query,ref,true));
+ sec.append(el('p','muted','Code similarity and line colors compare code text. They are a separate measure: they never enter the similarity score above and do not verify equivalent behavior.'));
+ return sec;
+}
 function setCodeStatus(message){$('code-compare-status').textContent=message}
 function updateCodeControls(){
   $('code-run').disabled=!isLocalAnalysis()||codeBusy||codeReading.size>0||!codeSlots.a||!codeSlots.b||!decompReady;
@@ -503,9 +599,9 @@ function renderCodeDiff(){
  if(!codeComparison)return;
  const {a,b,diff,demo}=codeComparison;
  const summary=el('div','note');
- summary.append(el('strong','',demo?'Illustrative code demo':'Ghidra function evidence'));
+ summary.append(el('strong','',demo?'Illustrative code demo':'Ghidra function inspection'));
  summary.append(el('p','','Code similarity: '+(diff.asm.length?diff.matches+' / '+diff.asm.length+' aligned instruction slots share exact text or normalized shape.':'No assembly available.')));
- summary.append(el('p','muted',a.assembly.length+' instructions A · '+b.assembly.length+' instructions B. Register names and nearby direct branch addresses can be normalized. Immediate constants are kept. This heuristic does not verify equivalent behavior.'));
+ summary.append(el('p','muted',a.assembly.length+' instructions A · '+b.assembly.length+' instructions B. Register names and nearby direct branch addresses can be normalized. Immediate constants are kept. This is a textual heuristic: it does not verify equivalent behavior.'));
  if(a.partial||b.partial||a.truncated||b.truncated)summary.append(el('p','muted','At least one export is partial or bounded; coverage is limited to the displayed view.'));
  result.append(summary);
  const meta=(side,label)=>label+' · '+side.file+' · '+side.name+' · selected RVA '+side.raw+' · function VA 0x'+side.start;
@@ -539,6 +635,8 @@ function wireCodeCompare(){
    $('code-'+id+'-rva').oninput=()=>{codeComparison=null;renderCodeDiff()};
  }
  $('code-demo').onclick=openCodeDemo;
+ $('code-inspect-close').onclick=closeCodePanel;
+ $('inspect-functions').onclick=()=>$('code-evidence').hidden?openCodePanel():closeCodePanel();
  $('code-run').onclick=async()=>{
     if(!isLocalAnalysis()||codeBusy||codeReading.size||!decompReady||!codeSlots.a||!codeSlots.b)return;
    codeComparison=null;renderCodeDiff();

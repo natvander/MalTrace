@@ -90,10 +90,8 @@ function proofPreview(panel,items){
  for(const item of items.slice(0,cap)){
    const box=el('details','insight-proof');box.append(el('summary','',item.label+' · '+item.tag),el('p','muted',item.math));
    for(const [name,value] of item.proof){const line=el('p','evidence-path');line.append(el('strong','',name+': '),value);box.append(line)}
-   // Code excerpts supplied by either report, side by side and labeled with their owner.
-   const codes=(item.code||[]).filter(([r,f])=>f?.code);
-   // V48: both owners' excerpts in one side-by-side viewer with evidence highlighting (code-highlight.js).
-   if(codes.length&&typeof codeHlFindingViewer==='function'){box.open=true;const [[q,a],[r,b]]=item.code;box.append(codeHlFindingViewer(q,a,r,b))}
+   // V53: evidence and code are shown once, in the Where they match card; this explains the score and links there.
+   if(item.target&&typeof matchLink==='function'){const go=el('p');go.append(matchLink(item.target,item.hasCode?'View evidence and code in Where they match':'View evidence in Where they match'));box.append(go)}
    panel.append(box);
  }
  if(items.length>cap)panel.append(el('p','muted','Showing '+cap+' of '+items.length+' matches. The score includes every match.'));
@@ -113,7 +111,7 @@ function localWhy(query,row,mode,method,n){
  const panel=insightsBlock('Why this match?');
  panel.append(el('p','',row.score===null?'No evidence type has findings on both sides under this filter.':method==='count'?row.common.length+' shared findings. Each matching ID and evidence type counts once.':row.common.length+' shared findings out of '+row.comparable+' distinct findings in comparable evidence types. Less common findings carry more weight.'));
  panel.append(el('p','muted','Evidence status · '+row.common.filter(x=>x.a.source==='static').length+' shared static · '+row.common.filter(x=>x.a.source==='dynamic').length+' shared dynamic · '+row.queryOnly.length+' only in '+query.name+' · '+row.refOnly.length+' only in '+row.r.name+'. One-sided means unreported on the other side.'));
- const items=row.common.map(({a,b,count,weight})=>({label:a.label,tag:kind(a),math:(method==='count'?'1 shared finding':(100*weight/row.totalWeight).toFixed(1)+' percentage points of the similarity score')+' · present in '+count+' of '+n+' reference reports.',proof:[[query.name,a.evidence],[row.r.name,b.evidence]],code:[[query,a],[row.r,b]]}));
+ const items=row.common.map(({a,b,count,weight})=>({label:a.label,tag:kind(a),math:(method==='count'?'1 shared finding':(100*weight/row.totalWeight).toFixed(1)+' percentage points of the similarity score')+' · present in '+count+' of '+n+' reference reports.',proof:[[query.name,a.evidence],[row.r.name,b.evidence]],target:'evidence-'+row.common.findIndex(c=>c.a===a),hasCode:!!(a.code||b.code)}));
  proofPreview(panel,items);
  const gap=row.common.some(x=>x.a.id==='startup-file'&&x.a.source==='dynamic')&&row.refOnly.some(x=>x.id==='startup-execution'&&x.source==='dynamic');
  addNext(panel,nextCheck(query,row.common.map(x=>x.a),mode,gap));return panel;
@@ -126,7 +124,7 @@ function profileWhy(query,row,q,mode){
  const tag=fs=>new Set(fs.map(f=>f.source)).size===2?'Static and dynamic':kind(fs[0]);
  const groups=row.matched.map(([id])=>tag(q.get(id)));
  panel.append(el('p','muted','Evidence status in sample · '+groups.filter(t=>t==='Static').length+' static only · '+groups.filter(t=>t==='Dynamic').length+' dynamic only · '+groups.filter(t=>t==='Static and dynamic').length+' in both. Reference evidence is documented in the catalog, not a sandbox run.'));
- const items=row.matched.slice().sort(([a],[b])=>freq.get(a)-freq.get(b)||a.localeCompare(b)).map(([id,usage])=>({label:id.toUpperCase()+' · '+attackTechniqueCatalog[id],tag:tag(q.get(id)),math:(100/row.union).toFixed(1)+' percentage points · documented in '+freq.get(id)+' of '+built.length+' catalog profiles. Rarer techniques are listed first for review.',proof:[...q.get(id).map(f=>[query.name+' · '+kind(f),f.evidence]),[row.p.name+' · Catalog',documentedUsage[row.p.uid]?.[id.toUpperCase()]||usage]]}));
+ const items=row.matched.slice().sort(([a],[b])=>freq.get(a)-freq.get(b)||a.localeCompare(b)).map(([id,usage])=>({label:id.toUpperCase()+' · '+attackTechniqueCatalog[id],tag:tag(q.get(id)),math:(100/row.union).toFixed(1)+' percentage points · documented in '+freq.get(id)+' of '+built.length+' catalog profiles. Rarer techniques are listed first for review.',proof:[...q.get(id).map(f=>[query.name+' · '+kind(f),f.evidence]),[row.p.name+' · Catalog',documentedUsage[row.p.uid]?.[id.toUpperCase()]||usage]],target:'match-'+id,hasCode:q.get(id).some(f=>f.code)}));
  proofPreview(panel,items);addNext(panel,nextCheck(query,shared,mode));return panel;
 }
 function rankSnapshot(rows,uid){

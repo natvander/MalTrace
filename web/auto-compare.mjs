@@ -70,6 +70,7 @@ function renderAuto(){
      add(panel,'p',row.reason||row.pairs.length+' matched function pairs · '+row.coverage.sample+' eligible sample functions · '+row.coverage.reference+' eligible reference functions.');
      if(row.ref.partial)add(panel,'p','Partial reference index.','muted');
      add(panel,'p',row.coverage.excluded+' recognized runtime/thunk and '+row.coverage.limited+' short/truncated functions excluded across both indexes. Similarity covers indexed assembly and does not identify a malware family.','muted');
+     if(row.unnamedPairs)add(panel,'p',row.unnamedPairs+' of '+row.pairs.length+' matched pairs are between unnamed functions (Ghidra default FUN_ names, typical of stripped builds). Runtime and startup code cannot be recognized without names, so these pairs may be compiler runtime rather than shared program code.','muted unnamed-pairs');
      for(const pair of row.pairs.slice(0,3))showPair(panel,pair);
      if(row.pairs.length>3){
        const rest=add(panel,'details');add(rest,'summary','Show '+(row.pairs.length-3)+' more matched function pairs');

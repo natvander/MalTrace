@@ -1,4 +1,12 @@
-const runtime=/^(?:__security_(?:init_cookie|check_cookie)|_?mainCRTStartup|WinMainCRTStartup|__scrt_\w+|_initterm(?:_e)?)(?:@\d+)?$/i;
+// Compiler runtime and startup routines are excluded by name: MSVC CRT names and, since V53, MinGW-w64 names (x86 adds
+// one leading underscore). A stripped binary keeps Ghidra default names (FUN_…), so its runtime cannot be recognized;
+// rankFunctions reports such pairs as unnamedPairs instead of guessing.
+const runtime=new RegExp('^(?:'+['__security_(?:init_cookie|check_cookie)','_{0,3}w?(?:t|Win)?mainCRTStartup','__scrt_\\w+','_{1,3}initterm(?:_e)?',
+ '_{2,3}mingw_\\w+','_{2,3}gcc_(?:register|deregister)_frame','_{2,3}do_global_(?:ctors|dtors)','_{2,3}main','_{1,3}chkstk(?:_ms)?',
+ '_{0,2}pei386_runtime_relocator','mark_section_writable','_{0,2}fpreset','_{2,3}pformat_\\w+','_{2,3}\\w+_D2A','_{2,3}(?:gdtoa|freedtoa)','dtoa_lock',
+ '_{1,3}w?getmainargs','_{1,3}w?setargv','_{1,3}matherr','_{2,3}report_error','_{1,3}XcptFilter','_{1,3}amsg_exit','_{1,3}(?:un)?lock_file','_{1,3}p__\\w+',
+ '_{2,3}dyn_tls_\\w+','_{2,3}tlregdtor'].join('|')+')(?:@\\d+)?$','i');
+const unnamed=/^(?:thunk_)?FUN_[0-9a-f]+$/i;
 const limit=72;
 export function instructionPattern(text){
  const direct=text.trim().match(/^((?:j[a-z]+|call))\s+(?:0x)?[0-9a-f]+$/i);
@@ -38,7 +46,8 @@ export function rankFunctions(sample,refs){
    const left=new Set(),right=new Set();
    for(const m of candidates)if(!left.has(m.i)&&!right.has(m.j)){left.add(m.i);right.add(m.j);pairs.push(m)}
    const score=reason?null:pairs.reduce((n,p)=>n+p.score,0)/Math.max(q.eligible.length,r.eligible.length);
-   return {ref,pairs,score,reason,coverage:{sample:q.eligible.length,reference:r.eligible.length,excluded:q.runtimeCount+r.runtimeCount,limited:q.limited+r.limited}};
+   return {ref,pairs,score,reason,unnamedPairs:pairs.filter(p=>unnamed.test(p.a.name)&&unnamed.test(p.b.name)).length,
+     coverage:{sample:q.eligible.length,reference:r.eligible.length,excluded:q.runtimeCount+r.runtimeCount,limited:q.limited+r.limited}};
  }).sort((a,b)=>(b.score??-1)-(a.score??-1)||a.ref.name.localeCompare(b.ref.name));
 }
 export function parseFunctionIndex(text){
