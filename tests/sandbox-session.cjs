@@ -131,9 +131,16 @@ const cape=createServer(async(req,res)=>{
    badReport=false;
    const third=await (await fetch(base+'/api/analyze',{method:'POST',headers:{origin:base,'content-type':'application/octet-stream'},body:fakeExe})).json();
    assert.equal((await fetch(base+'/api/analysis/'+third.key)).status,200);
-   const empty=await fetch(base+'/api/analysis/'+third.key+'/screenshots');
-   assert.deepEqual(await empty.json(),{frames:[],limited:false});
-   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+    const empty=await fetch(base+'/api/analysis/'+third.key+'/screenshots');
+    assert.deepEqual(await empty.json(),{frames:[],limited:false});
+    // A saved verified task can reopen its archived frames without calling the old task URL.
+    await p.waitForFunction(()=>[...sandboxSessions.values()].some(session=>session.frameSave&&session.frames[0]?.sha256));
+    await p.evaluate(()=>Promise.all([...sandboxSessions.values()].map(session=>session.frameSave)));
+    await p.route('**/api/analysis/**/screenshots**',route=>route.abort());
+    await p.goto(base+'/#sandbox-title');await p.reload();
+    await workspace.locator('.sb-stage figcaption').getByText(/Retrieved from the verified CAPE task/).waitFor();
+    assert.match(await workspace.locator('.sb-stage img').getAttribute('src'),/^blob:/);
+    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
    console.log('PASS: synthetic gallery; per-job interactive console and browser input against mock CAPE; report validation, bounded screenshot retrieval, and access checks.');
  }finally{await browser?.close();server.kill();cape.close()}
 })().catch(e=>{console.error(e);cape.close();process.exitCode=1});

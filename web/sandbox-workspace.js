@@ -1,7 +1,7 @@
 'use strict';
 // V40 Sandbox workspace. Everything shown here is read from a report or from screenshots the
 // report's task produced. Nothing is inferred into an observation: missing data stays "unavailable".
-// Sessions are kept in memory only, so raw reports never reach localStorage.
+// Raw reports are hydrated from verified local originals when available.
 
 const sandboxSessions=new Map();          // report uid -> session
 let sandboxPending=null;                  // raw report rendered in Analysis, waiting for its uid
@@ -103,7 +103,7 @@ function sandboxSessionFromStored(r){
    events:list(t.timeline).map(e=>({key:sbTime(e.time),time:e.time,api:e.api,category:'Not stored',pid:null,actor:e.actor,
      status:e.outcome==='success'?'Succeeded':e.outcome==='failure'?'Failed':'Not reported',path:e.path})),
    network:{connections:[],dns:[],http:[]},files:[],registry:[],frames:[],framesState:'none',framesNote:'',
-   scanned:0,bounded:Boolean(t.truncated||t.timelineTruncated),documentedShots:[],uid:r.uid,stored:true};
+    scanned:0,bounded:Boolean(t.truncated||t.timelineTruncated),documentedShots:r.screenshots||[],uid:r.uid,stored:true};
  for(const rec of list(t.records)){
    if(rec.kind==='dns')s.network.dns.push({request:rec.target,type:'',answers:'',path:rec.path});
    else if(rec.kind==='http'||rec.protocol?.startsWith('HTTP'))s.network.http.push({method:'',host:rec.target,uri:'',status:'Not stored',path:rec.path});
@@ -120,14 +120,25 @@ function sandboxSessionFromStored(r){
 function attachSandboxSession(uid){
  if(!sandboxPending)return;
  const r=reports.find(x=>x.uid===uid);
- const prov=sandboxPending.demo?'synthetic':sandboxPending.recorded?'recorded':r?.provenance==='cape-verified'?'observed':r?.provenance==='remote-retrieved'?'remote':'imported';
+  const prov=sandboxPending.demo||r?.synthetic?'synthetic':sandboxPending.recorded?'recorded':r?.provenance==='cape-verified'?'observed':r?.provenance==='remote-retrieved'?'remote':'imported';
  const s=sandboxSessionFromCape(sandboxPending.raw,{name:sandboxPending.name,demo:sandboxPending.demo,provenance:prov});
  s.uid=uid;s.taskKey=sandboxPending.taskKey;
  sandboxPending=null;
- if(sandboxSessions.size>=12)sandboxSessions.delete(sandboxSessions.keys().next().value); // bound memory
- sandboxSessions.set(uid,s);sandboxCurrent=s;
+  if(sandboxCurrent?.uid!==uid){sbStop();rpStop();sbState=sbDefaultState()}
+  sbCacheSession(s);sandboxCurrent=s;
  sandboxLoadFrames(s);
  if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+}
+
+function sbCacheSession(s){
+  sandboxSessions.delete(s.uid);
+  sandboxSessions.set(s.uid,s);
+  if(sandboxSessions.size>12){
+    const [uid,old]=sandboxSessions.entries().next().value;
+    for(const frame of old.frames)if(frame.temporary)URL.revokeObjectURL(frame.src);
+    if(old.video)URL.revokeObjectURL(old.video.url);
+    sandboxSessions.delete(uid);
+  }
 }
 
 async function sandboxLoadFrames(s){
@@ -150,19 +161,21 @@ async function sandboxLoadFrames(s){
    const task=s.meta.find(m=>m.label==='Task ID')?.value;
    s.frames=list(gallery.frames).slice(0,sbLimits.frames).map((f,i)=>{
      const doc=s.documentedShots.find(d=>d.number===f.number)||{};
-     return {...doc,number:f.number,src:path+'/'+i,provenance:'Captured by CAPE'+(task?' for task '+task:'')+' · report SHA-256 verified before retrieval'};
+      return {...doc,number:f.number,src:path+'/'+i,provenance:'Captured by CAPE'+(task?' for task '+task:'')+' · sample SHA-256 matched the task report'};
    });
    s.framesState=s.frames.length?'ready':'none';
    s.framesNote=gallery.limited?'Some frames exceeded the gallery limits and are not shown.':'';
- }catch(err){s.framesState='error';s.framesNote='Screenshots unavailable. '+err.message}
- if(sandboxCurrent===s&&document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+  }catch(err){s.framesState='error';s.framesNote='Screenshots unavailable. '+err.message}
+  sbPreserveCape(reports.find(r=>r.uid===s.uid),s);
+  if(sandboxCurrent===s&&document.body.dataset.room==='sandbox')renderSandboxWorkspace();
 }
 
-function sandboxThumb(src){
+function sandboxThumb(frame){
+  const {src}=frame;
  if(sbThumbs.has(src))return Promise.resolve(sbThumbs.get(src));
  const job=(async()=>{
    try{
-     const blob=await (await fetch(src)).blob();
+      const blob=sbImageBytes.get(frame)||await (await fetch(src)).blob();
      const bitmap=await createImageBitmap(blob);
      const scale=Math.min(1,320/bitmap.width), canvas=document.createElement('canvas');
      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
@@ -171,22 +184,119 @@ function sandboxThumb(src){
      return small?URL.createObjectURL(small):src;
    }catch{return src}
  })();
- if(sbThumbs.size>=96){const [old,url]=sbThumbs.entries().next().value;sbThumbs.delete(old);url.then?.(u=>{if(u.startsWith('blob:'))URL.revokeObjectURL(u)})}
+  if(sbThumbs.size>=96){const [old,url]=sbThumbs.entries().next().value;sbThumbs.delete(old);url.then(u=>{if(u!==old&&u.startsWith('blob:'))URL.revokeObjectURL(u)})}
  sbThumbs.set(src,job);return job;
 }
 
 // ---------- Rendering ----------
-let sbPlayer=null,sbImportMessage='';
+let sbPlayer=null,sbImportMessage='',sbLastSaved='',sbRestoreSequence=0;
 function sbStop(){clearInterval(sbPlayer);sbPlayer=null}
-let sbState={tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,processCollapsed:false,playing:null};
+const sbDefaultState=()=>({tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,processCollapsed:false});
+let sbState=sbDefaultState();
 function sbButton(label,cls='button subtle'){const b=el('button',cls,label);b.type='button';return b}
+
+const sbResumeKey='maltrace.sandbox-session.v1';
+const sbAuroraId=JSON.stringify(['built-in-demo','Aurora Case · Complex demo']);
+function sbResumeReport(id){
+  const r=invReport(id);
+  if(r||id!==sbAuroraId)return r;
+  return complexDemoReport().sample;
+}
+function sbFrameId(f){return f?String(f.number)+(f.sha256?':'+f.sha256:''):''}
+function sbSnapshot(){
+  const s=sandboxCurrent;
+  if(!s||s.restoring)return null;
+  const r=reports.find(r=>r.uid===s.uid);
+  if(!r?.saved&&!r?.demo)return null;
+  return {report:invLocation(r),tab:sbState.tab,pid:sbState.pid,page:sbState.page,collapsed:sbState.processCollapsed,
+     frame:sbState.selected?.missingFrame||sbFrameId(s.frames[sbState.frame]),compare:sbState.compare.map(i=>sbFrameId(s.frames[i])),
+    path:sbState.selected?.path,kind:sbState.selected?.kind,replay:rpSnapshot(s),highlight:sbState.highlight};
+}
+function sbRemember(){
+  const state=sbSnapshot();
+  if(!state)return;
+  const text=JSON.stringify(state);
+  if(text===sbLastSaved)return;
+  try{localStorage.setItem(sbResumeKey,text);sbLastSaved=text}catch{}
+}
+function sbApplySnapshot(s,state){
+  if(!state)return;
+  if(sbTabs.some(([key])=>key===state.tab))sbState.tab=state.tab;
+  sbState.pid=s.processes.some(p=>p.pid===state.pid)?state.pid:null;
+  sbState.page=Number.isInteger(state.page)?Math.max(0,Math.min(200,state.page)):0;
+  sbState.processCollapsed=state.collapsed===true;
+  const find=id=>s.frames.findIndex(f=>id===sbFrameId(f)||id===String(f.number));
+  const frame=find(state.frame);
+  sbState.frame=Math.max(0,frame);
+  sbState.compare=(Array.isArray(state.compare)?state.compare.slice(0,2):[]).map(find).filter(i=>i>=0);
+  if(state.kind==='Screenshot'){
+    if(frame>=0)sbSelectFrame(s,frame);
+     else sbState.selected={title:'Selected screenshot unavailable',kind:'Screenshot',missingFrame:sbText(state.frame,90)};
+  }else if(typeof state.path==='string'&&state.path){
+    const row=[s.processes,s.events,s.network.connections,s.network.dns,s.network.http,s.files,s.registry,s.meta]
+      .map(rows=>rows.find(item=>item.path===state.path)).find(Boolean);
+    sbState.selected=row?{path:row.path,title:row.api||row.name||row.request||row.host||row.dst||row.value||row.label,
+      kind:['Timeline','Process','Network'].includes(state.kind)?state.kind:null}:
+      {title:'Selected evidence unavailable',path:sbText(state.path,250)};
+  }
+  sbState.highlight=sbText(state.highlight,250);
+  rpRestore(s,state.replay);
+}
+async function sbRestoreEvidence(s,r,state,entry,scroll){
+  const sequence=++sbRestoreSequence;
+  let rebuilt;
+  try{
+    if(s.stored&&r.analysis?.integrity?.reportSha256){
+      const saved=await loadOriginal(r.analysis.integrity.reportSha256);
+      if(saved){
+        const raw=JSON.parse(await saved.blob.text());
+        if(obj(raw?.target?.file)&&(obj(raw.behavior)||Array.isArray(raw.signatures))){
+          rebuilt=sandboxSessionFromCape(raw,{name:r.name,
+            provenance:raw.recording?.kind==='benign-recording'?'recorded':r.synthetic?'synthetic':'imported'});
+        }
+      }
+    }
+  }catch{}
+  if(sandboxCurrent!==s||sequence!==sbRestoreSequence)return;
+  if(rebuilt)Object.assign(s,rebuilt,{uid:r.uid,stored:false});
+  if(!s.frames.length){
+    const archive=await sbLoadArchive(r);
+    if(sandboxCurrent!==s||sequence!==sbRestoreSequence)return;
+    s.frames=archive.frames;s.framesState=s.frames.length?'ready':s.documentedShots?.length?'metadata-only':'none';
+    s.framesNote=archive.missing?'Some saved screenshots failed their integrity check and are unavailable.':
+      !s.frames.length&&(s.documentedShots?.length||state?.frame)?archive.note||'Saved screenshots are unavailable.':'';
+  }
+  s.restoring=false;
+  if(sandboxCurrent!==s)return;
+  sbApplySnapshot(s,state);
+  if(!entry||!sandboxLocateInvestigation(entry))renderSandboxWorkspace();
+  if(Number.isFinite(scroll)&&document.body.dataset.room==='sandbox')
+    requestAnimationFrame(()=>window.scrollTo({top:scroll,behavior:'instant'}));
+}
 
 function renderSandboxWorkspace(){
  const root=$('sandbox-root');if(!root)return;
  if(sandboxSource?.kind==='library'){
-   const uid=sandboxSource.uid;sandboxSource=null;
-   const r=reports.find(x=>x.uid===uid);
-   if(r){sandboxCurrent=sandboxSessions.get(uid)||sandboxSessionFromStored(r);sbState={...sbState,pid:null,page:0,frame:0,compare:[],selected:null}}
+    const {uid,state,entry,scroll}=sandboxSource;sandboxSource=null;
+    const r=reports.find(x=>x.uid===uid);
+    if(r){
+      sbStop();rpStop();sbState=sbDefaultState();
+      let s=sandboxSessions.get(uid);
+      if(!s&&invLocation(r)===sbAuroraId){
+        const {report}=complexDemoReport();
+        s=sandboxSessionFromCape(report,{name:report.target.file.name,demo:true});
+        s.uid=uid;sandboxLoadFrames(s);
+        options($('query').value);
+      }
+      s??=sandboxSessionFromStored(r);
+      sandboxCurrent=s;sbCacheSession(s);
+      if((s.stored||!s.frames.length)&&r.saved&&!s.taskKey){
+        s.restoring=true;sbRestoreEvidence(s,r,state,entry,scroll);
+      }else{
+        sbApplySnapshot(s,state);
+        if(entry&&sandboxLocateInvestigation(entry))return;
+      }
+    }
  }
  const s=sandboxCurrent;
  root.replaceChildren(sandboxToolbar(s));
@@ -207,10 +317,12 @@ function renderSandboxWorkspace(){
  const exp=sbButton('Export session evidence');exp.onclick=()=>sandboxExport(s);
  const prt=sbButton('Print or save as PDF');prt.onclick=()=>sandboxPrint(s);
  actions.append(exp,prt);head.append(title,actions);
- if(s.stored)head.append(el('p','muted','Only the bounded telemetry stored with this report is available. Re-import the original CAPE JSON for files, registry, screenshots and the full API event list.'));
+  if(s.restoring)head.append(el('p','muted','Restoring locally saved evidence…'));
+  else if(s.stored)head.append(el('p','muted','The original CAPE report is unavailable here. Showing the bounded telemetry saved with this report.'));
  const layout=el('div','sb-layout'+(sbState.processCollapsed?' sb-collapsed':''));
  layout.append(sandboxProcessPanel(s),sandboxStage(s),sandboxInspector(s));
- root.append(head,layout,sandboxTabs(s));
+  root.append(head,layout,sandboxTabs(s));
+  sbRemember();
 }
 
 function sandboxToolbar(s){
@@ -224,13 +336,16 @@ function sandboxToolbar(s){
    const file=input.files[0];input.value='';if(!file)return;
    if(file.size>64*1024*1024){say('The report is larger than 64 MiB and was not opened.');return}
    try{
-     const raw=JSON.parse(await file.text());
+      const bytes=await file.arrayBuffer(),raw=JSON.parse(new TextDecoder().decode(bytes));
      if(!obj(raw)||!obj(raw.target?.file)||!(obj(raw.behavior)||Array.isArray(raw.signatures)))throw Error('This is not a CAPE report. The Sandbox workspace needs target.file and behavior.');
      const [normalized]=adapters(raw,file.name);
-     const r=add({...normalized,provenance:'imported'});reports.push(r);options(r.uid);render();
-     sandboxPending={raw,name:normalized.name,demo:raw.demo?.synthetic===true,recorded:raw.recording?.kind==='benign-recording'};attachSandboxSession(r.uid);
-     sbImportMessage='Opened '+file.name.slice(0,100)+'. Evidence is shown as reported; MalTrace did not run the file.';
-     sbState={...sbState,tab:'timeline',pid:null,page:0,frame:0,compare:[],selected:null,highlight:null};renderSandboxWorkspace();
+      const {ids:[uid],preserved}=await stageFileReports([normalized],bytes,file.name);
+      const kept=persistLibrary();
+      sandboxPending={raw,name:normalized.name,demo:raw.demo?.synthetic===true,recorded:raw.recording?.kind==='benign-recording'};
+      attachSandboxSession(uid);refreshReports(uid);
+      sbImportMessage='Opened '+file.name.slice(0,100)+'. Evidence is shown as reported; MalTrace did not run the file.'+
+        (!kept?' Report could not be saved to this browser.':!preserved?' The original bytes could not be saved.':'');
+      renderSandboxWorkspace();
    }catch(err){say(err instanceof SyntaxError?'The file is not valid JSON.':err.message)}
  };
  bar.append(el('h2','sb-sr','Session source'),imp,demo,input,status);
@@ -329,11 +444,11 @@ function sandboxStage(s){
    full.onclick=()=>fig.requestFullscreen?.().catch(()=>{});
    bar.append(prev,play,next,range,full,invBookmark({kind:'Screenshot',title:img.alt,source:s.name+' · '+f.provenance,
      classification:f.illustrative?'Synthetic':s.provenance,reference:f.event||f.path||img.alt,locator:String(f.number),
-     route:'#sandbox-title',image:f.src},reports.find(r=>r.uid===s.uid)));stage.append(bar);
+      route:'#sandbox-title',image:f.src,imageHash:f.sha256},reports.find(r=>r.uid===s.uid)));stage.append(bar);
    if(f.illustrative)stage.append(el('p','sb-label-synthetic','Synthetic demonstration · illustrative image, not observed sandbox evidence'));
  }else{
-   const msg=s.framesState==='loading'?'Fetching screenshots from CAPE…':s.framesState==='error'?s.framesNote:
-     s.framesState==='metadata-only'?s.framesNote:'Evidence unavailable: no screenshots or recorded session for this report.';
+    const msg=s.framesState==='loading'?'Fetching screenshots from CAPE…':
+      s.framesNote||'Evidence unavailable: no screenshots or recorded session for this report.';
    stage.append(el('p','sb-unavailable',msg));
    if(typeof liveConsole==='string'&&liveConsole&&s.provenance==='observed'){
      const link=el('a','button','Open CAPE console');link.href=liveConsole;link.target='_blank';link.rel='noopener noreferrer';stage.append(link);
@@ -356,9 +471,10 @@ function sandboxStage(s){
 
 function sbSelectFrame(s,i){
  const f=s.frames[i];if(!f)return;
- sbState.selected={title:(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number,path:f.path||'',
+  sbState.selected={title:(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number,path:f.path||'',kind:'Screenshot',
    fields:[['Captured',f.timestamp||'Not documented'],['Report',s.name],['Session',s.taskKey?'CAPE task session':s.provenance],
-     ['Process',f.pid!==null&&f.pid!==undefined?'PID '+f.pid:'Not documented'],['Timeline event',f.event||'Not documented'],['Provenance',f.provenance]]};
+      ['Process',f.pid!==null&&f.pid!==undefined?'PID '+f.pid:'Not documented'],['Timeline event',f.event||'Not documented'],
+      ['Image SHA-256',f.sha256],['Provenance',f.provenance]]};
 }
 
 function sandboxLocateInvestigation(entry){
@@ -366,8 +482,9 @@ function sandboxLocateInvestigation(entry){
   if(!s)return;
   const locate=rows=>rows.find(row=>row.path===entry.locator);
   if(entry.kind==='Screenshot'){
-    const index=s.frames.findIndex(frame=>String(frame.number)===entry.locator);
-    if(index<0)return;sbState.frame=index;sbSelectFrame(s,index);
+    const index=s.frames.findIndex(frame=>String(frame.number)===entry.locator&&(!entry.imageHash||frame.sha256===entry.imageHash));
+    if(index<0)sbState.selected={title:'Bookmarked screenshot unavailable'};
+    else{sbState.frame=index;sbSelectFrame(s,index)}
   }else if(entry.kind==='Process'){
     const item=locate(s.processes);if(!item)return;
     sbState.selected={title:item.name,path:item.path,kind:'Process',fields:[['PID',item.pid],['Parent PID',item.ppid]]};
@@ -377,7 +494,7 @@ function sandboxLocateInvestigation(entry){
     sbState.tab=entry.kind==='Timeline'?'timeline':item.dst?'network':'dnshttp';
     sbState.selected={title:entry.title,path:item.path,kind:entry.kind,fields:[['Time',item.time],['Process',item.actor],['Target',item.dst||item.request||item.host]]};
   }else return;
-  renderSandboxWorkspace();
+  renderSandboxWorkspace();return true;
 }
 
 function sandboxInspector(s){
@@ -398,7 +515,7 @@ function sandboxInspector(s){
  }
  const sev=el('div','sb-severity');
   const r=s.uid&&reports.find(x=>x.uid===s.uid);
-  if(sel?.kind)box.append(invBookmark({kind:sel.kind,title:sel.title,reference:sel.path,locator:sel.path,
+  if(sel?.kind&&sel.kind!=='Screenshot')box.append(invBookmark({kind:sel.kind,title:sel.title,reference:sel.path,locator:sel.path,
     detail:(sel.fields||[]).filter(([,value])=>value!==undefined&&value!==null).map(([name,value])=>name+': '+value).join('\n'),
     route:'#sandbox-title',classification:sbProvenance[s.provenance]||'Reported',source:s.name},r));
  sev.append(el('h4','','Severity assessment'));
@@ -520,7 +637,7 @@ function sandboxScreensTab(s,panel){
      const card=el('figure','sb-shot'+(i===sbState.frame?' active':''));
      const open=sbButton('','sb-shot-open');open.setAttribute('aria-label','Show '+(f.illustrative?'illustrative frame ':'screenshot ')+f.number+' in the session display');
      const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};
-     sandboxThumb(f.src).then(u=>{img.src=u});
+      sandboxThumb(f).then(u=>{img.src=u});
      open.append(img);open.onclick=()=>{sbState.frame=i;sbSelectFrame(s,i);if(f.event)sbState.highlight=f.event;renderSandboxWorkspace()};
      const cap=el('figcaption');
      cap.append(el('strong','',(f.illustrative?'Illustrative frame ':'Screenshot ')+f.number),
@@ -542,26 +659,45 @@ function sandboxScreensTab(s,panel){
      panel.append(cmp,full);
    }
  }
- // Analyst-supplied images for imported reports (for example CAPE's shots folder). Kept in memory only.
+  // Attach local images without uploading them or accepting URLs from a report.
  const input=el('input');input.type='file';input.accept='image/png,image/jpeg';input.multiple=true;input.hidden=true;
  const add=sbButton('Attach screenshot files');add.onclick=()=>input.click();
  input.onchange=async()=>{
-   const files=[...input.files].slice(0,sbLimits.frames);input.value='';
-   const accepted=[];
-   for(const file of files){
-     if(file.size>sbLimits.frameBytes)continue;
-     const head=new Uint8Array(await file.slice(0,8).arrayBuffer());
-     const png=head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47, jpg=head[0]===0xff&&head[1]===0xd8&&head[2]===0xff;
-     if(!png&&!jpg)continue;
-     try{const bmp=await createImageBitmap(file);const ok=bmp.width<=8192&&bmp.height<=8192;bmp.close?.();if(!ok)continue}catch{continue}
-     const number=Number(file.name.match(/(\d{1,6})\.(?:png|jpe?g)$/i)?.[1])||accepted.length+1;
-     const doc=s.documentedShots?.find(d=>d.number===number)||{};
-     accepted.push({...doc,number,src:URL.createObjectURL(file),provenance:'Analyst-supplied file '+file.name.slice(0,80)+' · not verified by CAPE or MalTrace'});
-   }
-   for(const f of s.frames||[])if(f.src.startsWith('blob:'))URL.revokeObjectURL(f.src);
-   s.frames=accepted.sort((a,b)=>a.number-b.number);s.framesState=accepted.length?'ready':s.framesState;
-   s.framesNote=files.length>accepted.length?(files.length-accepted.length)+' files were skipped: only PNG or JPEG images up to 6 MiB and 8192 px are accepted.':'';
-   sbState.frame=0;sbState.compare=[];renderSandboxWorkspace();
+    const files=[...input.files].slice(0,sbLimits.frames);input.value='';
+    if(!files.length||s.attaching)return;
+    s.attaching=true;
+    const accepted=[];
+    let size=0;
+    for(const file of files){
+      if(size+file.size>sbArchiveSessionBudget)continue;
+      try{
+        const blob=await sbImageBlob(file);
+        if(!blob)continue;
+        const number=Number(file.name.match(/(\d{1,6})\.(?:png|jpe?g)$/i)?.[1])||accepted.length+1;
+        const doc=s.documentedShots?.find(d=>d.number===number)||{};
+        const sha256=await hashBytes(await blob.arrayBuffer());
+        if(accepted.some(frame=>frame.sha256===sha256&&frame.number===number))continue;
+        accepted.push({...doc,number,origin:'analyst',fileName:sbText(file.name,80),sha256,blob});size+=blob.size;
+      }catch{}
+    }
+    const r=reports.find(r=>r.uid===s.uid);
+    s.framesNote=files.length>accepted.length?(files.length-accepted.length)+' files were skipped (unsupported, duplicate or above the screenshot limits).':'';
+    if(accepted.length){
+      accepted.sort((a,b)=>a.number-b.number);
+      const saved=r?.saved&&await sbStoreFrames(r,accepted);
+      if(saved){
+        for(const f of s.frames)if(f.temporary)URL.revokeObjectURL(f.src);
+        s.frames=(await sbLoadArchive(r)).frames;
+        persistLibrary();
+      }else if(!s.frames.length){
+        s.frames=accepted.map(({blob,...frame})=>sbLocalFrame(blob,{...frame,temporary:true,provenance:sbArchiveSource(frame)}));
+        s.framesNote+=' These images could not be saved and are available only until this session closes.';
+      }else s.framesNote+=' The replacement could not be saved. The previous screenshots are still available.';
+      s.framesState=s.frames.length?'ready':s.framesState;
+      if(sandboxCurrent===s){sbState.frame=0;sbState.compare=[];sbState.selected=null}
+    }
+    s.attaching=false;
+    if(sandboxCurrent===s)renderSandboxWorkspace();
  };
  if(!s.taskKey&&!s.demo){panel.append(add,input)}
 }
@@ -570,9 +706,9 @@ async function sandboxExport(s){
  const frames=[];
  for(const f of s.frames||[]){
    let digest=null;
-   try{const bytes=await (await fetch(f.src)).arrayBuffer();digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch{}
+    try{digest=await sbVerifyFrame(f)}catch{}
    frames.push({number:f.number,timestamp:f.timestamp||null,processId:f.pid??null,event:f.event||null,provenance:f.provenance,
-     illustrative:Boolean(f.illustrative),sha256:digest});
+      illustrative:Boolean(f.illustrative),sha256:digest,integrity:digest?(f.sha256?'verified-against-local-copy':'computed-at-export'):'unavailable'});
  }
  download({schema:'maltrace/session-v1',exported:new Date().toISOString(),report:s.name,provenance:sbProvenance[s.provenance]||'Reported',
    metadata:s.meta.map(({label,value,path})=>({label,value,path})),
@@ -582,6 +718,18 @@ async function sandboxExport(s){
    note:'Screenshot images are not embedded; SHA-256 identifies each image that was available at export time.',
    ...(typeof replayAnnotations==='function'?{replay:{...replayAnnotations(s),note:'Analyst bookmarks and notes on recorded events. Replay steps through recorded data; it is not a live session.'}}:{})},
    'maltrace-session-'+s.name.replace(/[^a-z0-9._-]+/gi,'_').slice(0,60)+'.json');
+}
+
+async function sbVerifyFrame(frame){
+  let blob=sbImageBytes.get(frame);
+  if(!blob){
+    const response=await fetch(frame.src);
+    if(!response.ok)throw Error('Image unavailable');
+    blob=await response.blob();
+  }
+  const digest=await hashBytes(await blob.arrayBuffer());
+  if(frame.sha256&&frame.sha256!==digest)throw Error('Image failed its SHA-256 check');
+  return digest;
 }
 
 function sandboxPrint(s){
@@ -600,4 +748,9 @@ function sandboxPrint(s){
  addEventListener('afterprint',done);print();
 }
 $('open-sandbox').onclick=()=>{if(activeRun)sandboxSource={kind:'library',uid:activeRun}};
+try{
+  const state=JSON.parse(localStorage.getItem(sbResumeKey)||'null'),report=state&&sbResumeReport(state.report);
+  if(report)sandboxSource={kind:'library',uid:report.uid,state};
+  else if(state)sbImportMessage='The previously open report is no longer in this library.';
+}catch{}
 if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();

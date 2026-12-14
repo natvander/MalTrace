@@ -6,13 +6,29 @@ const rpCats=[['process','Process activity'],['api','Reported API events'],['net
  ['file','File activity'],['registry','Registry observations'],['finding','Findings']];
 const rpSpeeds=[0.5,1,2,4],rpStepMs=900,rpStoreKey='maltrace.replay.v1';
 let rpState={session:null,index:0,speed:1,timer:null,query:'',pid:'',hidden:new Set()};
-const rpKey=s=>s.uid?'uid:'+s.uid:s.taskKey?'task:'+s.taskKey:'name:'+s.name;
+const rpKey=s=>{
+  const r=reports.find(r=>r.uid===s.uid);
+  return r?'report:'+invLocation(r):s.uid?'uid:'+s.uid:'name:'+s.name;
+};
 function rpStore(){try{const v=JSON.parse(localStorage.getItem(rpStoreKey)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}}
 function rpSave(s,fn){const all=rpStore(),k=rpKey(s);const cur=all[k]||{bookmarks:[],notes:{}};fn(cur);
  cur.bookmarks=[...new Set(cur.bookmarks)].slice(0,200);cur.notes=Object.fromEntries(Object.entries(cur.notes).filter(([,v])=>v).slice(0,500));
- all[k]=cur;const keys=Object.keys(all);while(keys.length>40)delete all[keys.shift()];
+  all[k]=cur;const keys=Object.keys(all).filter(key=>key.startsWith('report:'));while(keys.length>40)delete all[keys.shift()];
  try{localStorage.setItem(rpStoreKey,JSON.stringify(all))}catch{}}
-function replayAnnotations(s){const a=rpStore()[rpKey(s)]||{bookmarks:[],notes:{}};return {bookmarks:a.bookmarks||[],notes:a.notes||{}}}
+function replayAnnotations(s){
+  const a=rpStore()[rpKey(s)];
+  return {bookmarks:a?.bookmarks||[],notes:a?.notes||{}};
+}
+function rpSnapshot(s){
+  if(rpState.session!==s)return null;
+  return {query:rpState.query,pid:rpState.pid,hidden:[...rpState.hidden],speed:rpState.speed,event:rpState.event||rpState.restoreEvent};
+}
+function rpRestore(s,state){
+  rpStop();
+  rpState={session:s,index:0,timer:null,query:sbText(state?.query,200),pid:sbText(state?.pid,16),
+    hidden:new Set((Array.isArray(state?.hidden)?state.hidden:[]).filter(name=>rpCats.some(([cat])=>cat===name))),
+    speed:rpSpeeds.includes(state?.speed)?state.speed:1,restoreEvent:sbText(state?.event,300)};
+}
 function rpEvents(s){
  const timed=[],untimed=[];
  const push=(e)=>(e.key?timed:untimed).push(e);
@@ -21,7 +37,8 @@ function rpEvents(s){
  for(const c of s.network?.connections||[])push({id:c.path,cat:'network',key:sbTime(c.time),time:c.time,label:c.protocol+' '+c.dst+(c.dport?':'+c.dport:''),path:c.path});
  for(const d of s.network?.dns||[])push({id:d.path,cat:'network',key:null,time:'',label:'DNS '+d.request,path:d.path});
  for(const h of s.network?.http||[])push({id:h.path,cat:'network',key:null,time:'',label:'HTTP '+(h.method||'')+' '+h.host+(h.uri||''),path:h.path});
- (s.frames||[]).forEach((f,i)=>push({id:'frame:'+i,cat:'screenshot',key:f.key||null,time:f.timestamp||'',label:'Screenshot '+f.number,pid:f.pid??null,frame:i,path:f.path||f.src||''}));
+  (s.frames||[]).forEach((f,i)=>push({id:'frame:'+(f.sha256?sbFrameId(f):i),cat:'screenshot',key:f.key||null,time:f.timestamp||'',
+    label:'Screenshot '+f.number,pid:f.pid??null,frame:i,path:f.path||'Screenshot '+f.number}));
  for(const f of s.files||[])push({id:f.path,cat:'file',key:null,time:'',label:f.op+' '+f.value,path:f.path});
  for(const k of s.registry||[])push({id:k.path,cat:'registry',key:null,time:'',label:k.op+' '+k.value,path:k.path});
  const r=s.uid&&typeof reports!=='undefined'?reports.find(x=>x.uid===s.uid):null;
@@ -33,14 +50,27 @@ function rpStop(){clearInterval(rpState.timer);rpState.timer=null}
 function sandboxReplayTab(s,panel){
  if(rpState.session!==s){rpStop();rpState={...rpState,session:s,index:0,query:'',pid:'',hidden:new Set()}}
  const {timed,untimed}=rpEvents(s);
- const visible=e=>!rpState.hidden.has(e.cat)&&(!rpState.pid||String(e.pid)===rpState.pid)&&(!rpState.query||(e.label+' '+e.path).toLowerCase().includes(rpState.query));
- const list=timed.filter(visible);
- rpState.index=Math.min(rpState.index,Math.max(0,list.length-1));
- const ann=replayAnnotations(s);
+  const visible=e=>!rpState.hidden.has(e.cat)&&(!rpState.pid||String(e.pid)===rpState.pid)&&(!rpState.query||(e.label+' '+e.path).toLowerCase().includes(rpState.query));
+  const list=timed.filter(visible);
+  if(rpState.restoreEvent){
+    const index=list.findIndex(e=>e.id===rpState.restoreEvent);
+    if(index<0)panel.append(el('p','muted','The previously selected replay event is unavailable under the restored filters.'));
+    else rpState.index=index;
+    rpState.restoreEvent='';
+  }
+  rpState.index=Math.min(rpState.index,Math.max(0,list.length-1));
+  rpState.event=list[rpState.index]?.id;
+  const ann=replayAnnotations(s);
  panel.append(el('p','sb-replay-banner','Replay of recorded data from '+(t=>t[0].toLowerCase()+t.slice(1))(sbProvenance[s.provenance]||'A report')+'. This is not a live session. Events are shown in recorded time order, one step at a time; the spacing between steps is not real time.'));
  // Controls
  const bar=el('div','toolbar rp-bar');
- const b=(label,fn,extra)=>{const x=sbButton(label);x.onclick=fn;if(extra)x.setAttribute('aria-label',extra);return x};
+  const b=(label,fn,extra)=>{const x=sbButton(label);x.onclick=fn;if(extra)x.setAttribute('aria-label',extra);return x};
+  const legacy=Object.entries(rpStore()).filter(([key])=>/^(uid|task|name):/.test(key));
+  if(legacy.length)panel.append(b('Export unlinked V50 replay annotations',()=>download({
+    schema:'maltrace/unlinked-replay-v1',
+    note:'Old session IDs are not stable report identifiers. Match these bookmarks and notes to the original report manually.',
+    entries:legacy.map(([,entry])=>entry)
+  },'maltrace-unlinked-replay.json')));
  const playing=Boolean(rpState.timer);
  const go=i=>{rpState.index=Math.max(0,Math.min(list.length-1,i));renderSandboxWorkspace();$('rp-scrub')?.focus({preventScroll:true})};
  bar.append(b('Previous event',()=>go(rpState.index-1)),
@@ -50,7 +80,7 @@ function sandboxReplayTab(s,panel){
        if(rpState.index>=list.length-1){rpStop();renderSandboxWorkspace();return}rpState.index++;renderSandboxWorkspace()},rpStepMs/rpState.speed);renderSandboxWorkspace()}),
    b('Next event',()=>go(rpState.index+1)));
  const speed=el('select');speed.setAttribute('aria-label','Playback speed');rpSpeeds.forEach(v=>speed.append(new Option(v+'×',String(v))));speed.value=String(rpState.speed);
- speed.onchange=()=>{rpState.speed=Number(speed.value);if(rpState.timer){rpStop();bar.querySelector('button:nth-child(2)').click()}};
+  speed.onchange=()=>{rpState.speed=Number(speed.value);if(rpState.timer){rpStop();bar.querySelector('button:nth-child(2)').click()}sbRemember()};
  const scrub=el('input');scrub.type='range';scrub.id='rp-scrub';scrub.min='0';scrub.max=String(Math.max(0,list.length-1));scrub.value=String(rpState.index);
  scrub.setAttribute('aria-label','Timeline position');scrub.disabled=!list.length;scrub.oninput=()=>{rpStop();rpState.index=Number(scrub.value);renderSandboxWorkspace();$('rp-scrub')?.focus({preventScroll:true})};
  const fs=b('Fullscreen',()=>{const st=panel.querySelector('.rp-stage');if(document.fullscreenElement)document.exitFullscreen();else st?.requestFullscreen?.().catch(()=>{})});
@@ -59,7 +89,8 @@ function sandboxReplayTab(s,panel){
  // Filters
  const fl=el('details','rp-filters');fl.append(el('summary','','Search and filter events'));
  const q=el('input');q.type='search';q.placeholder='Search events';q.setAttribute('aria-label','Search events');q.value=rpState.query;
- q.onchange=()=>{rpState.query=q.value.trim().toLowerCase();rpState.index=0;rpStop();renderSandboxWorkspace()};
+  q.maxLength=200;
+  q.onchange=()=>{rpState.query=sbText(q.value,200).toLowerCase();rpState.index=0;rpStop();renderSandboxWorkspace()};
  const proc=el('select');proc.setAttribute('aria-label','Process');proc.append(new Option('All processes',''));
  for(const p of s.processes||[])if(p.pid!=null)proc.append(new Option(p.name+' (PID '+p.pid+')',String(p.pid)));proc.value=rpState.pid;
  proc.onchange=()=>{rpState.pid=proc.value;rpState.index=0;rpStop();renderSandboxWorkspace()};
@@ -80,7 +111,7 @@ function sandboxReplayTab(s,panel){
    const mark=sbButton(ann.bookmarks.includes(cur.id)?'Remove bookmark':'Bookmark event');
    mark.onclick=()=>{rpSave(s,a=>{a.bookmarks=a.bookmarks.includes(cur.id)?a.bookmarks.filter(x=>x!==cur.id):[...a.bookmarks,cur.id]});renderSandboxWorkspace()};
    const note=el('textarea');note.rows=3;note.maxLength=2000;note.setAttribute('aria-label','Analyst note for this event');note.placeholder='Analyst note for this event';note.value=ann.notes[cur.id]||'';
-   note.onchange=()=>rpSave(s,a=>{a.notes[cur.id]=note.value.trim().slice(0,2000)});
+    note.oninput=()=>rpSave(s,a=>{a.notes[cur.id]=note.value.trim().slice(0,2000)});
    card.append(mark,note);
    // Screenshot: documented link first, else nearest earlier capture by documented time.
    const frames=s.frames||[];let fi=cur.cat==='screenshot'?cur.frame:frames.findIndex(f=>f.event&&f.event===cur.path),why='';
@@ -90,11 +121,11 @@ function sandboxReplayTab(s,panel){
    const shot=el('figure','rp-shot');
    if(fi>=0&&frames[fi]){const f=frames[fi];const img=el('img');img.onerror=()=>{img.replaceWith(el('p','sb-unavailable','Evidence unavailable: this image could not be loaded.'))};img.src=f.src;img.alt='Screenshot '+f.number+(f.illustrative?' (illustrative)':'');
      const dl=el('dl','sb-fields');const add=(k,v)=>dl.append(el('dt','',k),el('dd','',v));
-     add('Capture time',f.timestamp||'Not documented');add('Session',s.taskKey?'CAPE task '+s.taskKey:s.uid?'Library report '+s.uid:s.name);
+      add('Capture time',f.timestamp||'Not documented');add('Session',s.name);
      add('Source',f.provenance||'Not recorded');add('Synchronization',why||'Selected screenshot');
      const hash=el('dd','mono','Not computed');dl.append(el('dt','','Image SHA-256'),hash);
-     const verify=sbButton('Verify image hash');verify.onclick=async()=>{try{const buf=await (await fetch(f.src)).arrayBuffer();
-       hash.textContent=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{hash.textContent='Could not read the image'}};
+      const verify=sbButton('Verify image hash');verify.onclick=async()=>{try{hash.textContent=await sbVerifyFrame(f)}
+        catch(error){hash.textContent=error.message||'Could not read the image'}};
      shot.append(img,dl,verify)}
    else shot.append(el('p','sb-unavailable',frames.length?'No screenshot is documented for this event or earlier in time.':'Evidence unavailable: no screenshots are loaded for this session.'));
    stage.append(card,shot);

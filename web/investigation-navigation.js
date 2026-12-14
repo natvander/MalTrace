@@ -18,7 +18,9 @@ function ivTabRead(){
     id:invText(row.id,40),name:invText(row.name,120),room:row.room,route:ivRoute(row.route,row.room),pinned:row.pinned===true,
     scroll:Number.isFinite(row.scroll)?Math.max(0,Math.min(row.scroll,1000000)):0,query:invText(row.query,12000),reference:invText(row.reference,12000),
     view:row.view==='detailed'?'detailed':'overview',caseId:invText(row.caseId,40),publicRef:/^S\d{4}$/.test(row.publicRef)?row.publicRef:'',
-    filters:Object.fromEntries(ivFilterIds.map(id=>[id,invText(row.filters?.[id],160)]))
+     filters:Object.fromEntries(ivFilterIds.map(id=>[id,invText(row.filters?.[id],160)])),
+     rank:invText(row.rank,12000),finding:invText(row.finding,100),
+     sandbox:row.sandbox&&typeof row.sandbox==='object'?row.sandbox:null
   }));
   return {open:cleanup(saved?.open),closed:cleanup(saved?.closed).slice(0,6),last:invText(saved?.last,40)};
 }
@@ -32,10 +34,18 @@ function ivTabCapture(tab){
   tab.scroll=window.scrollY;
   tab.route=ivRoute(location.hash,tab.room);
   tab.filters=Object.fromEntries((ivRoomFilters[tab.room]||[]).map(id=>[id,$(id)?.value||'']));
-  tab.view=compareView;
-  tab.query=invLocation(reports.find(r=>r.uid===$('query').value));
-  tab.reference=invLocation(reports.find(r=>r.uid===$('reference').value));
-  tab.publicRef=/^S\d{4}$/.test($('reference').value)?$('reference').value:'';
+   if(tab.room==='compare'){
+     tab.view=compareView;
+     tab.query=invLocation(reports.find(r=>r.uid===$('query').value));
+     tab.reference=invLocation(reports.find(r=>r.uid===$('reference').value));
+     tab.rank=invLocation(reports.find(r=>r.uid===selected));
+     tab.finding=$('evidence-inspector')?.querySelector('select')?.value||'';
+     tab.publicRef=/^S\d{4}$/.test($('reference').value)?$('reference').value:'';
+   }
+   if(tab.room==='sandbox'){
+     const snapshot=sbSnapshot();
+     if(snapshot)tab.sandbox=snapshot;
+   }
 }
 function ivRemember(){
   if(!ivSession)return;
@@ -79,7 +89,12 @@ function ivTabOpen(tab){
   if(ivSession&&ivSession!==tab)ivTabCapture(ivSession);
   ivSession=tab;ivTabState().last=tab.id;ivTabSave();ivTabDraw();
   if(tab.caseId&&invState().cases.some(c=>c.id===tab.caseId)){invState().active=tab.caseId;invSave()}
-  const scroll=tab.scroll;
+   const scroll=tab.scroll;
+   if(tab.room==='sandbox'&&tab.sandbox){
+     const r=sbResumeReport(tab.sandbox.report);
+     if(r)sandboxSource={kind:'library',uid:r.uid,state:tab.sandbox,scroll};
+     else{sandboxCurrent=null;sandboxSource=null;invNotice('The report saved in this tab is no longer available.')}
+   }
   const restore=()=>{
     for(const id of ivRoomFilters[tab.room]||[]){const value=tab.filters?.[id];if($(id)&&value)$(id).value=value}
     if(tab.room==='compare'){
@@ -87,7 +102,11 @@ function ivTabOpen(tab){
       options(report?.uid||$('query').value);
       const id=reference?.uid||tab.publicRef;
       if([...$('reference').options].some(option=>option.value===id))$('reference').value=id;
-      compareView=tab.view;selected=null;render();
+       compareView=tab.view;selected=invReport(tab.rank)?.uid||null;render();
+       const pick=$('evidence-inspector')?.querySelector('select');
+       if(pick&&[...pick.options].some(option=>option.value===tab.finding)){
+         pick.value=tab.finding;pick.onchange();
+       }
     }
     requestAnimationFrame(()=>window.scrollTo({top:scroll,behavior:'instant'}));
   };
@@ -244,8 +263,12 @@ function initInvestigationNavigation(){
     event.preventDefault();open(key==='f'?document.body.dataset.room:'');
   });
   window.addEventListener('scroll',ivRemember,{passive:true});
-  document.addEventListener('change',event=>{if(event.target.closest?.('main'))ivRemember()},true);
+   for(const type of ['change','click'])document.addEventListener(type,event=>{if(event.target.closest?.('main'))ivRemember()});
   window.addEventListener('pagehide',()=>{if(ivSession){ivTabCapture(ivSession);ivTabSave()}});
   window.addEventListener('hashchange',()=>{if(ivSession&&ivSession.room!==document.body.dataset.room){ivTabSave();ivSession=null;ivTabDraw()}});
-  ivTabDraw();
+   ivTabDraw();
+   document.addEventListener('DOMContentLoaded',()=>{
+     const state=ivTabState(),last=state.open.find(tab=>tab.id===state.last);
+     if(last&&last.route===location.hash)ivTabOpen(last);
+   },{once:true});
 }

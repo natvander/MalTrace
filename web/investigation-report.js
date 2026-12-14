@@ -10,9 +10,10 @@ let rbOrder=rbSections.map(([id])=>id), rbSelection=new Set(rbOrder.filter(id=>i
 const rbSafeImage=src=>typeof src==='string'&&/^\/(?:demo\/sandbox-frame-[12]\.png|fixtures\/(?:screens|recordings)\/[a-z0-9-]+\.png|api\/analysis\/[a-z0-9-]{36}\/screenshots\/\d{1,2})$/i.test(src);
 const rbCell=value=>invText(value===null||value===undefined?'Unavailable':String(value),12000);
 const rbDefang=value=>rbCell(value).replace(/https:\/\//gi,'hxxps://').replace(/http:\/\//gi,'hxxp://').replaceAll('.','[.]');
+const rbReports=c=>c?c.reports.map(invReport).filter(Boolean):[reports.find(r=>r.uid===$('query').value)].filter(Boolean);
 
 function rbBuild(){
-  const linked=rbCase?rbCase.reports.map(invReport).filter(Boolean):[reports.find(r=>r.uid===$('query').value)].filter(Boolean);
+  const linked=rbReports(rbCase);
   const available=linked.slice(0,20), cards=rbCase?.evidence.filter(e=>e.included)||[];
   const input=$('rb-meta').elements, meta=Object.fromEntries(['title','analyst','identifier','date','organization'].map(name=>[name,invText(input[name].value,160)]));
   meta.title=meta.title||'Investigation report';
@@ -64,15 +65,27 @@ function rbBuild(){
         break;
       case 'screens':{
         const images=new Map();
-        for(const r of available)for(const frame of sandboxScreens(r))if(rbSafeImage(frame.src)&&images.size<24)images.set(frame.src,{
-          title:r.name+' · frame '+frame.number,classification:frame.illustrative?'Synthetic':'Reported screenshot',source:rbCell(frame.provenance),
-          reference:rbCell(frame.event||frame.path),time:rbCell(frame.timestamp)
-        });
+        const rows=[];
+        for(const r of available){
+          const frames=sandboxScreens(r);
+          for(const frame of frames){
+            // Blob URLs here come only from the validated live or restored Sandbox frame objects.
+            if((rbSafeImage(frame.src)||frame.src?.startsWith('blob:')&&frame.sha256)&&images.size<24)images.set(frame.src,{
+              title:r.name+' · frame '+frame.number,classification:r.synthetic||r.demo||frame.illustrative?'Synthetic':'Reported screenshot',
+              source:rbCell(frame.provenance),reference:rbCell(frame.event||frame.path),time:rbCell(frame.timestamp)
+            });
+            rows.push([r.name,frame.number,frame.sha256,frame.provenance,frame.timestamp,'Available']);
+          }
+          for(const frame of r.screenshots||[])if(!frames.some(live=>live.number===frame.number&&(!frame.sha256||live.sha256===frame.sha256)))
+            rows.push([r.name,frame.number,frame.sha256,frame.provenance,frame.timestamp,'Image unavailable']);
+        }
+        add(['Report','Frame','Image SHA-256','Provenance','Capture time','Availability'],rows);
         for(const e of cards)if(e.kind==='Screenshot'&&rbSafeImage(e.image)&&!images.has(e.image)&&images.size<24)images.set(e.image,{
           title:e.title,classification:e.classification,source:e.source,reference:e.reference,time:'Unavailable'
         });
         section.images=[...images].map(([src,value])=>Object.defineProperty(value,'src',{value:src}));
-        if(cards.some(e=>e.kind==='Screenshot'&&!e.image))section.notes.push('Some bookmarked screenshots are source references only. Session images may expire or be unavailable after restart.');
+        if(cards.some(e=>e.kind==='Screenshot'&&!e.image&&!available.some(r=>invLocation(r)===e.report&&sandboxScreens(r).some(f=>f.sha256&&f.sha256===e.imageHash))))
+          section.notes.push('Some bookmarked screenshots are source references only. Their image copy is unavailable.');
         break;
       }
       case 'yara':
@@ -104,9 +117,11 @@ function rbBuild(){
         if(!available.length)section.notes.push('No linked report from this case is currently available.');
         break;
       case 'integrity':
-        add(['Report','Provenance','Original report SHA-256','Original retained','Imported'],available.map(r=>[
-          r.name,r.synthetic||r.demo?'Synthetic':r.provenance,r.analysis?.integrity?.reportSha256,
-          r.analysis?.integrity?.originalPreserved?'Yes (verify from the original download)':'Not recorded',r.analysis?.importedAt]));
+        add(['Report','Provenance','Original report SHA-256','Original retained','Imported'],available.flatMap(r=>{
+          const originals=originalRecords(r.analysis?.integrity,r.analysis?.originals);
+          return (originals.length?originals:[null]).map(entry=>[r.name,r.synthetic||r.demo?'Synthetic':r.provenance,entry?.reportSha256,
+            entry?.originalPreserved?'Recorded at import; verify from History':'Not recorded',r.analysis?.importedAt]);
+        }));
         break;
     }
     result.sections.push(section);
@@ -181,12 +196,15 @@ function rbList(){
 function rbRefresh(){
   rbModel=rbBuild();rbRender(rbModel,$('rb-preview'),'rb-preview-');
 }
-function rbOpen(c){
+async function rbOpen(c){
+  for(const r of rbReports(c).slice(0,20))if(!sandboxScreens(r).length)await sbLoadArchive(r);
   rbCase=c;
   $('rb-meta').elements.title.value=c?.name||'Investigation report';
   $('rb-meta').elements.identifier.value=c?.id||'';
   $('rb-meta').elements.date.value=new Date().toISOString().slice(0,10);
-  rbList();rbRefresh();$('report-builder').showModal();$('report-builder-title').focus();
+  rbList();rbRefresh();
+  if(!$('report-builder').open)$('report-builder').showModal();
+  $('report-builder-title').focus();
 }
 function rbCsv(value){
   const string=rbCell(value);

@@ -72,8 +72,8 @@ Classic scripts share globals (for example `$` and `el` from `index.html`), so t
 
 ## Evidence model
 
-- **Reports** in the library are normalized (`findings`, bounded `telemetry`, `sample`, `analysis`, `provenance`) and persisted in `localStorage`. Raw CAPE JSON is not persisted.
-- **Sandbox sessions** are built in memory from raw CAPE JSON when it is available (up to 12 sessions, 20,000 calls inspected, 5,000 events kept, tables paged at 100 rows). Reports opened from History without raw JSON use their stored telemetry excerpt and say so.
+- **Reports** in the library are normalized (`findings`, bounded `telemetry`, `sample`, `analysis`, `provenance`) and persisted in `localStorage`. Imported raw JSON lives in the browser's bounded originals database instead.
+- **Sandbox sessions** are built in memory from raw CAPE JSON when it is available (up to 12 sessions, 20,000 calls inspected, 5,000 events kept, tables paged at 100 rows). Sandbox can rebuild an imported session from a hash-verified original or fall back to the saved telemetry excerpt. `sandbox-persistence.js` stores validated raster bytes, their SHA-256 and provenance in a separate bounded database; image object URLs are created only after a verified read and are never saved.
 - **Evidence classes** shown to the user: observed (CAPE task run from MalTrace), reported (imported or remote JSON), inferred (mapped findings), synthetic (demos and illustrative images) and unavailable. Screenshot-to-event links are shown only when the report documents them (the MalTrace `screenshots` extension: `number`, `timestamp`, `process_id`, `event`).
 - **Integrity** (V41): file imports record the report file SHA-256 and the engine and ATT&CK versions in `analysis.integrity`; originals are kept in IndexedDB (`maltrace-originals`, 128 MiB budget). See METHODOLOGY.md.
 - **Code indexes** (V45): Ghidra function indexes are saved in IndexedDB (`maltrace-code-index`) by executable SHA-256 and reused by Static Workbench, Automatic Code Compare and Compare. Code similarity is a separate measure and never enters `compare()`.

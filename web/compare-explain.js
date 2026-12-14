@@ -200,12 +200,11 @@ function exportComparisonPanel(query,row,pool,mode,method,measures){
  return box;
 }
 async function downloadOriginal(integ,button){
- const note=t=>{button.textContent=t};
- try{
-   const saved=await loadOriginal(integ.reportSha256);
-   if(!saved){note('Original no longer stored');return}
-   if(await hashText(saved.text)!==integ.reportSha256){note('Stored copy failed hash check');return}
-   const url=URL.createObjectURL(new Blob([saved.text],{type:'application/json'}));
-   const a=el('a');a.href=url;a.download=saved.fileName||'original-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- }catch{note('Original unavailable in this browser')}
+  const note=t=>{button.textContent=t};
+  try{
+    const saved=await loadOriginal(integ.reportSha256);
+    if(!saved){note('Original no longer stored');return}
+    const url=URL.createObjectURL(new Blob([saved.blob],{type:'application/json'}));
+    const a=el('a');a.href=url;a.download=integ.fileName||'original-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){note(error.message==='Stored copy failed hash check'?error.message:'Original unavailable in this browser')}
 }

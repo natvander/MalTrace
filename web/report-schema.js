@@ -31,37 +31,87 @@ function readIntegrity(raw){
     referenceVersion:reportText(raw.referenceVersion,60)||null,originalPreserved:raw.originalPreserved===true&&Boolean(hex)};
 }
 const originalBudget=128*1024*1024;
-function originalDb(){
+function evidenceDb(store){
   return new Promise((resolve,reject)=>{
     if(typeof indexedDB==='undefined')return reject(Error('IndexedDB is unavailable.'));
-    const open=indexedDB.open('maltrace-originals',1);
-    open.onupgradeneeded=()=>open.result.createObjectStore('reports',{keyPath:'sha256'});
-    open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+    const reports=store==='reports';
+    const open=indexedDB.open(reports?'maltrace-originals':'maltrace-screenshots',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore(store,{keyPath:reports?'sha256':'report'});
+    open.onsuccess=()=>{
+      const db=open.result;
+      db.onversionchange=()=>db.close();
+      resolve(db);
+    };
+    open.onerror=()=>reject(open.error);
   });
 }
 const idbDone=(tx)=>new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error)});
 const idbValue=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-async function hashText(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
-async function saveOriginal(sha256,text,fileName){
-  const size=new TextEncoder().encode(text).length;if(size>originalBudget/4)return false;
-  const db=await originalDb();
+async function hashBytes(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+// Read metadata and evict inside the same write transaction, including across tabs.
+async function storeBoundedEvidence(name,record,budget,count){
+  const db=await evidenceDb(name);
   try{
-    const all=await idbValue(db.transaction('reports').objectStore('reports').getAll());
-    if(all.some(x=>x.sha256===sha256))return true;
-    let total=all.reduce((n,x)=>n+x.size,0);const tx=db.transaction('reports','readwrite'),store=tx.objectStore('reports');
-    for(const old of all.sort((a,b)=>a.storedAt.localeCompare(b.storedAt))){if(total+size<=originalBudget)break;store.delete(old.sha256);total-=old.size}
-    store.put({sha256,text,fileName,size,storedAt:new Date().toISOString()});await idbDone(tx);return true;
+    const tx=db.transaction(name,'readwrite'),store=tx.objectStore(name),done=idbDone(tx);
+    const records=[];
+    const key=record[store.keyPath];
+    store.openCursor().onsuccess=event=>{
+      const cursor=event.target.result;
+      if(cursor){
+        if(cursor.primaryKey!==key){
+          const {size,storedAt}=cursor.value;
+          records.push({key:cursor.primaryKey,size:Number.isSafeInteger(size)&&size>=0?size:budget,storedAt:String(storedAt||'')});
+        }
+        cursor.continue();return;
+      }
+      let bytes=record.size+records.reduce((sum,item)=>sum+item.size,0);
+      let items=records.length+1;
+      for(const old of records.sort((a,b)=>a.storedAt.localeCompare(b.storedAt))){
+        if(bytes<=budget&&items<=count)break;
+        store.delete(old.key);bytes-=old.size;items--;
+      }
+      store.put({...record,storedAt:new Date().toISOString()});
+    };
+    await done;
   }finally{db.close()}
 }
-async function loadOriginal(sha256){
-  const db=await originalDb();
-  try{return await idbValue(db.transaction('reports').objectStore('reports').get(sha256))??null}finally{db.close()}
+async function readStoredEvidence(name,key){
+  const db=await evidenceDb(name);
+  try{return await idbValue(db.transaction(name).objectStore(name).get(key))??null}finally{db.close()}
 }
-async function reportIntegrity(text,fileName){
-  const reportSha256=await hashText(text);
-  let originalPreserved=false;try{originalPreserved=await saveOriginal(reportSha256,text,fileName)}catch{}
+async function loadOriginal(sha256){
+  const saved=await readStoredEvidence('reports',sha256);
+  if(!saved)return null;
+  const blob=saved.blob instanceof Blob?saved.blob:typeof saved.text==='string'?new Blob([saved.text]):null;
+  if(!blob||blob.size>originalBudget/2||await hashBytes(await blob.arrayBuffer())!==sha256)
+    throw Error('Stored copy failed hash check');
+  return {blob};
+}
+async function reportIntegrity(bytes,fileName){
+  const reportSha256=await hashBytes(bytes);
   return {reportSha256,fileName:reportText(fileName,160)||null,engineVersion:compareEngineVersion,
-    referenceVersion:'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable'),originalPreserved};
+    referenceVersion:'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable'),originalPreserved:false};
+}
+async function preserveOriginal(bytes,{reportSha256,fileName}){
+  if(bytes.byteLength>originalBudget/2)return false;
+  try{
+    let original={blob:new Blob([bytes])};
+    // Keep the V50 record shape where UTF-8 text represents the exact input.
+    try{
+      const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+      original={text,fileName:reportText(fileName,160)};
+    }catch{}
+    await storeBoundedEvidence('reports',{sha256:reportSha256,...original,size:bytes.byteLength},originalBudget,400);
+    return true;
+  }catch{return false}
+}
+function originalRecords(...groups){
+  const records=new Map();
+  for(const group of groups)for(const raw of Array.isArray(group)?group:[group]){
+    const entry=readIntegrity(raw);
+    if(entry?.reportSha256&&(!records.has(entry.reportSha256)||entry.originalPreserved))records.set(entry.reportSha256,entry);
+  }
+  return [...records.values()].slice(0,200);
 }
 // Optional code excerpt supplied by the report for a finding (assembly and/or C pseudocode). Bounded and
 // displayed as text only; MalTrace never generates code for a finding.
@@ -86,7 +136,8 @@ function reportAnalysis(raw,fallback='file-import'){
   return {source:reportSources.includes(raw?.source)?raw.source:fallback,
     tools:Array.isArray(raw?.tools)?raw.tools.slice(0,12).map(tool=>({name:reportText(tool?.name,75),version:reportText(tool?.version,80)||null})).filter(tool=>tool.name):[],
     startedAt:reportTimestamp(raw?.startedAt),completedAt:reportTimestamp(raw?.completedAt),
-    importedAt:reportTimestamp(raw?.importedAt),integrity:readIntegrity(raw?.integrity),
+     importedAt:reportTimestamp(raw?.importedAt),integrity:readIntegrity(raw?.integrity),
+     ...(Array.isArray(raw?.originals)?{originals:originalRecords(raw.originals)}:{}),
     remote:validRemote?{name:reportText(remote.name,100),url,task:remote.task,retrievedAt:reportTimestamp(remote.retrievedAt)}:null};
 }
 function declaredAssessment(raw){

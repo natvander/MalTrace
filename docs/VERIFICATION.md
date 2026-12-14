@@ -1,5 +1,18 @@
 # MalTrace verification
 
+## V52 RC: evidence persistence
+
+- `tests/evidence-persistence.cjs` closes both the app server and Chromium, reopens the same browser profile, and verifies the selected screenshot, Replay filters/bookmarks/notes, and the restored case's PDF, JSON and CSV. It verifies exact original bytes including a UTF-8 BOM and CRLF, separate originals for merged imports, bounded concurrent IndexedDB writes, and graceful recovery after an original is removed and an image blob is corrupted. It also checks for external requests, page errors and image URLs in the JSON export.
+- The mock CAPE suite tests reopening saved screenshots when the temporary task screenshot URLs are blocked. No live CAPE instance was used. The real optional Ghidra/objdump test passed three times on bundled benign PE fixtures (Ghidra index 25.1–31.3 s, `main` decompilation 28.8–34.2 s).
+- A same-origin rollover from `v51-rc` to the V52 candidate and back retained downloadable originals created by both versions. The synthetic Aurora session also restored its selected illustrative frame in V52.
+- V50 Replay entries keyed only by transient IDs cannot be safely matched to a report across versions; the Replay view can export those entries for manual matching. Settings backup does not include evidence; videos and CAPE consoles remain temporary. Browser-driven site-data eviction, non-Chromium browsers, native print dialogs, live CAPE/CAPA and remote HTTPS were not verified.
+
+## V51 RC: consolidated baseline
+
+- Updated ref information from `origin`. Only the completed reorganization claim (`82213a1`) was outside `v50` (`cca1353`). The candidate contains both histories. The V48 footer left on V50 was corrected and verified through the local server. The separate local checkpoint is `v51-rc`.
+- Windows, Node 24.19.0, headless Edge: 51/51 node tests and benchmark fingerprint `d0228744` in each of three runs. The 29 browser suites and the native objdump fixture suite passed at each of 1280, 830 and 390 px.
+- Downloaded official YARA-X 1.25.0 x64, checked the release SHA-256 digest, and ran the real binary through the MalTrace endpoint three times against all five benign `demo-testing` PE fixtures. The actual NDJSON `strings` entries have `identifier`, numeric `offset`, and `match`; the app returned `$dos`, `0x0`, `MZ`, and the expected rule metadata. Run this optional check by setting `MT_REAL_YARA_X` to the `yr.exe` path and running `node --test tests/yara.cjs`.
+
 ## V50: YARA evidence and Assembly + C
 
 Branch `claude-yara` (from `investigation-v49`). Headless Edge, Windows 11, Node 24.19.

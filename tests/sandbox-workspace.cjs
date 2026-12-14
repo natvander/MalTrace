@@ -90,8 +90,8 @@ const png=makePng(16,10);
   await root.getByRole('tab',{name:/Screenshots · 0/}).click();
   await root.locator('input[type=file][accept="image/png,image/jpeg"]').setInputFiles([
     {name:'0001.png',mimeType:'image/png',buffer:png},{name:'notes.png',mimeType:'image/png',buffer:Buffer.from('not an image')}]);
-  await root.getByText('1 files were skipped: only PNG or JPEG images up to 6 MiB and 8192 px are accepted.').waitFor();
-  assert.match(await root.locator('.sb-stage figcaption').textContent(),/Screenshot 1 of 1.*Analyst-supplied file 0001\.png · not verified/);
+  await root.getByText(/1 files were skipped/).waitFor();
+  assert.match(await root.locator('.sb-stage figcaption').textContent(),/Screenshot 1 of 1.*Analyst-supplied file 0001\.png · image hash verifies the local copy only/);
   await root.getByRole('link',{name:'Compare this report'}).click();
   await p.waitForFunction(()=>document.body.dataset.room==='compare');
   assert.equal(await p.locator('#query option:checked').textContent(),'imported.exe');

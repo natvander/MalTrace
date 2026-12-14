@@ -84,16 +84,19 @@ Each file import records these fields in `analysis.integrity`:
 - `referenceVersion`: the bundled ATT&CK release;
 - `originalPreserved`.
 
-The original bytes are kept in this browser's IndexedDB (`maltrace-originals`), up to 128 MiB in total; the oldest copies are evicted first. **History → Download original** re-hashes the stored copy before downloading it. The import time is `analysis.importedAt`, and the source is `analysis.source`.
+The original bytes are kept in this browser's IndexedDB (`maltrace-originals`), up to 128 MiB and 400 files; the oldest copies are evicted first. **History → Download original** re-hashes the stored copy before downloading it. The import time is `analysis.importedAt`, and the source is `analysis.source`.
 
 Reports created before V41, by CAPE runs, or by remote retrieval have no report file hash.
+
+V52 computes the hash before decoding, so an imported UTF-8 BOM and original line endings are covered. Merged same-sample entries in the local library keep the primary integrity record and a bounded list of other originals. The retained flag records whether the copy was saved at import; it does not guarantee the browser still has it.
+
+Saved screenshots keep their image SHA-256, capture time and source fields when documented, and whether the image was supplied by the analyst or retrieved from the verified CAPE task. Hash verification checks against the saved bytes; it does not establish when an analyst-supplied image was taken or certify its origin. Restored evidence and its hashes do not change any similarity calculations.
 
 ## Limitations
 
 - Weights depend on the reference pool, so adding or removing reports changes scores.
 - Findings that were not observed are not the same as absent behavior, so low overlap can reflect missing telemetry.
 - Finding IDs must match exactly. Two reports that describe the same behavior under different IDs do not match.
-- If two reports from the same sample are merged on import, only the first report's integrity record is kept.
 
 ## YARA rule matches (V50)
 

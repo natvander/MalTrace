@@ -32,6 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
+- `opencode-stability` is the local consolidation and persistence branch. `v51-rc` is the reversible V51 checkpoint; `origin/main` remains on `82213a1`. Historical feature branches and tags remain available.
 - Branch `opencode-investigation` (pushed) is based on `claude-codehl` (V48) and adds the investigation milestones; tags `investigation-v45`–`investigation-v49` mark checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (pushed) continues from it with V50 (YARA evidence, Assembly + C). Neither is merged to `main`.
 - Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
 - Last full verification (V50, `docs/VERIFICATION.md`): node:test 50/50 and 29 browser suites at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS, real YARA, or real Ghidra/CAPA run in that pass.
@@ -44,7 +45,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| opencode-stability | V51 consolidation and V52 evidence persistence | report import and storage, Sandbox, investigation navigation/report, targeted server hooks, tests and release docs | 21300–21399 | in progress | 2026-12-14 |
+| opencode-stability | V51 consolidation and V52 evidence persistence | report import and storage, Sandbox, investigation navigation/report, targeted server hooks, tests and release docs | 21300–21399 | testing | 2026-12-14 |
 
 ## Blockers / questions
 

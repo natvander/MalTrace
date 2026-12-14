@@ -27,10 +27,12 @@ MalTrace runs as a local web app: one Node.js process on `127.0.0.1` plus a Chro
 | `MALTRACE_DATA_DIR` (default `~/.maltrace-v39`) `settings.json` | Resource and queue settings, trusted tool paths | Resource settings only. Tool paths are excluded. |
 | Same directory | Remote report profiles; bounded Ghidra/objdump result cache (`cacheMiB`, 8–256 MiB) | No |
 | Server memory only | CAPE and remote-profile tokens, CAPE session screenshots, the job queue | No. Lost on restart. |
-| Browser `localStorage` (`maltrace.*` keys) | Report library, bookmarks, reviews, investigation cases, preferences | Presentation, processing mode, Compare view and code highlighting only |
-| Browser IndexedDB `maltrace-originals`, `maltrace-code-index`, `maltrace-intel` | Preserved original reports, saved function indexes, local intelligence | No |
+| Browser `localStorage` (`maltrace.*` keys) | Report library, bookmarks, reviews, investigation cases, tab and Replay state, preferences | Presentation, processing mode, Compare view and code highlighting only |
+| Browser IndexedDB `maltrace-originals`, `maltrace-screenshots`, `maltrace-code-index`, `maltrace-intel` | Original report bytes, saved PNG/JPEG screenshots, function indexes, local intelligence | No |
 
 Browser data belongs to one browser profile on one origin (`127.0.0.1:<port>`). Changing the port or the browser profile shows an empty library. Clearing site data removes cases, reports and indexes. Export what you need to keep: reports from My library, cases through the report builder (JSON), and settings through Settings → Backup.
+
+V52 keeps originals up to 128 MiB total and 400 files. Screenshots are limited to 64 MiB total, 40 report galleries, 24 MiB and 48 images per gallery, and 6 MiB per image. The oldest records are evicted first; the associated report and source references remain. The browser can also refuse writes or clear site storage. Videos and expired CAPE console sessions stay temporary. Reopening a saved CAPE or remote report without an imported original shows the saved telemetry excerpt.
 
 The settings backup (`maltrace/settings-v1`, at most 32 KiB) never contains credentials, tool paths, remote profiles, reports or cases. Restore validates every field and is refused as a whole if one value is out of range.
 

@@ -9,7 +9,7 @@ const invTags=value=>[...new Set((Array.isArray(value)?value:String(value??'').s
 const invLocation=r=>r?r.demo?JSON.stringify(['built-in-demo',r.name]):invText(reviewId(r),12000):'';
 const invReport=id=>reports.find(r=>invLocation(r)===id||r.demo&&reviewId(r)===id);
 const invRoutes=['#compare-title','#code-evidence','#expert-title','#run-title','#sandbox-title','#encyclopedia'];
-let invData=null,invUnsaved=false,invQuery='',invFilter='',invPending=null,invSaveTimer;
+let invData=null,invUnsaved=false,invPending=null,invSaveTimer;
 
 function invEvidence(raw){
   if(!raw||!invKinds.includes(raw.kind)||!invText(raw.title))return null;
@@ -17,7 +17,8 @@ function invEvidence(raw){
     reference:invText(raw.reference,600),source:invText(raw.source,200),classification:invText(raw.classification,100),
     report:invText(raw.report,12000),peer:invText(raw.peer,12000),route:invRoutes.includes(raw.route)?raw.route:'#compare-title',
     locator:invText(raw.locator,250),finding:invText(raw.finding,120),side:['a','b'].includes(raw.side)?raw.side:null,
-    image:/^\/(?:demo\/sandbox-frame-[12]\.png|fixtures\/(?:screens|recordings)\/[a-z0-9-]+\.png)$/.test(raw.image||'')?raw.image:null,
+     image:/^\/(?:demo\/sandbox-frame-[12]\.png|fixtures\/(?:screens|recordings)\/[a-z0-9-]+\.png)$/.test(raw.image||'')?raw.image:null,
+     imageHash:sha(raw.imageHash),
     note:invText(raw.note,2000),tags:invTags(raw.tags),included:raw.included!==false,confirmedAt:invTime(raw.confirmedAt),created:invTime(raw.created)};
 }
 function invRead(){
@@ -25,7 +26,8 @@ function invRead(){
     const raw=JSON.parse(localStorage.getItem(invKey)||'{}');
     const cases=(Array.isArray(raw.cases)?raw.cases:[]).slice(0,40).filter(c=>c&&invText(c.id)&&invText(c.name)).map(c=>({
       id:invText(c.id,40),name:invText(c.name,100),status:invStatuses.includes(c.status)?c.status:'Open',
-      notes:invText(c.notes,8000),tags:invTags(c.tags),created:invTime(c.created),updated:invTime(c.updated),
+       notes:invText(c.notes,8000),tags:invTags(c.tags),created:invTime(c.created),updated:invTime(c.updated),
+       search:invText(c.search,200),category:invKinds.includes(c.category)?c.category:'',
       reports:[...new Set((Array.isArray(c.reports)?c.reports:[]).slice(0,200).map(id=>invText(id,12000)).filter(Boolean))],
       evidence:(Array.isArray(c.evidence)?c.evidence:[]).slice(0,150).map(invEvidence).filter(e=>e?.id)
     }));
@@ -98,13 +100,12 @@ function invBookmark(raw,report){
   return button;
 }
 function invNavigate(entry){
-  const r=invReport(entry.report),peer=invReport(entry.peer);
+  const r=entry.route==='#sandbox-title'?sbResumeReport(entry.report):invReport(entry.report),peer=invReport(entry.peer);
   if(entry.report&&!r){invNotice('The original report is no longer in this library. The saved source excerpt is still available.');return false}
   const route=invRoutes.includes(entry.route)?entry.route:'#compare-title';
   if(route==='#sandbox-title'&&r){
-    sandboxSource={kind:'library',uid:r.uid};
-    renderSandboxWorkspace();
-    sandboxLocateInvestigation(entry);
+     sandboxSource={kind:'library',uid:r.uid,entry};
+     renderSandboxWorkspace();
   }else if(r){
     if(peer&&peer!==r){
       $('source-pool').value='mine';options(r.uid);$('reference').value=peer.uid;$('mode').value='all';
@@ -140,10 +141,10 @@ function invCreate(event){
   state.cases.push(c);state.active=c.id;field.value='';invSave(c);invRender();
 }
 function invRows(c){
-  const out=$('inv-board'), term=invQuery.toLowerCase();
+   const out=$('inv-board'), term=(c.search||'').toLowerCase();
   out.replaceChildren();
   c.evidence.forEach((item,index)=>{
-    if(invFilter&&item.kind!==invFilter||term&&![item.title,item.detail,item.reference,item.note,...item.tags].join(' ').toLowerCase().includes(term))return;
+     if(c.category&&item.kind!==c.category||term&&![item.title,item.detail,item.reference,item.note,...item.tags].join(' ').toLowerCase().includes(term))return;
     const card=el('article','compare-block inv-card');
     card.append(el('h3','',item.title),el('p','muted',[item.kind,item.classification,item.source,item.reference].filter(Boolean).join(' · ')));
     if(item.detail)card.append(el('pre','evidence-excerpt',item.detail));
@@ -176,7 +177,9 @@ function invRender(){
   pick.replaceChildren(new Option('Select a case',''),...state.cases.map(x=>new Option(x.name+' · '+x.status,x.id)));pick.value=c?.id||'';
   $('inv-case-content').hidden=!c;
   $('inv-save-pending').hidden=!invPending||!c||c.status==='Archived';
-  if(!c)return;
+   if(!c)return;
+   $('inv-search').value=c.search||'';
+   $('inv-filter').value=c.category||'';
   const archived=c.status==='Archived', details=$('inv-case-details');
   const status=el('label','field','Case status'),statusSelect=el('select');
   for(const value of invStatuses)statusSelect.append(new Option(value,value));
@@ -215,9 +218,10 @@ function initInvestigations(){
     c.reports.push(id);invSave(c);invRender();
   };
   $('inv-save-pending').onclick=()=>{const entry=invPending;invPending=null;if(entry)invAdd(entry)};
-  $('inv-search').oninput=()=>{invQuery=$('inv-search').value.trim();invRows(invCase())};
+   $('inv-search').maxLength=200;
+   $('inv-search').oninput=()=>{const c=invCase();c.search=invText($('inv-search').value,200);invRows(c);invAutosave()};
   for(const kind of invKinds)$('inv-filter').append(new Option(kind,kind));
-  $('inv-filter').onchange=()=>{invFilter=$('inv-filter').value;invRows(invCase())};
+   $('inv-filter').onchange=()=>{const c=invCase();c.category=$('inv-filter').value;invRows(c);invSave()};
   window.addEventListener('storage',event=>{
     if(event.key!==invKey||invUnsaved||invSaveTimer)return;
     invData=null;if(dialog.open)invRender();

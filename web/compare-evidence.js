@@ -11,7 +11,11 @@ const evidenceTypes=[
  ['screens','Screenshots',r=>Boolean(sandboxScreens(r).length)],
  ['hash','Sample hash',r=>Boolean(r.sha256)]
 ];
-function sandboxScreens(r){return typeof sandboxSessions!=='undefined'?(sandboxSessions.get(r.uid)?.frames||[]):[]}
+function sandboxScreens(r){
+  if(typeof sandboxSessions==='undefined')return [];
+  const frames=sandboxSessions.get(r.uid)?.frames;
+  return frames?.length?frames:sbArchives.get(r.uid)?.frames||[];
+}
 
 function evidenceCoverage(query,ref){
  const rows=evidenceTypes.map(([id,label,has])=>({id,label,query:has(query),ref:has(ref)}));
@@ -133,7 +137,7 @@ function screenshotComparePanel(query,ref){
  box.append(cmpHeading('Screenshot evidence'));
  const sides=[[query,sandboxScreens(query)],[ref,sandboxScreens(ref)]];
  if(!sides[0][1].length&&!sides[1][1].length){
-   box.append(el('p','muted','Evidence unavailable: no screenshots are open for either report. Screenshots come from a CAPE task or files attached in the Sandbox workspace, and are kept only for this browser session.'));
+    box.append(el('p','muted','Evidence unavailable: no screenshots are loaded for either report. Open a report in Sandbox to restore its saved screenshots.'));
    return box;
  }
  const grid=el('div','sb-side');

@@ -1,5 +1,18 @@
 # Changelog
 
+## V52 RC: evidence persistence
+
+- Compare and Sandbox preserve accepted report files byte for byte and verify SHA-256 before opening or downloading them. Merged same-sample library entries retain links to each original.
+- Saved Sandbox reports can retain analyst-attached PNG/JPEG screenshots and images retrieved for a verified CAPE task. Local hashes are checked before restored screenshots are shown; missing or damaged evidence remains unavailable.
+- Investigation tabs restore Compare selections and filters, or the linked Sandbox report, evidence selection and Replay state. Case filters, bookmarks and notes stay in the local browser profile. V50 replay annotations with transient session IDs are available through an explicit export for manual matching.
+- The investigation report builder can include restored screenshots in PDF and lists their hashes and provenance in JSON/CSV. Exports do not contain local image URLs. The comparison engine and semantic code highlighting are unchanged.
+
+## V51 RC: repository consolidation
+
+- The `v50` tag (`cca1353`, `claude-yara`) is the complete parent baseline. It already contains the V45 code-index/layout, V46 glass UI, V47 reference library, V48 semantic highlighting, the separate investigation sequence `investigation-v45`–`investigation-v49`, and V50 YARA / Assembly + C.
+- `origin/main` (`82213a1`) held V44 + Demo Suite 2.0 and one additional, now-completed work claim. The candidate merged that ancestry while keeping the V50 implementation. The footer had still said V48; the local `v51-rc` checkpoint displays V51 RC.
+- The two V45–V48 number sequences remain distinct: app versions above and investigation checkpoint tags below. The earlier tags were retained. `v50` and `v51-rc` can be checked out separately for rollback.
+
 ## V50: YARA evidence and Assembly + C code view
 
 - **YARA rule matches** (`server/yara.mjs`, `web/yara-evidence.js`):
