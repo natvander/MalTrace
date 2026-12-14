@@ -45,7 +45,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-analysis-v54 | V54 Analysis: one Analysis page (Dynamic = Standard + Sandbox, Static = Expert), API timeline table, threat-intel redistribution, five-item navigation | `web/index.html`, `web/sandbox-workspace.js`, `web/threat-intel.js`, `web/replay.js`, new `web/dynamic-analysis.js`, `server/server.mjs` (register file), tests, docs | 21400–21499 | testing (worktree at 9a27f2d) | 2026-12-14 |
 | claude-ui-v55 | V55 visual redesign: charcoal glass, consistent tables, custom file pickers with drag-and-drop, four-section Settings behind a gear icon, Encyclopedia readability | `web/index.html`, `web/settings-ui.mjs`, `web/encyclopedia.js`, new `web/file-picker.js`, `server/server.mjs` (register file), tests, docs | 21500–21599 | in progress | 2026-12-14 |
 
 ## Blockers / questions
@@ -63,6 +62,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-analysis-v54 — V54 one Analysis page
+- Changed: Analysis has Dynamic (former Standard + Sandbox) and Static (former Expert) tabs; navigation Compare, Analysis, Encyclopedia, Investigations (former History), Settings; header button Cases. Dynamic workspace: session overview with file overview and reputation links, recorded/live label, resizable process/display/inspector panels, sections API timeline, Replay, Evidence graph, Network and indicators, Files and registry, Findings, Vulnerabilities, Compare, Investigation summary, Screenshots (`web/sandbox-workspace.js`, new `web/dynamic-analysis.js`, `web/index.html`). API timeline table with search, sort, filters, sticky header, category colors, bookmark icons and Bookmark selected, also in the run report. Threat intelligence blocks moved into those sections (`web/threat-intel.js`, `web/static-workbench.js`); routes and saved tabs migrated (`web/investigation-navigation.js`, `web/replay.js`). Docs: CHANGELOG, VERIFICATION, README, ARCHITECTURE, DEMO, CLAUDE.md.
+- Tests: new `tests/dynamic-analysis.cjs`; 16 suites follow the new structure. node:test 53/53 ×3; benchmark `d0228744` ×3; 33 browser suites at 1280/830/390 plus the 17 touched suites 3× (201/201).
+- Not verified / known gaps: live CAPE console label against a real lab; live CAPA; non-Chromium browsers.
+- Nothing pushed (local branch `claude-analysis-v54`).
 
 ### 2026-12-14 — claude-compare-v53 — V53 Compare consolidation
 - Changed: Code Evidence moved into the comparison as an Inspect functions inspector (`web/index.html`, `web/compare-ui.js`); one Where they match card per matched finding for report and MITRE comparisons, with basis (textual match / documented association), provenance and the shared Assembly + C viewer, and one Code evidence section (`compare-ui.js`, `index.html`); Why this match? and the Evidence inspector link to the card instead of repeating code (`compare-insights.js`, `compare-explain.js`); saved-index pairs open in the viewer (`code-index-library.js`, `code-highlight.js`); MinGW-w64 runtime names and `unnamedPairs` in `web/auto-match.mjs`, warnings in `auto-compare.mjs`; references strip and one table style. Scoring (`compare()`, engine 1.0.0) unchanged. Docs: CHANGELOG, VERIFICATION, METHODOLOGY, ROADMAP, ARCHITECTURE, README, CLAUDE.md.

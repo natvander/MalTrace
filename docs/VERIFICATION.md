@@ -1,5 +1,13 @@
 # MalTrace verification
 
+## V54 RC: one Analysis page
+
+- Windows 11, Node 24.19.0, headless Edge. node:test 53/53 in each of three runs (including native YARA-X 1.25.0); synthetic benchmark unchanged (`d0228744`, engine 1.0.0).
+- All 33 standalone browser suites (32 earlier plus the new `tests/dynamic-analysis.cjs`; `demo-pe-tools.cjs` uses the real objdump) passed at 1280, 830 and 390 px: 99/99. The 17 suites touched by V54 (analysis-mode, compare-workspace, demo-center, dynamic-analysis, evidence-graph, evidence-persistence, glass-workspace, intel-workspace, investigation, process-graph, replay, sandbox-session, sandbox-workspace, static-workbench, threat-intel, v39-browser, yara-browser) passed two more times at each width, three times in all: 201/201 runs with no failure. The matrix ran from a separate worktree of commit `9a27f2d`; later commits changed only documentation and the footer.
+- `dynamic-analysis.cjs` covers the complete workflow: the four-plus-Settings navigation and old routes, the Analysis tabs, the benign recording imported as a recorded session (file overview, hash-lookup links, Recorded label), the API timeline table (columns, sticky header, sorting both ways, search, category and result filters, category colors, inspector link, row bookmarks and Bookmark selected with source field, report, provenance and route checked on the case), resizable panels by keyboard and pointer with stored widths, independent scrolling, the live/recorded label rules, the Aurora synthetic session sections, the run report timeline table, a benign PE fixture in Static analysis with the reputation block, and the Investigations page. Evidence persistence (`evidence-persistence.cjs`) and report export (`investigation.cjs`: 39-page PDF, JSON, CSV) passed at every width.
+- Bug found during development and fixed: sort arrows were CSS generated content, which changed the sort buttons' accessible names after sorting; they are now aria-hidden spans and `aria-sort` carries the order.
+- Not verified: a live CAPE session label against a real CAPE console (covered by the mock CAPE suite and a unit check), live CAPA, remote HTTPS, non-Chromium browsers and native print dialogs.
+
 ## V53 RC: Compare consolidation
 
 - Windows 11, Node 24.19.0, headless Edge. node:test 53/53 in each of three runs (51 earlier tests plus two new `auto-compare-core.cjs` cases for the MinGW names and unnamed pairs), including the native YARA-X 1.25.0 check (`MT_REAL_YARA_X`). Synthetic benchmark unchanged in each run (`d0228744`, engine 1.0.0).
