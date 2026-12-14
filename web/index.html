@@ -955,11 +955,17 @@ node server.mjs</pre>
   <button type="button" id="setup-next" class="button primary">Next</button>
  </div>
 </dialog>
-<dialog id="settings-dialog" class="settings-dialog panel pad" aria-labelledby="settings-title">
+ <dialog id="settings-dialog" class="settings-dialog panel pad" aria-labelledby="settings-title">
  <header class="setup-heading"><h2 id="settings-title" tabindex="-1">Settings</h2><button id="settings-close" type="button" class="button subtle" aria-label="Close settings">×</button></header>
  <label class="field">Search settings<input type="search" id="settings-search" autocomplete="off" placeholder="Search sections and options"></label>
  <p id="settings-search-status" class="muted" role="status"></p>
  <p id="settings-status" class="muted" role="status"></p>
+ <div class="toolbar">
+  <button id="settings-backup" type="button" class="button subtle">Back up settings</button>
+  <button id="settings-restore" type="button" class="button subtle">Restore settings</button>
+  <input id="settings-backup-file" type="file" accept=".json,application/json" hidden>
+ </div>
+ <p class="muted">Backups contain preferences and local resource settings only. Reports, connection profiles, credentials and tool paths are excluded.</p>
  <details class="compare-block" data-settings-group data-keywords="hardware recommendation computer RAM CPU disk onboarding" open>
   <summary>General</summary>
   <p id="hardware-summary" class="muted">Checking this computer…</p>
@@ -1401,7 +1407,6 @@ node server.mjs</pre>
 <script src="/investigations.js"></script>
 <script src="/investigation-navigation.js"></script>
 <script src="/investigation-summary.js"></script>
-<script src="/investigation-report.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -3462,5 +3467,13 @@ for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{chi
 // Setup is available from the toolbar; Compare opens without a modal.
 initInvestigations();
 initInvestigationNavigation();
-initInvestigationReport();
+let investigationReportLoader;
+for(const [id,caseReport] of [['rb-open',true],['rb-from-report',false]])$(id).onclick=async()=>{
+  const button=$(id);button.disabled=true;
+  try{
+    investigationReportLoader??=import('/investigation-report.js').then(module=>module.initInvestigationReport());
+    const open=await investigationReportLoader;open(caseReport?invCase():null);
+  }catch{investigationReportLoader=null;invNotice('Could not open the report builder. Reload MalTrace and try again.')}
+  finally{button.disabled=false}
+};
 </script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/intel-workspace.js"></script><script src="/demo-fixtures.js"></script><script src="/demo-center.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>

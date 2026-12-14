@@ -219,7 +219,7 @@ function initInvestigations(){
   for(const kind of invKinds)$('inv-filter').append(new Option(kind,kind));
   $('inv-filter').onchange=()=>{invFilter=$('inv-filter').value;invRows(invCase())};
   window.addEventListener('storage',event=>{
-    if(event.key!==invKey||invUnsaved)return;
+    if(event.key!==invKey||invUnsaved||invSaveTimer)return;
     invData=null;if(dialog.open)invRender();
   });
 }

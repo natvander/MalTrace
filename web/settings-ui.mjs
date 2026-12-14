@@ -186,6 +186,69 @@ $('settings-search').oninput=event=>{
   schedule();
 };
 $('settings-close').onclick=()=>dialog.close();
+const backupShape='maltrace/settings-v1';
+const preferenceValues={
+  presentation:[presentationKey,['standard','expert']],
+  processing:[analysisModeKey,['local','remote']],
+  compareView:[compareViewKey,['overview','detailed']]
+};
+function backupPreferences(){
+  const out={};
+  for(const [name,[key,allowed]] of Object.entries(preferenceValues)){
+    const value=localStorage.getItem(key);if(allowed.includes(value))out[name]=value;
+  }
+  out.highlight={on:codeHlPrefs.on,tab:codeHlPrefs.tab,filter:codeHlPrefs.filter};
+  return out;
+}
+function readSettingsBackup(raw){
+  if(!obj(raw)||raw.schema!==backupShape||Object.keys(raw).some(k=>!['schema','settings','preferences'].includes(k))||
+    !obj(raw.settings)||!obj(raw.preferences))throw Error('This file is not a MalTrace settings backup.');
+  const prefs={};
+  for(const [name,value] of Object.entries(raw.preferences)){
+    if(name==='highlight'){
+      if(!obj(value)||typeof value.on!=='boolean'||!['assembly','c'].includes(value.tab)||!['all','matched'].includes(value.filter)||
+         Object.keys(value).some(k=>!['on','tab','filter'].includes(k)))throw Error('Invalid highlighting preference in the backup.');
+      prefs.highlight={on:value.on,tab:value.tab,filter:value.filter};
+    }else{
+      if(!Object.hasOwn(preferenceValues,name)||!preferenceValues[name][1].includes(value))
+        throw Error('The backup contains an invalid browser preference.');
+      prefs[name]=value;
+    }
+  }
+  return {values:raw.settings,prefs};
+}
+$('settings-backup').onclick=async()=>{
+  try{
+    const data=await api('/api/settings');
+    download({schema:backupShape,settings:data.values,preferences:backupPreferences()},'maltrace-settings.json');
+    message('Settings backup downloaded.');
+  }catch(error){message('Could not back up settings. '+error.message)}
+};
+$('settings-restore').onclick=()=>$('settings-backup-file').click();
+$('settings-backup-file').onchange=async event=>{
+  const file=event.currentTarget.files[0];event.currentTarget.value='';
+  if(!file)return;
+  let restoringServer=false;
+  try{
+    if(file.size>32768)throw Error('Choose a settings backup no larger than 32 KiB.');
+    const backup=readSettingsBackup(JSON.parse(await file.text()));
+    if(!confirm('Replace the supported preferences and resource settings with this backup?'))return;
+    const data=await post('/api/settings',{values:backup.values});
+    restoringServer=true;
+    fillSettings(data);
+    for(const [name,[key]] of Object.entries(preferenceValues))if(backup.prefs[name])localStorage.setItem(key,backup.prefs[name]);
+    if(backup.prefs.highlight){
+      localStorage.setItem(codeHlKey,JSON.stringify(backup.prefs.highlight));
+      Object.assign(codeHlPrefs,backup.prefs.highlight);codeHlStore(true);
+    }
+    if(backup.prefs.presentation)presentation=backup.prefs.presentation;
+    if(backup.prefs.processing){analysisMode=backup.prefs.processing;applyAnalysisMode()}
+    if(backup.prefs.compareView){compareView=backup.prefs.compareView;render()}
+    message('Settings restored.');schedule();
+  }catch(error){
+    message((restoringServer?'Server settings restored, but browser preferences could not all be saved. ':'Settings were not restored. ')+error.message);
+  }
+};
 dialog.addEventListener('close',()=>{clearTimeout(timer);$('settings-open').focus()});
 for(const name of ['resource','queue','performance'])$(name+'-settings').addEventListener('toggle',schedule);
 $('cache-settings').addEventListener('toggle',async()=>{

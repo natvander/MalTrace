@@ -252,9 +252,9 @@ function codeHlViewer(spec){
     if(index<0)return false;
     setTab(tab);select(index,side);root.scrollIntoView({block:'center'});return true;
   }};
- // Compare re-renders often: forget viewers that left the page (new ones are attached right after this returns).
- if(codeHlViewers.size>40)for(const x of [...codeHlViewers])if(!x.root.isConnected)codeHlViewers.delete(x);
- codeHlViewers.add(api);
+  codeHlViewers.add(api);
+  // Wait for the caller to mount its new view before dropping references to detached listings.
+  queueMicrotask(()=>{for(const viewer of codeHlViewers)if(!viewer.root.isConnected)codeHlViewers.delete(viewer)});
  render();updateFull();
   return root;
 }

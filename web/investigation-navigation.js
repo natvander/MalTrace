@@ -4,7 +4,7 @@ const ivTabKey='maltrace.investigation-tabs.v1';
 const ivRooms={compare:'#compare-title',standard:'#run-title',expert:'#expert-title',encyclopedia:'#encyclopedia',sandbox:'#sandbox-title'};
 const ivRoomLabels={compare:'Compare',standard:'Analysis · Standard',expert:'Analysis · Expert',encyclopedia:'Encyclopedia',sandbox:'Sandbox'};
 const ivFilterIds=['mode','method','source-pool','public-query','reference-category','reference-platform','work-function-filter','string-filter'];
-let ivTabs=null,ivTabPending=false,ivTabTimer,ivSession=null,ivSearchTimer,ivRequest=0,ivWorkspace='',ivMatches=[],ivCursor=0;
+let ivTabs=null,ivTabPending=false,ivTabTimer,ivSession=null,ivSearchTimer,ivRequest=0,ivMatches=[],ivCursor=0,ivIndexDocuments;
 
 function ivRoute(value,room){
   if(room==='encyclopedia'&&/^#encyclopedia\/[a-z0-9-]+$/i.test(value||'')&&encyclopediaRoute(value)?.id)return value;
@@ -94,6 +94,13 @@ function ivTabOpen(tab){
 }
 
 const ivCategories=['Reports','Findings','ATT&CK','Processes','Network','Timeline','Code','Notes','Encyclopedia'];
+function ivIndexRows(){
+  return ivIndexDocuments??=codeIndexList().then(({items})=>items.flatMap(index=>index.functions.map(fn=>({
+    category:'Code',title:fn.name,detail:index.name+' · RVA 0x'+fn.rva,hash:index.sha256,
+    reference:fn.instructions.map(line=>line.address).join(' '),route:'#expert-title',rva:fn.rva,
+    source:'Local static inspection',date:index.indexedAt
+  })))).catch(()=>[]);
+}
 function ivSearchValue(){
   const text=$('iv-search-query').value.trim().toLowerCase(), terms=text.split(/\s+/).filter(Boolean);
   const filters=Object.fromEntries(['category','severity','source','availability','relation','from','to'].map(name=>[name,$('iv-search-'+name).value]));
@@ -145,12 +152,8 @@ async function ivSearch(){
     }
     if(!workspace||workspace==='expert'||workspace==='compare'){
       if(!filters.category||filters.category==='Code'){
-        const indexes=await codeIndexList().catch(()=>({items:[]}));if(request!==ivRequest)return;
-        for(const index of indexes.items){
-          if(matches.length>=limit)break;
-          for(const fn of index.functions)add({category:'Code',title:fn.name,detail:index.name+' · RVA 0x'+fn.rva,hash:index.sha256,
-            reference:fn.instructions.map(line=>line.address).join(' '),route:'#expert-title',rva:fn.rva,source:'Local static inspection',date:index.indexedAt});
-        }
+        const indexed=await ivIndexRows();if(request!==ivRequest)return;
+        for(const row of indexed){if(matches.length>=limit)break;add(row)}
       }
     }
   }
@@ -207,7 +210,7 @@ function ivGo(entry){
 function initInvestigationNavigation(){
   const dialog=$('iv-search-dialog'), form=$('iv-search-form');
   const open=scope=>{
-    ivWorkspace=scope;dialog.dataset.scope=ivWorkspace;
+    dialog.dataset.scope=scope;
     $('iv-search-title').textContent=scope?'Search this workspace':'Global search';
     if(!dialog.open)dialog.showModal();
     $('iv-search-query').focus();void ivSearch();
@@ -225,6 +228,7 @@ function initInvestigationNavigation(){
   form.oninput=()=>{clearTimeout(ivSearchTimer);ivSearchTimer=setTimeout(ivSearch,130)};
   $('iv-search-reset').onclick=()=>{form.reset();void ivSearch()};
   $('iv-search-category').append(...ivCategories.map(name=>new Option(name,name)));
+  document.addEventListener('maltrace:code-index',()=>{ivIndexDocuments=null});
   $('iv-keep-tab').onclick=ivTabAdd;
   $('iv-restore-tab').onclick=()=>{
     const state=ivTabState();if(state.open.length>=12){invNotice('Close a tab before restoring one.');return}

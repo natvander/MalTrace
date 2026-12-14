@@ -68,6 +68,10 @@ export async function openSettings(directory){
   for(const id of Object.keys(tools))if(validToolPath(id,saved?.paths?.[id]))paths[id]=saved.paths[id];
   let writing=false;
   return {values,paths,async update(patch,pathPatch){
+    for(const value of [patch,pathPatch]){
+      if(value!==undefined&&(!value||typeof value!=='object'||Array.isArray(value)))
+        throw new AppError(400,'Settings and tool paths must be objects.');
+    }
     if(writing)throw new AppError(409,'A settings update is already in progress.');
     writing=true;
     try{

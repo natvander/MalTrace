@@ -32,6 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
+- Local branch `opencode-investigation` is based on `claude-codehl` (V48) and adds the separate investigation milestones. `investigation-v45` through `investigation-v48` are local checkpoints; V49 is an unfinished handoff. Nothing on this branch was pushed or merged to `main`.
 - Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
 - Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`docs/ROADMAP.md`):
@@ -43,7 +44,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| opencode-investigation | Investigation milestones V45–V49 on top of V48 | Investigation modules/tests, targeted hooks in `web/`, `server/server.mjs`, milestone docs | 21200–21299 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -60,6 +60,13 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — opencode-investigation — Investigation V49 handoff (not finalized)
+- Changed: Settings backup/restore (browser preferences and bounded server values only; excludes credentials, paths, profiles and reports); server rejects malformed settings shapes; report builder loads on demand; global search reuses saved-index metadata until invalidated; detached code viewers no longer accumulate. Case autosave ignores cross-tab refreshes while an edit is pending.
+- Files: `server/local-services.mjs`, `web/index.html`, `web/settings-ui.mjs`, `web/investigations.js`, `web/investigation-navigation.js`, `web/investigation-report.js`, `web/code-highlight.js`, `tests/investigation.cjs`.
+- Tests: `tests/investigation.cjs` passed at 1280, 830, and 390 px on Windows headless Edge, including rejected unsafe settings backup, valid restore, credential-free export scope, and proof the report builder was not requested at startup. Seven `node:test` suites passed 43/43: local-services, server-hardening, compare-regressions, auto-compare-core, sandbox-artifacts, compare-engine and demo-fixtures. The full standalone-browser regression matrix on the final V49 draft was not run.
+- Measurements (three browser runs while tests ran in parallel): server start 316–365 ms; Compare visible 2.76–3.59 s; fixture search 248–276 ms; idle JS heap 5.3 MiB; post-export heap 9.7–26.4 MiB. The print fixture produced 39 pages with embedded images in 808–1,048 ms. These are not isolated process/RAM benchmarks.
+- Next: continue from `opencode-investigation`. Finish full regression and performance checks, image/report/dependency hardening review and desktop-readiness docs; add final verification and checkpoint only after passing. Review remaining scope against the request: tabs restore route, Compare selectors and scroll, not complete state for every viewer; temporary evidence may be unavailable after reload; the report builder uses a bounded graph and only locally supplied CVE context in Threat Intelligence. Live CAPE, real Ghidra and native print were not verified in this work.
 
 ### 2026-12-14 — opencode-investigation — Investigation V48 report builder
 - Changed: configurable case/report builder with section ordering, preview, provenance, print/PDF, JSON and formula-safe CSV in `web/investigation-report.js`.

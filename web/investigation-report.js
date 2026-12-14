@@ -209,13 +209,12 @@ async function rbPrint(){
     delete document.body.dataset.printReport;delete document.body.dataset.investigationPrint;target.replaceChildren();button.disabled=false;
   }
 }
-function initInvestigationReport(){
-  $('rb-open').onclick=()=>rbOpen(invCase());
-  $('rb-from-report').onclick=()=>rbOpen(null);
+export function initInvestigationReport(){
   $('rb-close').onclick=()=>$('report-builder').close();
   $('rb-meta').onsubmit=event=>{event.preventDefault();rbRefresh()};
   $('rb-preview-button').onclick=rbRefresh;
   $('rb-json').onclick=()=>download(rbBuild(),'maltrace-investigation.json');
   $('rb-csv').onclick=rbExportCsv;
   $('rb-pdf').onclick=rbPrint;
+  return rbOpen;
 }
