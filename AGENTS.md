@@ -45,7 +45,8 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-analysis-v54 | V54 Analysis: one Analysis page (Dynamic = Standard + Sandbox, Static = Expert), API timeline table, threat-intel redistribution, five-item navigation | `web/index.html`, `web/sandbox-workspace.js`, `web/threat-intel.js`, `web/replay.js`, new `web/dynamic-analysis.js`, `server/server.mjs` (register file), tests, docs | 21400–21499 | in progress | 2026-12-14 |
+| claude-analysis-v54 | V54 Analysis: one Analysis page (Dynamic = Standard + Sandbox, Static = Expert), API timeline table, threat-intel redistribution, five-item navigation | `web/index.html`, `web/sandbox-workspace.js`, `web/threat-intel.js`, `web/replay.js`, new `web/dynamic-analysis.js`, `server/server.mjs` (register file), tests, docs | 21400–21499 | testing (worktree at 9a27f2d) | 2026-12-14 |
+| claude-ui-v55 | V55 visual redesign: charcoal glass, consistent tables, custom file pickers with drag-and-drop, four-section Settings behind a gear icon, Encyclopedia readability | `web/index.html`, `web/settings-ui.mjs`, `web/encyclopedia.js`, new `web/file-picker.js`, `server/server.mjs` (register file), tests, docs | 21500–21599 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
