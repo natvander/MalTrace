@@ -73,8 +73,7 @@ const {chromium}=require('playwright');
     await p.getByRole('heading',{name:'Compare Findings'}).waitFor();
     const ready=Math.round(performance.now()-navigateAt);
     const mode=p.locator('#settings-analysis-mode');
-    await p.getByRole('link',{name:'Settings',exact:true}).click();
-    await p.getByRole('dialog',{name:'Settings'}).getByText('Processing Location',{exact:true}).click();
+    await p.getByRole('button',{name:'Settings',exact:true}).click();
     await mode.evaluate(node=>node.addEventListener('change',()=>{
       const start=performance.now();
       requestAnimationFrame(()=>requestAnimationFrame(()=>{window.modePaint=performance.now()-start}));
@@ -90,7 +89,7 @@ const {chromium}=require('playwright');
     await dialog.getByText('No matching settings.').waitFor();
     await search.fill('token');
     await dialog.getByText('1 matching settings sections.').waitFor();
-    assert.equal(await dialog.getByText('Dependencies',{exact:true}).isVisible(),false);
+    assert.equal(await dialog.getByText('Storage & Data',{exact:true}).isVisible(),false);
     await search.clear();
     await dialog.getByText('Manage connection profiles').click();
     const credentials=async value=>{

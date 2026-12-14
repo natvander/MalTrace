@@ -44,7 +44,9 @@ const {chromium}=require('playwright');
     assert.equal(await room(),'compare');
     assert.equal(await p.getByRole('combobox',{name:'Analysis mode'}).count(),0);
     // V54: five primary sections; Sandbox is part of Analysis · Dynamic and History is Investigations.
-    for(const name of ['Compare','Analysis','Encyclopedia','Investigations','Settings'])assert.equal(await nav(name).count(),1,name);
+    // V55: Settings is the header gear icon.
+    for(const name of ['Compare','Analysis','Encyclopedia','Investigations'])assert.equal(await nav(name).count(),1,name);
+    assert.equal(await p.getByRole('button',{name:'Settings',exact:true}).count(),1);
     for(const name of ['Sandbox','History'])assert.equal(await nav(name).count(),0,name);
     assert.equal(await p.locator('#auto-compare-tool').isVisible(),true);
     assert.equal(await p.locator('#inspect-functions').isVisible(),true);
@@ -66,10 +68,10 @@ const {chromium}=require('playwright');
     await nav('Analysis').click();
     await p.waitForFunction(()=>document.body.dataset.room==='expert');
 
-    await nav('Settings').click();
+    await p.getByRole('button',{name:'Settings',exact:true}).click();
     const dialog=p.getByRole('dialog',{name:'Settings'});
     await dialog.waitFor();
-    await dialog.getByText('Processing Location',{exact:true}).click();
+    // V55: Processing location is part of General, which opens by default.
     const location=dialog.getByRole('combobox',{name:'Processing location'});
     assert.equal(await location.inputValue(),'local');
     await location.selectOption('remote');

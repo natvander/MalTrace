@@ -32,7 +32,8 @@ const {chromium}=require('playwright');
   await p.goto(base+'/');
   await p.getByRole('heading',{name:'Compare Findings',exact:true}).waitFor();
   assert.equal(await room(),'compare');
-  assert.deepEqual((await p.locator('.main-nav a').allTextContents()).map(t=>t.trim()),['Compare','Analysis','Encyclopedia','Investigations','Settings']);
+  assert.deepEqual((await p.locator('.main-nav a').allTextContents()).map(t=>t.trim()),['Compare','Analysis','Encyclopedia','Investigations']);
+  assert.equal(await p.locator('.header-tools').getByRole('button',{name:'Settings',exact:true}).count(),1,'Settings is the gear icon');
   assert.equal(await nav('Compare').getAttribute('aria-current'),'page');
   for(const [hash,expected,current] of [['#sandbox-title','standard','Analysis'],['#run-title','standard','Analysis'],['#expert-title','expert','Analysis'],
     ['#history-title','history','Investigations'],['#intel-workspace','intel','Investigations'],['#dynamic','standard','Analysis'],['#static','expert','Analysis']]){
