@@ -45,7 +45,8 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-compare-v53 | V53 Compare consolidation: merge Code Evidence into the comparison workspace, one evidence viewer, layout | `web/index.html`, `web/compare-ui.js`, `web/compare-workspace.js`, `web/compare-evidence.js`, `web/compare-insights.js`, `web/code-highlight.js`, `web/code-index-library.js`, tests, docs | 21300–21399 | in progress | 2026-12-14 |
+| claude-compare-v53 | V53 Compare consolidation: merge Code Evidence into the comparison workspace, one evidence viewer, layout | `web/index.html`, `web/compare-ui.js`, `web/compare-workspace.js`, `web/compare-evidence.js`, `web/compare-insights.js`, `web/code-highlight.js`, `web/code-index-library.js`, tests, docs | 21300–21399 | testing (worktree at 8fd7b8b) | 2026-12-14 |
+| claude-analysis-v54 | V54 Analysis: one Analysis page (Dynamic = Standard + Sandbox, Static = Expert), API timeline table, threat-intel redistribution, five-item navigation | `web/index.html`, `web/sandbox-workspace.js`, `web/threat-intel.js`, `web/replay.js`, new `web/dynamic-analysis.js`, `server/server.mjs` (register file), tests, docs | 21400–21499 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
