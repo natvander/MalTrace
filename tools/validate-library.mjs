@@ -99,7 +99,7 @@ if(import.meta.url===new URL(process.argv[1],'file://').href||process.argv[1]?.e
  for(const e of result.errors.slice(0,40))console.log('  error   '+e);
  if(process.argv.includes('--check')){
    let stale=false;
-   try{const current=readFileSync(target,'utf8');const m=/"checkedAt":"(\d{4}-\d{2}-\d{2})"/.exec(current);stale=!m||current!==qualityFile(result,m[1])}catch{stale=true}
+   try{const current=readFileSync(target,'utf8').replace(/\r\n/g,'\n');const m=/"checkedAt":"(\d{4}-\d{2}-\d{2})"/.exec(current);stale=!m||current!==qualityFile(result,m[1])}catch{stale=true}
    if(stale)console.log('  web/library-quality.js is missing or out of date: run node tools/validate-library.mjs');
    process.exitCode=result.errors.length||stale?1:0;
  }else{

@@ -16,7 +16,9 @@ test('bundled library passes every check and the quality file is current',async(
  assert.deepEqual(r.errors,[]);assert.deepEqual(r.duplicates,[]);
  const q=require('../web/library-quality.js');
  assert.equal(q.validatorVersion,v.validatorVersion);assert.match(q.checkedAt,/^\d{4}-\d{2}-\d{2}$/);
- assert.equal(readFileSync(resolve(__dirname,'../web/library-quality.js'),'utf8'),v.qualityFile(r,q.checkedAt),'run node tools/validate-library.mjs');
+ // Line endings depend on the git checkout (CRLF on Windows), so compare content only.
+ const lf=t=>t.replace(/\r\n/g,'\n');
+ assert.equal(lf(readFileSync(resolve(__dirname,'../web/library-quality.js'),'utf8')),v.qualityFile(r,q.checkedAt),'run node tools/validate-library.mjs');
  for(const [uid,p] of Object.entries(q.profiles)){assert.equal(p.passed,p.checks,uid);assert.ok(p.checks>=20,uid+' ran '+p.checks+' checks')}
 });
 
