@@ -44,6 +44,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| opencode-stability | V51 consolidation and V52 evidence persistence | report import and storage, Sandbox, investigation navigation/report, targeted server hooks, tests and release docs | 21300–21399 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
