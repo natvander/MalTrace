@@ -146,14 +146,19 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   const code=p.locator('#code-evidence'), result=code.locator('#code-compare-result');
   await code.getByRole('button',{name:'Open code comparison demo'}).click();
   assert.match(await result.textContent(),/4 \/ 5 aligned instruction slots/);
-  assert.match(await result.getByRole('row').filter({hasText:'Changed operands'}).textContent(),/CMP EDX,0x4.*CMP EDX,0x5/s);
-  assert.match(await result.textContent(),/Similar instruction shape/);
-  await code.getByRole('button',{name:'Pseudocode diff'}).click();
-  const changed=result.getByRole('row').filter({hasText:'Changed pseudocode'});
-  assert.match(await changed.textContent(),/Line 1.*i < 4.*Line 1.*i < 5/s);
-  assert.deepEqual(await changed.locator('mark').allTextContents(),['4','5']);
+  // V48: the aligned diff is shown in the side-by-side code viewer (tests/code-highlight.cjs covers it in depth).
+  const viewer=result.locator('.code-viewer'),lineOf=(side,text)=>viewer.locator('.cv-pane[data-side="'+side+'"] .cv-line').filter({hasText:text});
+  assert.match(await lineOf('b','CMP EDX,0x5').getAttribute('title'),/operands differ/);
+  assert.equal(await lineOf('a','CMP EDX,0x4').getAttribute('data-row'),await lineOf('b','CMP EDX,0x5').getAttribute('data-row'));
+  assert.match(await lineOf('a','ADD EAX,ECX').getAttribute('title'),/^Partial match: Same instruction after normalizing register names/);
+  await viewer.getByRole('tab',{name:'Decompiled C'}).click();
+  const changed=lineOf('a','i < 4');
+  assert.equal(await changed.getAttribute('data-hl'),'partial');
+  assert.equal(await changed.getAttribute('data-row'),await lineOf('b','i < 5').getAttribute('data-row'));
+  assert.deepEqual(await viewer.locator('mark.code-change').allTextContents(),['4','5']);
+  await lineOf('a','total += value').click();
   await code.getByRole('button',{name:'Show mapped assembly for A line 2'}).click();
-  assert.match(await code.locator('.code-mapped').textContent(),/VA 0x140001002.*ADD/);
+  assert.match(await code.locator('.code-mapped').textContent(),/0x140001002.*ADD/);
   if(process.env.MT_GHIDRA_TEST_EXE){
    await code.locator('#code-a-file').setInputFiles(process.env.MT_GHIDRA_TEST_EXE);
    await code.locator('#code-b-file').setInputFiles(process.env.MT_GHIDRA_TEST_EXE);
@@ -168,7 +173,8 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
    await p.waitForFunction(()=>!document.getElementById('code-run').disabled, null,{timeout:120000});
    assert.match(await code.locator('#code-compare-status').textContent(),/Comparison complete/);
    assert.match(await result.textContent(),/fixture_mix.*0x140001020.*fixture_category.*0x140001040/s);
-   await code.getByRole('button',{name:'Pseudocode diff'}).click();
+   await result.locator('.code-viewer').getByRole('tab',{name:'Decompiled C'}).click();
+   await result.locator('.cv-pane[data-side="a"] .cv-line:has(.cv-addr:not(:empty))').first().click();
    const mapped=code.getByRole('button',{name:/Show mapped assembly/});
    assert.ok(await mapped.count()>0);
    await mapped.first().click();

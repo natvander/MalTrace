@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Branch `claude-glass` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V47.
+- Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
 - Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`docs/ROADMAP.md`):
   - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
@@ -59,6 +59,35 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-codehl — V48 code comparison highlighting
+- Changed:
+  - New `web/code-highlight.js`: side-by-side Assembly / Decompiled C viewer.
+    - Line numbers, addresses, function names and evidence source; synchronized scrolling.
+    - Selecting a line reveals its counterpart. Fullscreen.
+  - Line colors: green exact, yellow partial, blue related documented, purple unique, gray unmatched/unavailable. Each also has a gutter glyph.
+  - Colors come only from existing associations: `compareCode()` alignment, `alignEvidence` over two excerpts of a shared finding, Ghidra's line-to-instruction mapping, and a shared finding or ATT&CK technique.
+  - Controls: persistent on/off (`maltrace.code.highlight.v1`), matched-only filter, previous/next match, legend, search. Off keeps the syntax colors.
+  - Used in Code Evidence (replaces the Assembly/Pseudocode diff tables in `compare-ui.js`), the Evidence inspector (`compare-explain.js`; old `codeExcerptView` removed), Why-this-match proofs (`compare-insights.js`) and report-vs-profile cards (`index.html`).
+  - `index.html`: CSS block, caret icons, script tag, footer V48. `server.mjs` registers the file.
+  - Docs: CHANGELOG (V48), METHODOLOGY (color rules), ARCHITECTURE, CONFIGURATION, CLAUDE.md. Scoring is unchanged (engine 1.0.0).
+- Tests:
+  - New `tests/code-highlight.cjs`: on/off, persistence across reload, accuracy (Ghidra demo plus synthetic shared, one-sided and unique excerpts), navigation, tab switching, missing reference code, evidence links, fullscreen and a 2×1500-line listing (~130 ms).
+  - `tests/compare.cjs` was updated to the new Code Evidence layout.
+  - Results at the time of this entry, run as `bash run-all.sh` from the session scratchpad:
+    - node:test 42/42; benchmark exit 0.
+    - At 1280: 19 browser suites passed (analysis-mode through process-graph, alphabetically, including code-highlight, compare, compare-insights, compare-explain, glass-workspace). No failure so far.
+  - Not finished when this was pushed (the user stopped the session):
+    - the rest of the 1280 suites (public-*, reference-library, replay, sandbox-*, settings, static-workbench, threat-intel, v39);
+    - every suite at 830 and 390. The 390 layout was checked only with screenshots;
+    - the 3× repeat of the related suites. **`docs/VERIFICATION.md` has no V48 section yet.**
+- Not verified / known gaps:
+  - Real Ghidra output (`MT_GHIDRA_TEST_EXE` path in `compare.cjs`) was not run.
+  - Fullscreen was tested headless only.
+  - Per-line color meaning reaches screen readers only through the line title and the selection status.
+- Next:
+  - Run all browser suites at 1280/830/390, plus code-highlight, compare, compare-insights, compare-explain, public-compare, glass-workspace and analysis-mode 3× each. Then add the V48 section to `docs/VERIFICATION.md`.
+  - Branch cleanup: every old `claude-*` branch is already contained in `maltrace-v47`. `main` has only one extra AGENTS claim commit. Delete them only with the user's OK; remote deletion is a push.
 
 ### 2026-12-14 — claude-glass / claude-encyclopedia — V46 glass workspace, V47 reference library
 - Changed:

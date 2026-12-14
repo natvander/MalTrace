@@ -60,7 +60,7 @@ Severity, CVSS, analyst ratings and code similarity are never fed into similarit
 | Synthetic | Demo data or reports marked `synthetic`. |
 | Unavailable | The report has no such finding or field. Shown as "Evidence unavailable", never filled in. |
 
-The inspector shows the report excerpt, the report source and timestamp, and the report file hash. It also shows process records and timed events that name the finding, code addresses found in the excerpt, screenshots documented at the finding's event, and references. Code excerpts are never generated. When a report has no code, the inspector says so and links to Expert, where the same file can be disassembled or decompiled.
+The inspector shows the report excerpt, the report source and timestamp, and the report file hash. It also shows process records and timed events that name the finding, code addresses found in the excerpt, screenshots documented at the finding's event, and references. Code excerpts are never generated. When either report supplies code for the finding, both sides appear in one side-by-side code viewer (V48, see "Code highlighting" below). When a report has no code, the inspector says so and links to Expert, where the same file can be disassembled or decompiled.
 
 ## Comparison export
 
@@ -94,3 +94,17 @@ Reports created before V41, by CAPE runs, or by remote retrieval have no report 
 - Findings that were not observed are not the same as absent behavior, so low overlap can reflect missing telemetry.
 - Finding IDs must match exactly. Two reports that describe the same behavior under different IDs do not match.
 - If two reports from the same sample are merged on import, only the first report's integrity record is kept.
+
+## Code highlighting (V48)
+
+The side-by-side code viewer colors each line from an association that already exists. It never scores, and visual resemblance alone never colors a line.
+
+| Color | Meaning | Source of the association |
+|---|---|---|
+| Green `=` | Exact match | Aligned lines with identical text. Report excerpts ignore spacing and `;` / `//` comments. |
+| Yellow `≈` | Partial match | Aligned lines that are identical after replacing numeric constants. Ghidra assembly also normalizes register names and nearby branch targets, as `compareCode()` already did. The differing part is marked. |
+| Blue `↔` | Related documented evidence | A line of a finding both reports document (or that the public profile documents as an ATT&CK technique) without a line-level counterpart, a line aligned only by mnemonic, or a Ghidra line whose documented pseudocode-to-instruction mapping reaches a matched line. |
+| Purple `◆` | Unique evidence | A line of a finding only one report documents. |
+| Gray `·` | Unmatched or unavailable | Ghidra lines with no aligned counterpart and no mapping to a match, or aligned only by mnemonic in a function pair that no finding links. |
+
+Report excerpts are aligned with the same bounded, order-preserving alignment as Compare's sequence alignment (`alignEvidence`). A side without code says so ("Reference code unavailable: …"), and an unavailable excerpt is not evidence that the code differs. The Code Evidence similarity count (`n / m aligned instruction slots`) is unchanged.

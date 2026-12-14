@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 // Layout: browser files in web/, server modules in server/, Ghidra scripts and fixtures at the project root.
 const appRoot=new URL('../',import.meta.url),webRoot=new URL('../web/',import.meta.url);
 const autoFiles=new Map(['/auto-match.mjs','/auto-compare.mjs','/sandbox-ui.mjs','/compare-workspace.js','/settings-ui.mjs',
-  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js','/code-index-library.js','/attack-library.js'].map(path=>[path,readFileSync(new URL('.'+path,webRoot))]));
+  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js','/code-index-library.js','/code-highlight.js','/attack-library.js'].map(path=>[path,readFileSync(new URL('.'+path,webRoot))]));
 const demoImages=new Map([1,2].map(i=>{
  const path='/demo/sandbox-frame-'+i+'.png';
  return [path,readFileSync(new URL('.'+path,webRoot))];

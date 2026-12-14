@@ -430,7 +430,7 @@ function behaviorPanel(a,b,view){
 
 const codeSampleLimit=20*1024*1024;
 const codeSlots={a:null,b:null};
-let codeComparison=null,codeBusy=false,codeView='assembly';
+let codeComparison=null,codeBusy=false;
 const codeReading=new Set();
 function bareAddress(value){
  return typeof value==='string'&&/^(?:0x)?[0-9a-f]{1,16}$/i.test(value)?BigInt('0x'+value.replace(/^0x/i,'')).toString(16):'';
@@ -497,18 +497,6 @@ async function selectCodeFile(id,file){
  }catch(err){setCodeStatus(err.message)}
  updateCodeControls();
 }
-function lineWithChange(text,other,changed){
- const code=el('code');
- if(!changed||typeof other!=='string'){code.textContent=text;return code;}
- let start=0,end=0;
- while(start<Math.min(text.length,other.length)&&text[start]===other[start])start++;
- while(end<Math.min(text.length,other.length)-start&&text[text.length-end-1]===other[other.length-end-1])end++;
- code.append(document.createTextNode(text.slice(0,start)));
- const delta=text.slice(start,text.length-end);
- if(delta)code.append(el('mark','code-change',delta));
- if(end)code.append(document.createTextNode(text.slice(-end)));
- return code;
-}
 function renderCodeDiff(){
  const result=$('code-compare-result');
  result.replaceChildren();
@@ -520,55 +508,11 @@ function renderCodeDiff(){
  summary.append(el('p','muted',a.assembly.length+' instructions A · '+b.assembly.length+' instructions B. Register names and nearby direct branch addresses can be normalized. Immediate constants are kept. This heuristic does not verify equivalent behavior.'));
  if(a.partial||b.partial||a.truncated||b.truncated)summary.append(el('p','muted','At least one export is partial or bounded; coverage is limited to the displayed view.'));
  result.append(summary);
- const toolbar=el('div','toolbar compare-toggle');
- for(const [id,label] of [['assembly','Assembly diff'],['pseudocode','Pseudocode diff']]){
-   const button=el('button','button',label);button.type='button';button.dataset.codeView=id;button.setAttribute('aria-pressed',String(codeView===id));
-   button.onclick=()=>{codeView=id;renderCodeDiff();result.querySelector('[data-code-view="'+id+'"]')?.focus()};
-   toolbar.append(button);
- }
- result.append(toolbar);
  const meta=(side,label)=>label+' · '+side.file+' · '+side.name+' · selected RVA '+side.raw+' · function VA 0x'+side.start;
  result.append(el('p','muted',meta(a,'A')),el('p','muted',meta(b,'B')));
- if(codeView==='pseudocode')result.append(el('p','muted','Line numbers refer to exported pseudocode, not source code. Select a mapped line to highlight its assembly instructions.'));
- const detail=el('p','muted');detail.setAttribute('role','status');
- const highlights=[];
- const renderRows=(diffRows,tab)=>diffRows.map(({x,y,kind})=>{
-   const cell=(r,side,other)=>{
-     const out=el('div','aligned-cell');
-     if(!r){out.append(el('span','muted','—'));return out}
-     if(tab==='assembly'){
-       out.dataset.codeAddress=side+':'+r.address;
-       highlights.push(out);
-       out.append(el('small','muted','Line '+r.line+' · VA 0x'+r.address),lineWithChange(r.text,other?.text,kind==='Changed operands'||kind==='Changed pseudocode'));
-     }else{
-       out.append(el('small','muted','Line '+r.line),lineWithChange(r.text,other?.text,kind==='Changed operands'||kind==='Changed pseudocode'));
-       const addresses=r.addresses;
-       if(addresses.length){
-         const btn=el('button','evidence-jump','Show mapped assembly');btn.type='button';
-         btn.setAttribute('aria-label','Show mapped assembly for '+side+' line '+r.line);
-         btn.onclick=()=>{
-           const set=new Set(addresses.map(a=>side+':'+a));
-           let first=null;
-           for(const el of highlights){const on=set.has(el.dataset.codeAddress);el.classList.toggle('code-mapped',on);if(on&&!first)first=el}
-           map.hidden=false;
-           if(first){first.tabIndex=-1;first.focus();detail.textContent='Mapped '+side+' pseudocode line '+r.line+' to '+addresses.map(a=>'0x'+a).join(', ')+'.'}
-           else detail.textContent='Mapped addresses are outside the displayed assembly snippet.';
-         };
-         out.append(btn,el('small','muted','VA '+addresses.map(a=>'0x'+a).join(', ')));
-       }else out.append(el('small','muted','No mapped instruction'));
-     }
-     return out;
-   };
-   const label=el('span',kind.startsWith('Changed')?'priority-change':'',kind);
-   return [label,cell(x,'A',y),cell(y,'B',x)];
- });
- const map=el('section','code-map');
- map.hidden=true;
- if(codeView==='pseudocode'){
-   result.append(workTable(['Pseudocode change','Sample A','Sample B'],renderRows(diff.pse,'pseudocode')));
-   map.append(cmpHeading('Mapped assembly'),workTable(['Instruction change','Sample A','Sample B'],renderRows(diff.asm,'assembly')));
-   result.append(detail,map);
- }else result.append(workTable(['Instruction change','Sample A','Sample B'],renderRows(diff.asm,'assembly')));
+ result.append(el('p','muted','Decompiled C line numbers refer to exported pseudocode, not source code. Select a C line to see the instructions Ghidra maps to it.'));
+ // V48: side-by-side viewer with line-level evidence colors (code-highlight.js). compareCode() is unchanged.
+ result.append(codeHlViewer(codeHlGhidraSpec(codeComparison)));
 }
 function openCodeDemo(){
  const make=(name,start,reg,count)=>{
@@ -580,7 +524,7 @@ function openCodeDemo(){
  };
  const a=make('Synthetic A','0x140001000','ECX',4);
  const b=make('Synthetic B','0x150001000','EDI',5);
- codeComparison={a,b,diff:compareCode(a,b),demo:true};codeView='assembly';
+ codeComparison={a,b,diff:compareCode(a,b),demo:true};
  setCodeStatus('Illustrative snippets · no executable was opened.');renderCodeDiff();
 }
 function wireCodeCompare(){
@@ -617,7 +561,7 @@ function wireCodeCompare(){
          samples.push(sampleCode(slot.name,'0x'+raw.toUpperCase(),out));
        }catch(err){throw Error('Sample '+id.toUpperCase()+': '+err.message)}
      }
-     const [a,b]=samples;codeComparison={a,b,diff:compareCode(a,b)};codeView='assembly';
+     const [a,b]=samples;codeComparison={a,b,diff:compareCode(a,b)};
      renderCodeDiff();setCodeStatus('Comparison complete.');
    }catch(err){setCodeStatus(err.message)}
    finally{codeBusy=false;updateCodeControls()}

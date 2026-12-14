@@ -92,7 +92,8 @@ function proofPreview(panel,items){
    for(const [name,value] of item.proof){const line=el('p','evidence-path');line.append(el('strong','',name+': '),value);box.append(line)}
    // Code excerpts supplied by either report, side by side and labeled with their owner.
    const codes=(item.code||[]).filter(([r,f])=>f?.code);
-   if(codes.length&&typeof codeExcerptView==='function'){box.open=true;const pair=el('div','code-pair');for(const [r,f] of item.code){const side=el('div','code-side');side.append(el('h5','code-owner',r.name),codeExcerptView(r,f)||el('p','muted','No code excerpt in this report for this finding.'));pair.append(side)}box.append(pair)}
+   // V48: both owners' excerpts in one side-by-side viewer with evidence highlighting (code-highlight.js).
+   if(codes.length&&typeof codeHlFindingViewer==='function'){box.open=true;const [[q,a],[r,b]]=item.code;box.append(codeHlFindingViewer(q,a,r,b))}
    panel.append(box);
  }
  if(items.length>cap)panel.append(el('p','muted','Showing '+cap+' of '+items.length+' matches. The score includes every match.'));

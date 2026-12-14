@@ -1,5 +1,35 @@
 # Changelog
 
+## V48: code comparison highlighting
+
+- **Side-by-side code viewer** (`web/code-highlight.js`):
+  - Assembly and Decompiled C tabs, with line numbers, instruction addresses when the source gives them, function names and the evidence source of each side.
+  - The two sides scroll together line for line. Selecting a line selects its aligned counterpart and scrolls it into view.
+  - The viewer can open full screen, using the Fullscreen API, or an in-page overlay where the API is unavailable.
+- **Line-level evidence colors** (Wireshark-style coloring rules, like the V47 tactic colors):
+  - green: exact match;
+  - yellow: partial match;
+  - blue: related documented evidence;
+  - purple: unique evidence;
+  - gray: unmatched or unavailable.
+  - Each color is a translucent background with a left rule and a gutter glyph (`=` `≈` `↔` `◆` `·`), so syntax colors stay readable and color is never the only cue.
+  - Colors come only from associations that already exist: the `compareCode()` alignment, the same alignment over two reports' excerpts of a shared finding, Ghidra's pseudocode-to-instruction mapping, and a shared finding or ATT&CK technique. Rules are listed in METHODOLOGY.md.
+- **Controls:**
+  - a persistent **Highlighting on/off** switch;
+  - **Show all code / Show matched evidence only**;
+  - **Previous match / Next match**;
+  - a color legend;
+  - search within the displayed code.
+  - Settings are kept in `maltrace.code.highlight.v1` and apply to every viewer. Off keeps the new syntax colors and hides the evidence colors.
+- **Where it appears:**
+  - **Code Evidence** (Ghidra function pairs): replaces the Assembly diff / Pseudocode diff tables. **Show mapped assembly** now appears after selecting a C line.
+  - **Evidence inspector:** one viewer for both reports' excerpts.
+  - **Why this match?** proofs.
+  - **Report vs. public profile** cards: the profile side says "Reference code unavailable: public ATT&CK profiles document techniques, not executable code."
+- **Evidence integration:** each viewer lists the comparison finding, evidence references, the documented ATT&CK association, and report provenance. Missing code is stated per side ("Reference code unavailable: …").
+- **Unchanged:** the scoring engine (1.0.0), the Code Evidence similarity count, CSP and server hardening. The server only registers the new static file.
+- **Tests:** new `tests/code-highlight.cjs`; `tests/compare.cjs` follows the new Code Evidence layout.
+
 ## V47: Encyclopedia and ATT&CK reference library
 
 - **ATT&CK data:**

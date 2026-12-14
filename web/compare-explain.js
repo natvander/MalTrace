@@ -7,17 +7,6 @@ const xIcon=name=>{const s=document.createElementNS('http://www.w3.org/2000/svg'
  const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#ph-'+name);s.append(u);return s};
 const xKind=f=>f.source==='static'?'Static':'Behavioral';
 const xRefVersion=()=>'MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'unavailable');
-// Code excerpt view: only code the report itself supplies (finding.code). Nothing is generated or inferred.
-function codeExcerptView(r,f){
- const c=f?.code;if(!c)return null;
- const box=el('div','code-excerpt');
- const head=el('p','code-origin');head.append(el('strong','',(c.function||'Function')+(c.address?' · '+c.address:'')),document.createTextNode(' · '+c.origin));
- box.append(head);
- if(r?.demo||r?.synthetic)box.append(el('p','code-flag','Simulated excerpt: written for demonstration, not decompiled from a real file.'));
- if(c.assembly){box.append(el('h5','','Assembly'));const pre=el('pre','code-surface code-asm',c.assembly);pre.tabIndex=0;pre.setAttribute('aria-label','Assembly excerpt');box.append(pre)}
- if(c.pseudocode){box.append(el('h5','','C pseudocode'));const pre=el('pre','code-surface code-c',c.pseudocode);pre.tabIndex=0;pre.setAttribute('aria-label','C pseudocode excerpt');box.append(pre)}
- return box;
-}
 // Evidence classes, from strongest to weakest, as shown to the analyst.
 function evidenceClass(r,f){
  if(r.demo||r.synthetic)return {id:'synthetic',label:'Synthetic',why:'Invented fixture or demo data.'};
@@ -115,12 +104,14 @@ function evidenceInspectorPanel(query,row){
  const pick=el('select');pick.setAttribute('aria-label','Finding to inspect');
  for(const [k,v] of [...all].sort((x,y)=>(x[1].a&&x[1].b?0:1)-(y[1].a&&y[1].b?0:1)||x[0].localeCompare(y[0])))
    pick.append(new Option(((v.a&&v.b)?'Shared · ':v.a?'Sample only · ':'Reference only · ')+(v.a||v.b).label,k));
- const out=el('div','inspector-grid');
- const show=k=>{const v=all.get(k);if(!v)return;pick.value=k;out.replaceChildren(inspectSide(query,v.a,(v.a||v.b)),inspectSide(row.r,v.b,(v.a||v.b)))};
+ const out=el('div','inspector-grid'),codeBox=el('div','inspector-code');
+ // V48: code excerpts of either report in one side-by-side viewer with evidence highlighting.
+ const show=k=>{const v=all.get(k);if(!v)return;pick.value=k;out.replaceChildren(inspectSide(query,v.a,(v.a||v.b)),inspectSide(row.r,v.b,(v.a||v.b)));
+   codeBox.replaceChildren();if((v.a?.code||v.b?.code)&&typeof codeHlFindingViewer==='function')codeBox.append(codeHlFindingViewer(query,v.a,row.r,v.b))};
  pick.onchange=()=>show(pick.value);
  inspectFinding=k=>{show(k);box.scrollIntoView({block:'start'});pick.focus({preventScroll:true})};
  if(!all.size)box.append(el('p','sb-unavailable','Evidence unavailable: no findings under this filter.'));
- else{box.append(pick,out);show(pick.options[0].value)}
+ else{box.append(pick,out,codeBox);show(pick.options[0].value)}
  return box;
 }
 function inspectSide(r,f,ref){
@@ -146,7 +137,7 @@ function inspectSide(r,f,ref){
  else card.append(el('p','muted','Evidence unavailable: no timed event in this report matches the finding.'));
  const addr=[...new Set((f.evidence.match(/\b0x[0-9a-f]{4,16}\b/gi)||[]))].slice(0,4);
  card.append(el('h5','','Code location'));
- const code=codeExcerptView(r,f);if(code)card.append(code);
+ if(f.code)card.append(el('p','',(f.code.function||'Function')+(f.code.address?' · '+f.code.address:'')+' · the code excerpt is shown in the side-by-side code viewer below.'));
  else if(addr.length){const p=el('p','',addr.join(' · ')+' · ');const go=el('a','','Open Expert to view assembly or pseudocode');go.href='#expert-title';p.append(go,document.createTextNode(' (requires the same file to be opened there).'));card.append(p)}
  else card.append(el('p','muted','Evidence unavailable: the report records no code address or code excerpt for this finding.'));
  const shots=sandboxScreens(r);
