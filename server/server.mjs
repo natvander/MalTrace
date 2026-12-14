@@ -352,6 +352,11 @@ const server=createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  // V60: anti-framing and referrer controls at the HTTP level. The page's CSP is a <meta> tag, which cannot carry
+  // frame-ancestors; Sec-Fetch-Site already blocks cross-site frames in current browsers, this covers the rest.
+  res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Content-Security-Policy',"frame-ancestors 'none'");
+  res.setHeader('Referrer-Policy','no-referrer');
   try{
     if(req.headers.host!==host+':'+port||(req.headers['sec-fetch-site']&&
       !['same-origin','none'].includes(req.headers['sec-fetch-site'])))throw new AppError(403,'Open the dashboard from the local MalTrace address.');

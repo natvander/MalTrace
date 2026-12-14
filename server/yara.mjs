@@ -14,13 +14,36 @@ const ident=/^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 // yr / yr.exe is the YARA-X command line; anything else is treated as classic YARA (yara, yara64).
 export const yaraFlavor=file=>/^yr(?:\.exe)?$/i.test(basename(file||''))?'yara-x':'yara';
 
+// Linear scan (no backtracking regex): each "include" token skips whitespace and comments by jumping to precomputed
+// comment ends, so crafted input cannot make the check slow.
+export function hasYaraInclude(text){
+ const ends=(needle)=>{const out=[];for(let i=text.indexOf(needle);i>=0;i=text.indexOf(needle,i+1))out.push(i);return out};
+ const closes=ends('*/'),lines=ends('\n');
+ const next=(list,from)=>{let lo=0,hi=list.length;while(lo<hi){const m=(lo+hi)>>1;if(list[m]<from)lo=m+1;else hi=m}return lo<list.length?list[lo]:-1};
+ const word=/[A-Za-z0-9_]/;
+ for(let at=text.indexOf('include');at>=0;at=text.indexOf('include',at+7)){
+   if(at>0&&word.test(text[at-1])||word.test(text[at+7]??''))continue;
+   let p=at+7;
+   for(;;){
+     while(p<text.length&&/\s/.test(text[p]))p++;
+     if(text.startsWith('/*',p)){const q=next(closes,p+2);if(q<0)break;p=q+2;continue}
+     if(text.startsWith('//',p)){const q=next(lines,p);if(q<0)break;p=q+1;continue}
+     if(text[p]==='"')return true;
+     break;
+   }
+ }
+ return false;
+}
 // Rules may not pull in other local files: an include would make the scan depend on files the analyst did not choose.
 export function checkYaraRules(bytes){
   if(!bytes.length)throw new AppError(400,'Choose a YARA rule file.');
   if(bytes.length>yaraRulesLimit)throw new AppError(413,'Choose a YARA rule file up to 1 MiB.');
   const text=bytes.toString('utf8');
   if(text.includes('\u0000')||!Buffer.from(text,'utf8').equals(bytes))throw new AppError(415,'The YARA rule file must be UTF-8 text.');
-  if(/^\s*include\s+"/m.test(text))throw new AppError(400,'Rule files with include statements are not supported. Combine the rules into one file.');
+  // V60: YARA allows comments and line breaks between tokens, so an include can follow a comment on the same line
+  // ("/* x */ include ..."). Reject the keyword followed by a quoted path after any whitespace or comments, anywhere.
+  // A rule string that merely contains such text is also rejected; that is the safe direction.
+  if(hasYaraInclude(text))throw new AppError(400,'Rule files with include statements are not supported. Combine the rules into one file.');
   if(!/\brule\s+[A-Za-z_]/.test(text))throw new AppError(400,'The file contains no YARA rule.');
   return text;
 }
