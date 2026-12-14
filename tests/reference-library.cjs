@@ -128,7 +128,7 @@ async function catalog(){
   await article.locator('.attack-matrix .attack-cell[data-technique-id="'+tech.id+'"]').first().click();
   const inspector=article.getByRole('region',{name:'Technique evidence inspector'});
   await inspector.getByRole('heading',{name:tech.id+' · '+tech.name}).waitFor();
-  assert.match(await inspector.textContent(),/Published usage:.*ATT&CK technique description:.*Detection strategies:.*Mitigations:.*Sources:/s);
+  assert.match(await inspector.textContent(),/Why it is listed for .*Potential impact: .*general meaning of the tactic.*ATT&CK technique description:.*Detection strategies:.*Mitigations:.*Sources:/s);
   assert.equal(await article.locator('tr.tech-linked').count(),await article.locator('tr[data-technique-id="'+tech.id+'"]').count());
   assert.ok(await article.locator('.attack-cell.tech-linked').count()>=1);
   assert.equal(await article.locator('.attack-cell.tech-linked:not([data-technique-id="'+tech.id+'"])').count(),0);

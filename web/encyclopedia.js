@@ -538,6 +538,8 @@ function renderEncyclopedia(route,focus){
    sectionTitle('Screenshot evidence');
    article.append(el('p','sb-unavailable','Evidence unavailable: no documented screenshots are bundled for this entry.'));
    if(typeof encyclopediaIntelSection==='function'){sectionTitle('Intelligence from your workspace');article.append(encyclopediaIntelSection(item,report))}
+   if(report){sectionTitle('Related profiles');article.append(relatedProfiles(item,report))}
+   if(report){sectionTitle('Sources and review');article.append(profileReview(item,report,references,published))}
    sectionTitle('References');
    const list=el('ol','encyclopedia-refs');
    for(const [url,label] of references){
@@ -579,6 +581,14 @@ function attackMatrix(item,report,select){
  }
  return grid;
 }
+// V59: a general statement of what each ATT&CK tactic means for a defender. It describes the tactic, not this profile.
+const tacticImpact={'Reconnaissance':'Information gathered before an intrusion that can shape later targeting.','Resource Development':'Infrastructure, accounts or tools prepared for later operations.',
+ 'Initial Access':'A first foothold on a system or network.','Execution':'Adversary-controlled code running on the system.','Persistence':'Access that survives restarts, logoffs or credential changes.',
+ 'Privilege Escalation':'Higher permissions than the initial foothold had.','Defense Evasion':'Activity hidden from defenders and their tools.','Stealth':'Activity hidden from defenders and their tools.',
+ 'Defense Impairment':'Defensive controls weakened or disabled.','Credential Access':'Account credentials exposed for reuse.','Discovery':'Knowledge of the system and network that guides next steps.',
+ 'Lateral Movement':'Access extended to other systems.','Collection':'Data of interest gathered for later use or theft.','Command and Control':'Remote communication with, and control of, compromised systems.',
+ 'Exfiltration':'Data moved out of the environment.','Impact':'Reduced availability or integrity of systems and data.',
+ 'Evasion':'Activity hidden from operators and safety systems.','Inhibit Response Function':'Safety and protection functions prevented from responding.','Impair Process Control':'Physical process control manipulated or disrupted.'};
 function selectProfileTechnique(article,item,id,inspector,sourceNumbers){
  const row=item.report.techniques.find(t=>t.id===id);if(!row)return;
  for(const n of article.querySelectorAll('[data-technique-id],[data-behavior-technique]'))
@@ -586,7 +596,9 @@ function selectProfileTechnique(article,item,id,inspector,sourceNumbers){
  const lib=techniqueLibrary(id);
  inspector.replaceChildren(el('h4','',id+' · '+row.name));
  const tags=el('p','');row.tactics.forEach(t=>tags.append(tacticChip(t),' '));inspector.append(tags);
- const use=el('p','');use.append(el('strong','','Published usage: '),document.createTextNode(publishedTechniqueUse(item,row)??documentedTechniqueUse(item,row)));inspector.append(use);
+ const use=el('p','');use.append(el('strong','','Why it is listed for '+item.name+': '),document.createTextNode(publishedTechniqueUse(item,row)??documentedTechniqueUse(item,row)));inspector.append(use);
+ const impacts=[...new Set(row.tactics.map(t=>tacticImpact[t]).filter(Boolean))];
+ const imp=el('p','');imp.append(el('strong','','Potential impact: '),document.createTextNode(impacts.length?impacts.join(' '):'No general statement for this tactic.'),el('span','muted',' (general meaning of the tactic, not a finding about this profile)'));inspector.append(imp);
  if(lib){
    inspector.append(el('p','muted','ATT&CK technique description: '+lib.description));
    inspector.append(el('p','',lib.detection.length?'Detection strategies: '+lib.detection.map(([d,n])=>(d?d+' ':'')+n).join(' · '):'Detection strategies: none listed in this snapshot.'));
@@ -647,9 +659,11 @@ function cveList(report){
 function encyclopediaFilter(){
  const search=$('encyclopedia-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const kind=$('encyclopedia-kind').value, platform=$('encyclopedia-platform')?.value??'';
+ const tq=($('encyclopedia-technique')?.value??'').trim().toLowerCase();
+ const techMatch=item=>!tq||(item.report?.techniques??[]).some(t=>/^t\d/.test(tq)?t.id.toLowerCase().startsWith(tq):t.name.toLowerCase().includes(tq));
  const found=encyclopedia.filter(item=>{
    const terms=[item.name,item.uid,item.kind,item.year,item.aliases,item.platform,item.summary].join(' ').toLowerCase();
-   return (!kind||item.kind===kind)&&(!platform||(item.report?.platforms??[]).includes(platform))&&search.every(x=>terms.includes(x));
+   return (!kind||item.kind===kind)&&(!platform||(item.report?.platforms??[]).includes(platform))&&techMatch(item)&&search.every(x=>terms.includes(x));
  });
  const total=found.filter(x=>x.uid).length;
  $('encyclopedia-count').textContent=total+' malware '+(total===1?'report':'reports')+
@@ -665,6 +679,40 @@ function encyclopediaFilter(){
    cards.append(card);
  }
 }
+// V59: public profiles that document the most of the same Enterprise techniques (Jaccard), as a reading aid.
+function relatedProfiles(item,report){
+ const box=el('div');
+ const mine=new Set(report.techniques.filter(t=>t.domain==='Enterprise').map(t=>t.id));
+ const rows=encyclopedia.filter(x=>x.uid&&x.uid!==item.uid&&x.report).map(x=>{const other=new Set(x.report.techniques.filter(t=>t.domain==='Enterprise').map(t=>t.id));
+   let shared=0;for(const t of mine)if(other.has(t))shared++;return {x,shared,j:shared/(mine.size+other.size-shared||1)}})
+   .filter(r=>r.shared>=3).sort((a,b)=>b.j-a.j||b.shared-a.shared||a.x.name.localeCompare(b.x.name)).slice(0,6);
+ if(!rows.length){box.append(el('p','muted','No other bundled profile documents three or more of the same Enterprise techniques.'));return box}
+ const {wrapper,body}=reportTable(['Profile','Category','Shared techniques','Overlap']);wrapper.setAttribute('aria-label','Related profiles');
+ for(const r of rows){const a=el('a','',r.x.name);a.href='#encyclopedia/'+encyclopediaId(r.x.uid);const td=el('td');td.append(a);
+   const tr=el('tr');tr.append(td,el('td','',r.x.report.category||r.x.kind||'—'),el('td','mono',String(r.shared)),el('td','mono',Math.round(r.j*100)+'%'));body.append(tr)}
+ box.append(wrapper,el('p','muted','Overlap of documented ATT&CK Enterprise techniques between public profiles (Jaccard). Common techniques make unrelated software overlap; this is a reading aid, not a relationship or attribution.'));
+ return box;
+}
+// V59: where the profile's data comes from, how current it is, and the automated source checks it passed.
+function profileReview(item,report,references,published){
+ const box=el('div','profile-review');
+ const q=typeof libraryQuality!=='undefined'?libraryQuality:null,qp=q?.profiles?.[item.uid];
+ const dl=el('dl','detail-list');const row=(k,v)=>{const d=el('div');d.append(el('dt','',k),el('dd','',v));dl.append(d)};
+ row('ATT&CK software ID',item.uid+' · object version '+(report.version||'not stated'));
+ row('Aliases',report.aliases?.length?report.aliases.join(', '):'None listed in ATT&CK');
+ row('Category',(report.category||'Unclassified')+' · '+(categorySourceLabel[report.categorySource]||report.categorySource));
+ row('Platforms',report.platforms?.join(', ')||'Not stated');
+ row('First documented',report.discovery||'Not stated in the ATT&CK description');
+ row('ATT&CK object',report.created?'created '+report.created+' · modified '+report.modified:'Dates not recorded');
+ row('Source release','MITRE ATT&CK Enterprise '+attackReportSources.Enterprise.version+(attackReportSources.Enterprise.released?' · released '+attackReportSources.Enterprise.released:''));
+ const dated=[...references.keys()].filter(u=>published.has(u)).length;
+ row('References',references.size+' · '+dated+' with a publication date');
+ row('Last reviewed',qp?q.checkedAt+' · automated source check (validator '+q.validatorVersion+'): '+qp.passed+' of '+qp.checks+' checks passed':'Not checked: run node tools/validate-library.mjs');
+ box.append(dl);
+ if(qp?.warnings?.length){const ul=el('ul');qp.warnings.forEach(w=>ul.append(el('li','',w)));box.append(el('p','muted','Source notes:'),ul)}
+ box.append(el('p','muted','The automated check confirms identifiers, references, dates and that summaries, discovery dates and CVEs appear in the ATT&CK text they were taken from. It is not an analyst review of the underlying reporting.'));
+ return box;
+}
 function initEncyclopedia(){
  const filter=$('encyclopedia-kind');
  for(const kind of [...new Set(encyclopedia.map(x=>x.kind))].sort()){
@@ -676,6 +724,12 @@ function initEncyclopedia(){
  platform.append(Object.assign(el('option','','All platforms'),{value:''}));
  for(const p of [...new Set(encyclopedia.flatMap(x=>x.report?.platforms??[]))].sort())platform.append(Object.assign(el('option','',p),{value:p}));
  platformLabel.append(platform);filter.closest('label').after(platformLabel);platform.onchange=encyclopediaFilter;
+ // V59: technique filter (ID prefix or name), e.g. T1486, T1059 or "registry run".
+ const techLabel=el('label','field','Technique'),tech=el('input');tech.id='encyclopedia-technique';tech.type='search';tech.placeholder='T1486 or technique name';tech.maxLength=80;
+ tech.setAttribute('list','encyclopedia-technique-list');const dlist=el('datalist');dlist.id='encyclopedia-technique-list';
+ for(const [id,name] of Object.entries(typeof attackTechniqueCatalog!=='undefined'?attackTechniqueCatalog:{}).filter(([id])=>encyclopedia.some(x=>x.report?.techniques.some(t=>t.id.toLowerCase()===id))).slice(0,600))
+   dlist.append(Object.assign(el('option'),{value:id.toUpperCase(),label:name}));
+ techLabel.append(tech,dlist);platformLabel.after(techLabel);tech.oninput=encyclopediaFilter;
  $('encyclopedia-search').oninput=encyclopediaFilter;
- $('encyclopedia-reset').onclick=()=>{$('encyclopedia-search').value='';filter.value='';platform.value='';encyclopediaFilter();$('encyclopedia-search').focus()};
+ $('encyclopedia-reset').onclick=()=>{$('encyclopedia-search').value='';filter.value='';platform.value='';tech.value='';encyclopediaFilter();$('encyclopedia-search').focus()};
 }

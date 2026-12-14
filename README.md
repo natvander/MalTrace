@@ -97,6 +97,13 @@ Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting e
 - **Benchmark results** (link in the Compare header, `#benchmark`) runs the engine on a labeled synthetic dataset in your browser. It shows precision, recall, F1, false positive rate, Top-1/Top-5 retrieval, a confusion matrix, the score distribution, timing and reproducibility, and exports them as JSON or CSV. These are synthetic results, not real-world accuracy.
 - Details: [METHODOLOGY.md](docs/METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](docs/BENCHMARK.md) (dataset, method and measured results).
 
+## V56–V59 at a glance
+
+- **Compare** opens with a **Match summary**: shared findings, the differences that lower the score most, related ATT&CK techniques, defensive recommendations from the bundled ATT&CK data, and what the evidence supports or cannot establish. Engine **1.1.0** counts the same ATT&CK technique reported at parent and sub-technique level (T1059 vs T1059.001) as a half match; the 1.0.0 engine is kept as the benchmark baseline. **Overlap of smaller report** sits beside similarity. The ranking shows each reference's evidence coverage.
+- **Evidence inspector:** select a finding (Match summary, Compare's Evidence inspector, or Findings in Dynamic analysis) to see its provenance, code excerpt, API calls, processes, network, files, registry, screenshots, ATT&CK reference and guidance in one panel, with links to the other workspaces and Add to case. Links are marked **Documented** (the finding's own source record) or **Text match**.
+- **Long timelines** render as you scroll (10,000 events stay responsive). The process graph has **Find by name or PID** and **Fullscreen**.
+- **Encyclopedia:** technique filter, **Related profiles**, **Sources and review** with the date and result of an automated source check (`node tools/validate-library.mjs`), and the potential impact of each technique's tactic.
+
 ## V54 at a glance
 
 The navigation has four sections: **Compare** (the landing page), **Analysis**, **Encyclopedia** and **Investigations**. The header keeps **Global search**, **Cases**, the **Setup Guide** and the **Settings** gear (V55). Settings has four groups: **General**, **Analysis Setup** (tool paths and remote connections, with one **Check setup**), **Storage & Data** and **About & Diagnostics**; resource limits are automatic, with optional overrides under **Advanced limits**. File pickers accept drag-and-drop, and you can drop reports on Compare, a CAPE JSON report on Dynamic analysis and an executable on Static analysis.
