@@ -23,7 +23,7 @@ const {chromium}=require('playwright');
    const detail=p.getByRole('region',{name:'Comparison details'});
    assert.equal(await detail.getByRole('heading',{name:'Why this match?'}).isVisible(),true);
    const metrics=await detail.locator('.compare-metrics').boundingBox();
-   assert.ok(metrics.y<840,'initial comparison metrics should start in the first viewport');
+   assert.ok(metrics.y<840,'initial comparison metrics should start in the first viewport (top '+Math.round(metrics.y)+' px)');
     assert.ok(await p.locator('#rank .result').count());
     const support=detail.locator('.report-modules');
     const summary=support.locator('summary').first();
