@@ -1,5 +1,28 @@
 # Changelog
 
+## V46: full-width glass workspace
+
+- **Full width:** every room (Compare, Standard and Expert Analysis, Sandbox, Threat Intelligence, Encyclopedia, History, Demo Center, Benchmark) uses the viewport width with a 10–24 px gutter. Settings widens to 1280 px.
+- **Glass design system** (`<style id="glass-workspace">` in `web/index.html`):
+  - top-level panels are dark tinted frosted glass: translucent background, 16 px blur, a thin translucent border, an edge highlight and a soft sheen;
+  - nested panels use a light tint without blur, so blur is never stacked;
+  - where `backdrop-filter` is unsupported, panels fall back to near-opaque.
+  - The animated aura and wireframe stay visible behind the panels. Compare stays blue, Standard green, Expert red, and the hue transitions smoothly between rooms (`@property --h`; off under reduced motion). Demo Center, Benchmark and History use the Compare aura.
+- **Fewer accordions:** these now show immediately as sections with headings:
+  - Automatic Code Compare, Code Evidence and My library;
+  - Analyst review, Process branches and timeline, Report source and metadata, Recorded events, Aligned steps and the Shared/Only-in lists in Compare;
+  - the Analysis expert details, evidence categories and API timeline;
+  - Threat intelligence blocks and Intel correlations, Demo Center expected observations, and the Sandbox process graph (still behind a disclosure above 150 processes).
+  - Disclosures remain for long or alternate views and advanced filters: Filters and demos, process list, full report explorer, imports, CAPA rules, methodology, graph options and Settings groups (which gate live hardware polling).
+- **Denser layout:**
+  - evidence rows sit in a full-width multi-column grid instead of one card each;
+  - a single report side spans the row;
+  - nested blocks become divided sections;
+  - tables use tabular numbers and sticky headers;
+  - code viewers and the evidence graph are taller;
+  - the Compare reference list is sticky.
+- **Fixed during testing:** `backdrop-filter` makes each panel a stacking context, so the reference search popup was hidden under the sticky reference list. The panel that holds focus or an open popup is now lifted above its neighbors. Headings that receive focus from navigation no longer show a focus box.
+
 ## V45: reusable code indexes
 
 - **Saved code indexes** (`code-index-library.js`): every function index made with local Ghidra (Static Workbench → Index functions, or Automatic Code Compare) is kept in this browser's IndexedDB (`maltrace-code-index`), keyed by the executable's SHA-256.
