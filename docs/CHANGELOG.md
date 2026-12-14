@@ -1,5 +1,26 @@
 # Changelog
 
+## V47: Encyclopedia and ATT&CK reference library
+
+- **ATT&CK data:**
+  - The bundled Enterprise and ICS v20.1 (released 2026-11-05) is still the latest official release.
+  - The downloaded STIX files match the bundled SHA-256 digests exactly, so the data was regenerated from the same release rather than upgraded.
+  - The release date is now recorded, and the tactic order comes from the official matrices (v20 renamed Defense Evasion to Stealth and added Defense Impairment).
+- **Profiles: 50 → 120.** `tools/build-attack-catalog.py` keeps the 50 curated profiles unchanged and adds the 70 best-documented malware families (at least 20 active Enterprise mappings).
+  - Each profile records its classification source, coverage (limited below 10 Enterprise mappings), the discovery sentence when ATT&CK states one, CVEs named in the ATT&CK text, dated campaigns and reference publication dates.
+  - Derived categories come only from what the first sentence says the software *is*.
+  - Technique sources are stored as positions in the reference list (eager file: 694 KB for 120 profiles).
+- **New `web/attack-library.js`** (about 0.8 MB, loaded on demand): background descriptions, per-technique usage text, technique descriptions, detection strategies and mitigations for the 432 techniques used.
+- **Encyclopedia:**
+  - evidence availability (published, observed, educational illustration, unavailable);
+  - an ATT&CK matrix with semantic tactic colors and an Evidence inspector;
+  - a campaign timeline, detection guidance, mitigations and relevant CVEs;
+  - sortable tables with sticky headers, a platform filter, full-width articles, and dated references.
+- **Compare:** category and platform filters for public references; limited-coverage labels; selecting a technique highlights it across the comparison. Scoring is unchanged (engine 1.0.0).
+- **Tests:**
+  - new `tests/reference-library.cjs` covers dataset consistency, the on-demand library, standardized sections, linked highlighting, sorting, Compare filters, bookmarks and render time;
+  - Encyclopedia, public-compare and public-bookmarks tests now take the profile count from the catalog.
+
 ## V46: full-width glass workspace
 
 - **Full width:** every room (Compare, Standard and Expert Analysis, Sandbox, Threat Intelligence, Encyclopedia, History, Demo Center, Benchmark) uses the viewport width with a 10–24 px gutter. Settings widens to 1280 px.

@@ -44,7 +44,7 @@ node tests/compare-workspace.cjs
 
 Browser test env vars: `MT_TEST_WIDTH` (release checks use 1280, 830 and 390), `CHROME_PATH` (custom Chromium/Edge), `MT_TEST_PORT`. Each browser test spawns its own `server/server.mjs` on a test port with `MALTRACE_CAPE_URL`/`TOKEN` blanked, and often sets a temporary `MALTRACE_DATA_DIR`. Most tests block external network requests and fail on uncaught page errors. CAPE, remote servers and Ghidra are always mocks or fixtures (fake launcher `.bat`, loopback CAPE). `MALTRACE_REMOTE_LOOPBACK=1` allows loopback remote profiles for mocks.
 
-To regenerate the ATT&CK data: `python tools/build-attack-catalog.py <enterprise-stix.json> <ics-stix.json>`. This rewrites `web/attack-catalog.js` and `web/attack-reports.js`, which are generated and very large. Do not hand-edit them.
+To regenerate the ATT&CK data: `python tools/build-attack-catalog.py <enterprise-stix.json> <ics-stix.json>`. This rewrites `web/attack-catalog.js`, `web/attack-reports.js` and the on-demand `web/attack-library.js` (V47: 50 curated profiles from `tools/profile-editorial.txt` plus the best-documented ATT&CK malware up to `--total`, default 120). They are generated and very large. Do not hand-edit them. Official STIX bundles: https://github.com/mitre-attack/attack-stix-data.
 
 ## Architecture
 

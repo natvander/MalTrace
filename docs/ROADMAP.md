@@ -21,6 +21,12 @@ The Connections graph is a dynamic report view. It does not represent static cod
 - Evaluate showing known function calls and exporting pseudocode in bulk.
 - Code similarity: extend the runtime-routine filter in `auto-match.mjs` beyond MSVC CRT names (MinGW `__mingw_*`, `__do_global_*`, `__gcc_*`, …). A V45 check with real Ghidra found MinGW startup code among the top matched pairs. This changes code-similarity scores, so validate it on the benign fixtures first.
 
+### Reference library
+
+- Linked technique highlighting covers the Encyclopedia page and the Compare detail. It does not yet reach the evidence graph or carry a selection from Compare into the Encyclopedia.
+- 12 of the 70 added profiles are "Unclassified" because their ATT&CK description does not state a category; a curated entry in `tools/profile-editorial.txt` would classify them.
+- ATT&CK carries no indicators or screenshots; adding them needs a separate, cited source.
+
 ### Performance
 
 - `attack-reports.js` (about 400 KB) still loads eagerly. It stays eager for now, because `encyclopedia.js`, `evidence-graph.js`, `intel-workspace.js` and `threat-intel.js` read it synchronously, and loading it over loopback costs little. Revisit if start-up time becomes a problem.

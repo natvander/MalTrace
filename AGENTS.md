@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release on `main`: **V44 + Demo & Validation Suite 2.0**, merged 2026-12-14. **V45** (reusable code indexes, process-graph paging, `demo-testing/`) is on branch `claude-codeindex`, not merged yet. Tags `v41`–`v44`. Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `docs/DEMO.md`. See `docs/` (CHANGELOG, ARCHITECTURE, METHODOLOGY, BENCHMARK). Landing page: Compare. New work branches from `main`.
+- Branch `claude-glass` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V47.
 - Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`docs/ROADMAP.md`):
   - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
@@ -59,6 +59,25 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-glass / claude-encyclopedia — V46 glass workspace, V47 reference library
+- Changed:
+  - V46: full-width rooms; glass surfaces (`<style id="glass-workspace">`, blur only on top-level panels); former accordions shown as `section.flat-section`; evidence rows in a multi-column grid; sticky tables and references; theme hue transition.
+  - V47: `tools/build-attack-catalog.py` outputs 120 profiles (50 curated, unchanged, plus 70 best-documented ATT&CK 20.1 malware) and an on-demand `web/attack-library.js`.
+    - Encyclopedia: evidence availability, ATT&CK matrix, Evidence inspector, campaign timeline, detection, mitigations, CVEs, sortable sticky tables, platform filter.
+    - Compare: category and platform filters, linked technique highlighting.
+  - ATT&CK stays 20.1 (released 2026-11-05): it is the latest official release, and the downloaded STIX matches the bundled SHA-256.
+- Tests:
+  - V46, before the merge: node:test 42/42. Every browser suite passed at 1920, 1440, 1366 and 1280 (26/26 each). The 830/390 runs of that pass were stopped when the user asked to merge.
+  - Bug found and fixed: glass stacking contexts hid the reference-search popup under the sticky reference list.
+  - After the merge, at 1280: node:test 42/42 and reference-library, encyclopedia (all 120 profiles), encyclopedia-v40, glass-workspace, public-compare, public-bookmarks and compare-insights all pass.
+  - A full rerun at 1280/830/390, plus 3× reference-library and glass-workspace at six widths, is in progress. See `docs/VERIFICATION.md` once it is recorded.
+- Not verified / known gaps:
+  - Linked highlighting does not reach the evidence graph or carry over from Compare to the Encyclopedia.
+  - 12 added profiles are Unclassified.
+  - ATT&CK has no IOCs or screenshots, so those are shown as unavailable.
+  - The backdrop-filter fallback was not exercised in a real browser without support.
+- Next: the user decides whether to merge `claude-glass` into `main`.
 
 ### 2026-12-14 — claude-tidy — repository layout
 - Changed: files are grouped into `server/` (server.mjs and its modules), `web/` (index.html, browser scripts, `web/demo/`), `docs/` (all docs, changelog, licenses) and `examples/` (now also holds `aurora-cape-demo.json`). `start-maltrace.bat`, README, CLAUDE.md and AGENTS.md stay at the root. The empty `.dist/` folder was removed; no used file was deleted. Paths were updated in the server (`appRoot`/`webRoot`), the launcher, every test, the tools, the ATT&CK generator and the docs. URLs are unchanged.

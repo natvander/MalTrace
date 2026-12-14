@@ -34,6 +34,21 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 | `ghidra/` | Ghidra scripts used for decompiling and function indexing |
 | `tests/`, `tools/` | Automated tests, and generators and benchmark runners |
 
+## V47: Encyclopedia and ATT&CK reference library
+
+- **120 malware profiles** from MITRE ATT&CK v20.1 (released 2026-11-05, the latest official Enterprise and ICS release when this was built): the 50 curated profiles plus the 70 best-documented ATT&CK malware families. Encyclopedia and Compare share this one catalog, so every profile is also a Compare reference.
+- **Profile contents:**
+  - every profile shows its category and where the category comes from (curated, derived from the ATT&CK description, or not stated);
+  - when the ATT&CK description states it, the discovery sentence;
+  - platforms, aliases, dated campaigns, the ATT&CK matrix, a technique table with published usage, detection strategies, mitigations, CVEs named in the ATT&CK text, and dated references;
+  - an **Evidence availability** summary separates published, observed, illustrative and unavailable material.
+  - Indicators of compromise and screenshots are not in ATT&CK, so they are shown as unavailable. Nothing is invented.
+- **Navigation:**
+  - select a technique in the matrix or the table to highlight it everywhere on the page and open it in the **Evidence inspector**;
+  - in Compare, select a technique row or match card to highlight the same technique across the comparison;
+  - Compare can filter references by malware category and platform, and the Encyclopedia list by platform.
+- Long text (`web/attack-library.js`, about 0.8 MB) loads only when a profile is opened.
+
 ## Demo Center and fixtures
 
 Open **Compare → Demo Center** (`#demo-center`) for guided demonstrations. They use:
@@ -160,7 +175,7 @@ Open **Compare → Import JSON reports** and select `examples/compare-walkthroug
 
 - **Why this match?** shows the findings behind the score. Expand a finding to see its contribution and the source on each side. In this fixture, file discovery is reported statically; the file-change technique is tagged in dynamic evidence. **Next check** explains what evidence would be needed before calling this harmful impact.
 - **Ranking with dynamic evidence** compares the same reference across two evidence filters. With only the three walkthrough reports in your personal collection, File-change moves from **#2 (42%)** on static findings to **#1 (63%)** when dynamic findings are included. Other reports in your library can affect the weights and positions. Tied references share a rank; missing comparable evidence has no rank.
-- Switch **Reference library** to **Report vs. public profile · MITRE ATT&CK**, then pick **WannaCry**. The ranking uses all 50 profiles even when only one is bookmarked. Seeing the same technique in two evidence types gives two sources to inspect, but it still counts only once. Catalog frequency is context and does not affect this score.
+- Switch **Reference library** to **Report vs. public profile · MITRE ATT&CK**, then pick **WannaCry**. The ranking uses all bundled profiles even when only one is bookmarked. Seeing the same technique in two evidence types gives two sources to inspect, but it still counts only once. Catalog frequency is context and does not affect this score.
 - **Vulnerability context** lets you select **CVSS 3.1** or **4.0**. In the walkthrough the fictional CVE shows **7.5** and **8.7** respectively. Switching versions changes neither similarity nor malware severity. In Detailed view, open **Record a published rating** to add a sourced CVE rating to a saved sample. **Export library** retains those entries.
 
 ### Optional vulnerability data in MalTrace JSON
@@ -196,7 +211,7 @@ Restart MalTrace and refresh the dashboard. **CAPE configured** means the server
 
 In **Compare → Reference library**, choose one of these sources:
 
-- **Report vs. public profile · MITRE ATT&CK** checks ATT&CK technique IDs in a demo, imported, or analyzed report against 50 public malware profiles. Open **Compare with** to see all 50 profiles ranked by similarity. Selecting one automatically adds it to **References** and opens the comparison in the current view.
+- **Report vs. public profile · MITRE ATT&CK** checks ATT&CK technique IDs in a demo, imported, or analyzed report against the bundled public malware profiles (120 in V47). Open **Compare with** to see all 50 profiles ranked by similarity. Selecting one automatically adds it to **References** and opens the comparison in the current view.
 - **Public profile vs. public profile** compares two references without uploading anything. Try **WannaCry** and **NotPetya**. **Overview** shows the shared technique IDs; **Detailed** adds the techniques documented on only one side. The profile and technique links open official MITRE pages.
 - **My library / demo reports** compares two local reports.
 
@@ -206,7 +221,7 @@ Bookmarks are saved in this browser. Reopen a bookmark from **References** and s
 
 The public catalog is an offline snapshot of [MITRE ATT&CK® Enterprise](https://github.com/mitre-attack/attack-stix-data) v20.1. MalTrace uses active, directly documented technique mappings with exact ATT&CK IDs and does not infer a parent technique match from a sub-technique. Public profiles do not contain binaries, code snippets, severity ratings, or run telemetry. A missing mapping does not establish that a behavior could not occur.
 
-The data comes from the official Enterprise and ICS v20.1 STIX snapshots. To regenerate it, obtain those two JSON bundles and run `python tools/build-attack-catalog.py path/to/enterprise-attack-20.1.json path/to/ics-attack-20.1.json`. The generator outputs `attack-catalog.js` and `attack-reports.js`; the latter records both input SHA-256 digests. The profile selection and editorial summaries are in `tools/profile-editorial.txt`. License and attribution are in `MITRE-ATTACK-LICENSE.txt`.
+The data comes from the official Enterprise and ICS v20.1 STIX snapshots. To regenerate it, obtain those two JSON bundles and run `python tools/build-attack-catalog.py path/to/enterprise-attack-20.1.json path/to/ics-attack-20.1.json`. The generator writes `web/attack-catalog.js`, `web/attack-reports.js` (with both input SHA-256 digests and the release date) and the on-demand `web/attack-library.js`. Curated selections and summaries are in `tools/profile-editorial.txt`; `--total` (default 120) adds the best-documented remaining malware families (at least 20 technique mappings). License and attribution are in `MITRE-ATTACK-LICENSE.txt`.
 
 ## Expert Workbench
 
