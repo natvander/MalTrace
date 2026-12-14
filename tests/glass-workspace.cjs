@@ -72,7 +72,7 @@ const {chromium}=require('playwright');
   await check('standard',124);
   const expert=p.locator('.run-evidence');
   assert.equal(await expert.evaluate(e=>e.tagName),'SECTION');
-  assert.equal(await expert.getByRole('heading',{name:'Expert details'}).isVisible(),true);
+  assert.equal(await expert.getByRole('heading',{name:'Report evidence'}).isVisible(),true);
   const services=expert.getByRole('heading',{name:/^Services · \d+ entr/});
   assert.equal(await services.isVisible(),true);
   await p.getByRole('button',{name:'View services evidence'}).click();
@@ -81,9 +81,9 @@ const {chromium}=require('playwright');
 
   // Expert: red.
   await p.goto(base+'/#expert-title');await settle();await check('expert',355);
-  // Sandbox demo: the process graph is shown without opening anything.
+  // Dynamic analysis workspace (former Sandbox): the process graph is shown without opening anything.
   await p.goto(base+'/#sandbox-title');await p.getByRole('button',{name:'Open synthetic demo session'}).click();await settle();
-  await check('sandbox');
+  await check('standard',124);
   await p.getByRole('region',{name:'Process relationship graph'}).first().waitFor();
   // Sub-pages and the remaining rooms.
   for(const [hash,room,hue] of [['#intel-workspace','intel'],['#encyclopedia','encyclopedia',43],['#history-title','history',215],['#demo-center','demo',215],['#benchmark','benchmark',215]]){

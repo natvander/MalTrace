@@ -84,7 +84,8 @@ const {chromium}=require('playwright');
   assert.match(await p.locator('#reference option:checked').textContent(),/Cmp · ransomware close variant/);
   await p.locator('#detail').getByText(/Synthetic/).first().waitFor();
   await open('First comparison: ransomware variants','Open investigation');
-  assert.equal(await p.locator('body').getAttribute('data-room'),'sandbox');
+  // V54: investigations open in Analysis · Dynamic (room "standard").
+  assert.equal(await p.locator('body').getAttribute('data-room'),'standard');
   assert.match(await p.locator('#sandbox-root').textContent(),/Cmp · ransomware baseline/);
   await open('Benign control','Open comparison');
   assert.match(await p.locator('#detail .compare-metrics').first().textContent(),/SeverityLow/);
@@ -150,7 +151,7 @@ const {chromium}=require('playwright');
    assert.match(await p.locator('#query option:checked').textContent(),new RegExp(a.replace(/[()]/g,'.')));
    assert.match(await p.locator('#reference option:checked').textContent(),new RegExp(b.replace(/[()]/g,'.')));
    await p.locator('#detail').getByText(/simulated evidence|Synthetic/).first().waitFor();
-   await open(name,'Open investigation');assert.equal(await p.locator('body').getAttribute('data-room'),'sandbox');
+   await open(name,'Open investigation');assert.equal(await p.locator('body').getAttribute('data-room'),'standard');
   }
 
   // 7. Evidence visualization.
@@ -177,7 +178,7 @@ const {chromium}=require('playwright');
   await p.locator('#evidence-graph-compare .eg-wrap').nth(1).waitFor();
   assert.equal(await p.locator('#evidence-graph-compare svg.eg-svg, #evidence-graph-compare .eg-stage svg').count()>=2,true,'two graphs side by side');
   await open('10,000 recorded events','Open investigation');
-  await p.getByText(/Bounded view: 10,000 calls inspected|Bounded view: [\d,]+ calls inspected/).first().waitFor().catch(async()=>{await p.getByRole('tab',{name:/API events/}).click();await p.getByText(/Bounded view/).first().waitFor()});
+  await p.getByText(/Bounded view: 10,000 calls inspected|Bounded view: [\d,]+ calls inspected/).first().waitFor().catch(async()=>{await p.getByRole('tab',{name:/API timeline/}).click();await p.getByText(/Bounded view/).first().waitFor()});
 
   // 8. Threat intelligence.
   await open('IOC correlation with a synthetic feed','Open investigation');

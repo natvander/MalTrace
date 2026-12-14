@@ -47,7 +47,7 @@ const {chromium}=require('playwright');
   await panel.getByRole('button',{name:'Bookmark event'}).click();
   await panel.getByRole('textbox',{name:'Analyst note for this event'}).fill('Synthetic analyst note');
   await panel.getByRole('textbox',{name:'Analyst note for this event'}).blur();
-  await p.getByRole('tab',{name:/^Timeline/}).click();await p.getByRole('tab',{name:/^Replay/}).click();
+  await p.getByRole('tab',{name:/^API timeline/}).click();await p.getByRole('tab',{name:/^Replay/}).click();
   assert.equal(await panel.getByRole('textbox',{name:'Analyst note for this event'}).inputValue(),'Synthetic analyst note');
   assert.ok(await panel.locator('.rp-lists').getByText('Bookmarked').count()>=1);
   await panel.locator('.rp-lists').locator('h4',{hasText:'Bookmarks'}).locator('..').getByRole('button').first().waitFor();

@@ -58,7 +58,7 @@ const {chromium}=require('playwright');
     const original=Buffer.from('\uFEFF'+JSON.stringify(raw,null,2)+'\r\n');
     await p.locator('#sandbox-import-file').setInputFiles(importPayload('restart-original.json',original));
     await p.locator('#sandbox-import-status').getByText(/Opened restart-original/).waitFor();
-    await button('Investigations').click();
+    await button('Cases').click();
     const dialog=()=>p.getByRole('dialog',{name:'Investigations'});
     await dialog().getByLabel('New case name').fill('Restart case');
     await button('Create case').click();
@@ -80,7 +80,7 @@ const {chromium}=require('playwright');
     await p.getByRole('searchbox',{name:'Search events'}).press('Tab');
     await button('Bookmark event').click();
     await p.getByLabel('Analyst note for this event').fill('Persistent replay note');
-    await button('Investigations').click();
+    await button('Cases').click();
     await button('Keep workspace as a tab').click();
     await button('Close investigations').click();
 
@@ -98,7 +98,7 @@ const {chromium}=require('playwright');
     assert.equal(exported.replay.notes['behavior.processes[0].calls[1]'],'Persistent replay note');
     assert.equal(exported.counts.files,1,'restore includes the original report’s file observations');
 
-    await button('Investigations').click();
+    await button('Cases').click();
     assert.equal(await dialog().getByLabel('Analyst notes').inputValue(),'Private case note');
     await button('Build case report').click();
     const builder=p.getByRole('dialog',{name:'Investigation report builder'});

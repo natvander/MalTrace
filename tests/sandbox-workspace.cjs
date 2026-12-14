@@ -37,7 +37,8 @@ const png=makePng(16,10);
 
   // Synthetic session: provenance is explicit and illustrative frames are labelled.
   await root.getByRole('button',{name:'Open synthetic demo session'}).click();
-  await p.waitForFunction(()=>document.body.dataset.room==='sandbox');
+  await p.waitForFunction(()=>document.body.dataset.room==='standard');
+  await root.getByText('Recorded session · synthetic').waitFor();
   await root.getByText(/Synthetic demonstration · no file was executed/).waitFor();
   await root.getByText('Synthetic demonstration · illustrative image, not observed sandbox evidence').waitFor();
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 1 of 2.*Captured 2026-12-07 10:00:01,870/);
@@ -49,11 +50,11 @@ const png=makePng(16,10);
   await root.getByRole('button',{name:'All processes'}).click();
 
   // Timeline marker selects the documented frame; event with documented link reports it.
-  await root.getByRole('button',{name:'Screenshot 2 captured'}).click();
+  await root.getByRole('button',{name:'Screenshot 2 captured',exact:true}).click();
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 2 of 2/);
   assert.match(await root.getByRole('complementary',{name:'Evidence inspector'}).textContent(),/Timeline event\s*behavior\.processes\[0\]\.calls\[5\]/);
   await root.getByRole('button',{name:'AuroraReport.exe · 4100'}).click();
-  await root.getByRole('button',{name:'WriteFile'}).first().click();
+  await root.getByRole('button',{name:'WriteFile',exact:true}).first().click();
   assert.match(await root.getByRole('complementary',{name:'Evidence inspector'}).textContent(),/Linked screenshot\s*Frame 1/);
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 1 of 2/);
 
@@ -66,8 +67,8 @@ const png=makePng(16,10);
   await root.getByLabel('Screenshot comparison').waitFor();
   assert.equal(await root.getByLabel('Screenshot comparison').locator('img').count(),2);
   await tab.getByRole('button',{name:'View comparison fullscreen'}).waitFor();
-  await root.getByRole('tab',{name:/Registry/}).press('ArrowRight');
-  assert.equal(await root.getByRole('tab',{name:/API events/}).getAttribute('aria-selected'),'true');
+  await root.getByRole('tab',{name:/Files and registry/}).press('ArrowRight');
+  assert.equal(await root.getByRole('tab',{name:/^Findings/}).getAttribute('aria-selected'),'true');
 
   // Export includes screenshot metadata and image hashes.
   const dl=p.waitForEvent('download');await root.getByRole('button',{name:'Export session evidence'}).click();
@@ -83,9 +84,9 @@ const png=makePng(16,10);
   await p.locator('#sandbox-import-file').setInputFiles({name:'imported.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cape))});
   await root.getByText(/Reported · imported CAPE JSON/).waitFor();
   await root.getByText('Evidence unavailable: no screenshots or recorded session for this report.').waitFor();
-  await root.getByRole('tab',{name:/Registry · 1/}).click();
+  await root.getByRole('tab',{name:/Files and registry · 2/}).click();
   await root.getByRole('tabpanel').getByText('HKCU\\Software\\Fixture').waitFor();
-  await root.getByRole('tab',{name:/DNS and HTTP · 2/}).click();
+  await root.getByRole('tab',{name:/Network and indicators · 2/}).click();
   await root.getByRole('tabpanel').getByText('192.0.2.10').waitFor();
   await root.getByRole('tab',{name:/Screenshots · 0/}).click();
   await root.locator('input[type=file][accept="image/png,image/jpeg"]').setInputFiles([
@@ -104,8 +105,11 @@ const png=makePng(16,10);
   await p.locator('#sandbox-import-file').setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(big))});
   await root.getByText(/Bounded view: 20,000 calls inspected/).waitFor({timeout:20000}).catch(async e=>{console.error('status:',await root.locator('#sandbox-import-status').textContent());throw e});
   const elapsed=Date.now()-start;
-  assert.ok(await root.locator('.sb-table tr').count()<=101,'timeline must be paginated');
-  await root.getByText(/Page 1 of 50 · 5000 entries/).waitFor();
+  // V54: the timeline table renders 200 rows at a time and offers the rest.
+  assert.ok(await root.locator('.da-table tbody tr').count()<=200,'timeline must be bounded');
+  await root.getByText(/Showing 200 of 5000 events/).waitFor();
+  await root.getByRole('button',{name:'Show 200 more events'}).click();
+  await root.getByText(/Showing 400 of 5000 events/).waitFor();
   const heap=await p.evaluate(()=>performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

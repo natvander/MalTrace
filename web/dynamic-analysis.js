@@ -57,6 +57,7 @@ function daTimeline(rows,opts){
  const heads={};
  for(const [key,label] of daColumns){
    const th=el('th','da-col-'+key);th.scope='col';const b=el('button','da-sort',label);b.type='button';
+   const ind=el('span','da-sort-ind');ind.setAttribute('aria-hidden','true');b.append(ind);
    b.onclick=()=>{if(st.sort===key)st.dir=-st.dir;else{st.sort=key;st.dir=1}draw()};th.append(b);hr.append(th);heads[key]=th;
  }
  const thB=el('th','da-mark');thB.scope='col';thB.append(el('span','sr-only','Bookmark'));hr.append(thB);
@@ -78,7 +79,8 @@ function daTimeline(rows,opts){
  }
  function draw(){
    const list=filtered();visible=list.slice(0,st.limit);
-   for(const [key,th] of Object.entries(heads))th.setAttribute('aria-sort',st.sort===key?(st.dir>0?'ascending':'descending'):'none');
+   // The arrow is aria-hidden: aria-sort announces the order, and the button keeps its plain column name.
+   for(const [key,th] of Object.entries(heads)){const on=st.sort===key;th.setAttribute('aria-sort',on?(st.dir>0?'ascending':'descending'):'none');th.querySelector('.da-sort-ind').textContent=on?(st.dir>0?' ▲':' ▼'):''}
    tbody.replaceChildren(...visible.map(r=>{
      const tr=el('tr');tr.dataset.cat=daCategory(r.category).kind;tr.dataset.path=r.path;
      if(r.marker)tr.classList.add('da-marker');

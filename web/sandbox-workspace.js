@@ -331,7 +331,7 @@ function renderSandboxWorkspace(){
  if(!s.meta.length)facts.append(el('p','muted','Evidence unavailable: no session metadata was reported.'));
  const dl=el('dl','sb-fields sb-meta');
  for(const m of s.meta)dl.append(el('dt','',m.label),el('dd','',m.value));
- dl.append(el('dt','','Provenance'),el('dd','',sbProvenance[s.provenance]||'Reported'));facts.append(dl);
+ facts.append(dl);
  const sha=r?.sha256||s.meta.find(m=>m.label==='SHA-256')?.value||null;
  file.append(facts,typeof intelReputation==='function'?intelReputation(sha):el('span'));head.append(file);
  const layout=el('div','sb-layout'+(sbState.processCollapsed?' sb-collapsed':''));
@@ -413,7 +413,7 @@ function sandboxProcessPanel(s){
      for(const n of nodes){const parent=map.get(n.parent);if(parent&&parent!==n&&!sbAncestor(parent,n)){n.owner=parent;parent.children.push(n)}}
      const label=n=>n.name+(n.pid!==null?' · PID '+n.pid:'');
      graph.append(processGraph(nodes.filter(n=>!n.owner),label,n=>n.owner?'Reported parent: '+label(n.owner):'No linked parent process.',
-       path=>{sbState.selected={title:'Process',path};renderSandboxWorkspace()},()=>reports.find(r=>r.uid===s.uid)));
+       path=>{sbState.selected={title:'Process',path};renderSandboxWorkspace()},()=>reports.find(r=>r.uid===s.uid),'Session process graph'));
    };
    if(eager)build();else graph.ontoggle=()=>{if(graph.open)build()};
    panel.append(graph);

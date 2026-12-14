@@ -113,7 +113,7 @@ const cape=createServer(async(req,res)=>{
    await gallery.getByRole('button',{name:'Open Screenshot 5'}).waitFor();
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    // V40: the same task's frames appear in the Sandbox workspace with CAPE provenance.
-   await p.getByRole('link',{name:'Open in Sandbox workspace'}).click();
+   await p.getByRole('link',{name:'Go to investigation workspace'}).click();
    const workspace=p.locator('#sandbox-root');
    await workspace.getByText(/Observed · CAPE lab task run from MalTrace/).waitFor();
    await workspace.locator('.sb-stage figcaption').getByText(/Captured by CAPE/).waitFor();
