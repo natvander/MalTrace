@@ -39,9 +39,12 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   await pair('lookup.exe','failed.exe');
   assert.equal(await p.getByRole('button',{name:'Overview',exact:true}).getAttribute('aria-pressed'),'true');
   assert.match(await detail.textContent(),/Severity.*Medium.*Confidence/i);
-  assert.equal(await detail.getByText('Shared findings',{exact:true}).isVisible(),false);
+  // V53: Where they match (one card per shared finding) is part of both views; the overview shows at most three cards.
+  const where=detail.getByRole('region',{name:'Where they match'});
+  assert.equal(await where.isVisible(),true);
+  assert.ok(await where.locator('details.match-card').count()<=3);
   await p.getByRole('button',{name:'Detailed',exact:true}).click();
-  assert.equal(await detail.getByText('Shared findings',{exact:true}).isVisible(),true);
+  assert.equal(await where.isVisible(),true);
   const net=detail.getByRole('region',{name:'Network behavior'});
   assert.match(await net.textContent(),/DNS lookup/);
   assert.match(await net.textContent(),/Reported failed/);
@@ -142,8 +145,11 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   assert.equal(await alignment.count(),0);
   assert.match(await coverage.textContent(),/excluded by the Static only filter/);
   await p.locator('#mode').selectOption('all');
-  await detail.getByRole('button',{name:'Open Code Evidence'}).click();
+  // V53: function inspection opens from the Code evidence section of the comparison.
+  await detail.getByRole('region',{name:'Code evidence'}).getByRole('button',{name:'Inspect functions'}).click();
   const code=p.locator('#code-evidence'), result=code.locator('#code-compare-result');
+  assert.equal(await code.isVisible(),true);
+  assert.equal(await p.locator('#inspect-functions').getAttribute('aria-expanded'),'true');
   await code.getByRole('button',{name:'Open code comparison demo'}).click();
   assert.match(await result.textContent(),/4 \/ 5 aligned instruction slots/);
   // V48: the aligned diff is shown in the side-by-side code viewer (tests/code-highlight.cjs covers it in depth).

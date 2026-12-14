@@ -45,7 +45,7 @@ const {chromium}=require('playwright');
     assert.equal(await p.getByRole('combobox',{name:'Analysis mode'}).count(),0);
     for(const name of ['Compare','Analysis','Sandbox','Encyclopedia','History','Settings'])assert.equal(await nav(name).count(),1,name);
     assert.equal(await p.locator('#auto-compare-tool').isVisible(),true);
-    assert.equal(await p.locator('#code-evidence').isVisible(),true);
+    assert.equal(await p.locator('#inspect-functions').isVisible(),true);
     assert.equal(await p.evaluate(()=>localStorage.getItem('maltrace.performance.v1')),null);
 
     await nav('Analysis').click();
@@ -74,7 +74,7 @@ const {chromium}=require('playwright');
     await nav('Compare').click();
     await p.getByRole('button',{name:'Import external report JSON'}).waitFor();
     assert.equal(await p.locator('#remote-open').isVisible(),true);
-    assert.equal(await p.locator('#code-evidence').isVisible(),true);
+    assert.equal(await p.locator('#inspect-functions').isVisible(),true);
     await importReport('External fixture');
     await p.goto(base);
     assert.equal(await room(),'compare');

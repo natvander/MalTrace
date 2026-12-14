@@ -146,8 +146,13 @@ const {chromium}=require('playwright');
   await p.getByText('Supporting evidence',{exact:true}).click();
   const insp=p.locator('#evidence-inspector');await insp.waitFor();
   const choose=label=>insp.getByRole('combobox',{name:'Finding to inspect'}).selectOption({label});
+  // V53: a shared finding's code is shown once, in its Where they match card; the inspector links there.
+  const cardFor=name=>p.locator('#detail .where-match details.match-card').filter({has:p.locator('summary',{hasText:name})}).first();
   await choose('Shared · XOR decoding');
-  v=insp.locator('.code-viewer');
+  assert.equal(await insp.locator('.code-viewer').count(),0);
+  assert.match(await insp.locator('.inspector-code').textContent(),/Code excerpts for this shared finding are shown once, in Where they match/);
+  let card=cardFor('XOR decoding');if(await card.getAttribute('open')===null)await card.locator('summary').click();
+  v=card.locator('.code-viewer');
   assert.deepEqual(await classes(v,'a'),['partial','exact','exact','related','related','partial','blank']);
   assert.deepEqual(await classes(v,'b'),['partial','exact','exact','related','related','partial']);
   assert.equal(await lineOf(v,'a','mov ecx').getAttribute('data-row'),await lineOf(v,'b','mov ecx').getAttribute('data-row'),'aligned partial pair on one row');
@@ -157,11 +162,12 @@ const {chromium}=require('playwright');
   assert.deepEqual(await lineOf(v,'a','mov ecx').locator('mark.code-change').allTextContents(),['1'],'comment differences are not marked');
   assert.match(await lineOf(v,'a','mov ecx').locator('.cv-addr').textContent(),/^0x401230$/);
   assert.match(await v.locator('.cv-context').textContent(),/Comparison finding.*Shared by both reports · XOR decoding.*Evidence references.*Code fixture sample: capa\.rules\[3\].*Code fixture reference: no references recorded.*ATT&CK association.*None documented.*Report provenance/s);
-  assert.match(await insp.locator('.inspector-card').first().textContent(),/decode · 0x401230 · the code excerpt is shown in the side-by-side code viewer below/);
+  assert.match(await insp.locator('.inspector-card').first().textContent(),/decode · 0x401230 · /);
+  assert.match(await card.locator('.match-basis').textContent(),/Textual match/);
   // One-sided C: the sample's lines are related through the shared finding; the reference says it has no C.
   await v.getByRole('tab',{name:'Decompiled C'}).click();
   assert.deepEqual(await classes(v,'a'),['related','related']);
-  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/^Reference code unavailable: Code fixture reference supplies no C pseudocode excerpt for this finding\.$/);
+  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/^Code evidence unavailable: Code fixture reference supplies no C pseudocode excerpt for this finding\.$/);
   await v.getByRole('tab',{name:'Assembly',exact:true}).click();
   // Matched-only hides the comment line only.
   await v.getByRole('combobox',{name:'Lines to show'}).selectOption('matched');
@@ -171,23 +177,23 @@ const {chromium}=require('playwright');
   await choose('Sample only · HTTP client');
   v=insp.locator('.code-viewer');
   assert.deepEqual(await classes(v,'a'),['unique','unique']);
-  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/Reference code unavailable: Code fixture reference has no "HTTP client" finding\. Unavailable is not evidence of absence\./);
+  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/Code evidence unavailable: Code fixture reference has no "HTTP client" finding\. Unavailable is not evidence of absence\./);
   await v.getByRole('button',{name:'Next match'}).isDisabled().then(x=>assert.equal(x,true,'unique lines are not matches'));
   await v.getByRole('combobox',{name:'Lines to show'}).selectOption('matched');
   assert.match(await v.textContent(),/No matched evidence in this view/);
   await v.getByRole('combobox',{name:'Lines to show'}).selectOption('all');
   // Identical excerpts of a shared ATT&CK finding: exact, with the documented technique link.
-  await choose('Shared · Modify Registry');
-  v=insp.locator('.code-viewer');
+  card=cardFor('Modify Registry');if(await card.getAttribute('open')===null)await card.locator('summary').click();
+  v=card.locator('.code-viewer');
   assert.deepEqual(await classes(v,'a'),['exact']);
   assert.match(await v.locator('.cv-context').textContent(),/T1112 · Modify Registry · from the finding ID, MITRE ATT&CK/);
   await noOverflow('Evidence inspector');
 
-  // 6. Built-in demo: Why-this-match proofs keep both owners and the simulated-excerpt flag.
+  // 6. Built-in demo: the Where they match card keeps both owners and the simulated-excerpt flag.
   await p.goto(base+'/#compare-title');
   await p.getByRole('combobox',{name:'Reference library'}).selectOption('mine');
   await pick('#query','Sample C');await pick('#reference','Sample A');
-  const proof=p.locator('#detail details.insight-proof').filter({hasText:'Data Encrypted for Impact'}).first();
+  const proof=cardFor('Data Encrypted for Impact');if(await proof.getAttribute('open')===null)await proof.locator('summary').click();
   assert.deepEqual(await proof.locator('.code-owner').allTextContents(),['Sample C','Sample A']);
   assert.match(await proof.textContent(),/Simulated excerpt: written for demonstration/);
   const pcls=await classes(proof.locator('.code-viewer'),'a');
@@ -197,10 +203,10 @@ const {chromium}=require('playwright');
   await pick('#query','Sample A');
   await p.getByRole('combobox',{name:'Compare with'}).selectOption('S0366');
   await p.locator('#detail').getByRole('heading',{name:'Sample A × WannaCry',exact:true}).waitFor();
-  const card=p.locator('.match-card').filter({has:p.locator('.code-viewer')}).filter({hasText:'Data Encrypted for Impact'}).first();
+  card=p.locator('.match-card').filter({has:p.locator('.code-viewer')}).filter({hasText:'Data Encrypted for Impact'}).first();
   v=card.locator('.code-viewer');
-  assert.match(await card.locator('.proof-mine').textContent(),/Code excerpt: encrypt_file · 0x4023f0, shown below beside the profile/);
-  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/^Reference code unavailable: public ATT&CK profiles document techniques, not executable code\.$/);
+  assert.match(await card.locator('.proof-mine').textContent(),/Code excerpt: encrypt_file · 0x4023f0 · /);
+  assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/^Code evidence unavailable: public ATT&CK profiles document techniques, not executable code\.$/);
   assert.match(await v.locator('.cv-pane[data-side="b"] .code-owner').textContent(),/WannaCry/);
   assert.ok((await classes(v,'a')).every(c=>c==='related'||c==='blank'));
   assert.match(await v.locator('.cv-context').textContent(),/Technique documented by both · Data Encrypted for Impact.*T1486/s);

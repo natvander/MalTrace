@@ -78,7 +78,7 @@ function codeIndexRank(sample,ref){return (codeIndexMatcher??=import('/auto-matc
 // Compare panel. Code similarity is a separate measure: it is never added to the behavior similarity score.
 // V53: nested inside the Compare "Code evidence" section; matched function pairs open in the shared code viewer.
 function codeComparePanel(query,ref,nested=false){
- const box=document.createElement(nested?'div':'section');box.className=nested?'code-similarity':'compare-block';box.setAttribute('aria-label','Code similarity');
+ const box=document.createElement('section');box.className=nested?'code-similarity':'compare-block';box.setAttribute('aria-label','Code similarity');
  const h=document.createElement(nested?'h4':'h3');h.textContent='Code similarity (separate measure)';box.append(h);
  const say=(text,cls='muted')=>{const p=document.createElement('p');p.className=cls;p.textContent=text;box.append(p);return p};
  const label=r=>r.demo?r.name:typeof reportLabel==='function'?reportLabel(r):r.name;

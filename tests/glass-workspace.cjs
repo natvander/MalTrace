@@ -55,7 +55,12 @@ const {chromium}=require('playwright');
   await check('compare',215);
   for(const id of ['auto-compare-tool','code-evidence'])assert.equal(await p.locator('#'+id).evaluate(e=>e.tagName),'SECTION',id);
   assert.equal(await p.locator('#auto-title').isVisible(),true);
+  // V53: function inspection is a compact action; the inspector opens inside the comparison workspace.
+  assert.equal(await p.locator('#code-compare-title').isVisible(),false);
+  await p.locator('#inspect-functions').click();
   assert.equal(await p.locator('#code-compare-title').isVisible(),true);
+  await p.getByRole('button',{name:'Close function inspection'}).click();
+  assert.equal(await p.locator('#code-evidence').isVisible(),false);
   await p.getByRole('button',{name:'Detailed',exact:true}).click();
   const detail=p.locator('#detail');
   await detail.getByRole('heading',{name:/^Shared findings \(\d+\)$/}).waitFor();

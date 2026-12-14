@@ -22,7 +22,14 @@ const {chromium}=require('playwright');
   const file=resolve(__dirname,'../examples/compare-walkthrough.json'),fixtures=JSON.parse(await readFile(file,'utf8'));
   const [q,,changed]=fixtures;
   // Code excerpts: the default view (Sample C x Sample A) shows both owners' simulated excerpts side by side.
-  const proof=why.locator('details.insight-proof').filter({hasText:'Windows Permissions'});
+  // V53: Why this match? explains the score and links to the Where they match card, which holds the only code viewer.
+  const whyProof=why.locator('details.insight-proof').filter({hasText:'Windows Permissions'});
+  assert.equal(await whyProof.locator('.code-viewer').count(),0,'Why this match? repeats no code viewer');
+  await whyProof.locator('summary').click();
+  await whyProof.getByRole('link',{name:'View evidence and code in Where they match'}).click();
+  const proof=reg('Where they match').locator('details.match-card').filter({hasText:'Windows Permissions'});
+  assert.equal(await proof.getAttribute('open'),'');
+  assert.match(await proof.locator('.match-basis').textContent(),/Textual match.*does not verify/s);
   // V50: Assembly + C by default, so each owner appears once per block.
   assert.equal(await proof.locator('.code-side').count(),4);
   assert.deepEqual(await proof.locator('.code-owner').allTextContents(),['Sample C','Sample A','Sample C','Sample A']);

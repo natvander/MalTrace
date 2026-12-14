@@ -28,7 +28,8 @@ const {chromium}=require('playwright');
     const support=detail.locator('.report-modules');
     const summary=support.locator('summary').first();
     assert.equal(await support.locator('.network-behavior').count(),0);
-    assert.equal(await detail.locator('#evidence-0').count(),0);
+    // V53: the overview shows up to three Where they match cards; Detailed shows every card.
+    assert.ok(await detail.locator('.where-match details.match-card').count()<=3);
     await summary.click();
     await detail.getByRole('heading',{name:'Vulnerability context'}).waitFor();
     assert.equal(await support.locator('.network-behavior').count(),1);
