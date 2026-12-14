@@ -44,7 +44,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-ui-v55 | V55 visual redesign: charcoal glass, consistent tables, custom file pickers with drag-and-drop, four-section Settings behind a gear icon, Encyclopedia readability | `web/index.html`, `web/settings-ui.mjs`, `web/encyclopedia.js`, new `web/file-picker.js`, `server/server.mjs` (register file), tests, docs | 21500–21599 | in progress | 2026-12-14 |
 | claude-v56-59 | V56 reliability and performance (virtualized tables, process tree view controls, negative tests), V57 comparison engine 1.1.0 (baseline 1.0.0 kept), V58 unified evidence inspector and navigation, V59 profile quality (aliases, review date, source validator) | `web/compare-engine.js`, `web/auto-match.mjs`, `web/index.html`, `web/compare-ui.js`, `web/compare-insights.js`, `web/dynamic-analysis.js`, `web/sandbox-workspace.js`, `web/encyclopedia.js`, new `web/evidence-inspector.js`, new `web/virtual-table.js`, `tools/build-attack-catalog.py`, new `tools/validate-library.mjs`, `server/server.mjs` (register files), tests, docs | 21600–21699 | in progress | 2026-12-15 |
 
 ## Blockers / questions
@@ -62,6 +61,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-ui-v55 — V55 visual redesign
+- Changed: charcoal glass, one table style, file pickers with drag-and-drop, four-part Settings behind the gear icon, Encyclopedia readability (see CHANGELOG V55).
+- Tests: node:test 52 pass + 1 skipped ×3; benchmark `d0228744`; 35 browser suites at 1280/830/390 → 35/35, 35/35, 33/35 (port collision and a test race, both passed on rerun); touched suites 2 more times → 10/10, 10/10, 8/10. Details in VERIFICATION.md V55.
+- Not verified / known gaps: `glass-workspace` failed once at 390 with no log kept; live CAPE/CAPA, remote HTTPS, non-Chromium browsers.
+- Nothing pushed (local branch `claude-ui-v55`).
 
 ### 2026-12-14 — claude-analysis-v54 — V54 one Analysis page
 - Changed: Analysis has Dynamic (former Standard + Sandbox) and Static (former Expert) tabs; navigation Compare, Analysis, Encyclopedia, Investigations (former History), Settings; header button Cases. Dynamic workspace: session overview with file overview and reputation links, recorded/live label, resizable process/display/inspector panels, sections API timeline, Replay, Evidence graph, Network and indicators, Files and registry, Findings, Vulnerabilities, Compare, Investigation summary, Screenshots (`web/sandbox-workspace.js`, new `web/dynamic-analysis.js`, `web/index.html`). API timeline table with search, sort, filters, sticky header, category colors, bookmark icons and Bookmark selected, also in the run report. Threat intelligence blocks moved into those sections (`web/threat-intel.js`, `web/static-workbench.js`); routes and saved tabs migrated (`web/investigation-navigation.js`, `web/replay.js`). Docs: CHANGELOG, VERIFICATION, README, ARCHITECTURE, DEMO, CLAUDE.md.

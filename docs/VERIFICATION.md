@@ -1,5 +1,12 @@
 # MalTrace verification
 
+## V55 RC: professional investigation workspace
+
+- Windows 11, Node 24.19.0, headless Edge, run from a separate worktree of commit `57d5976`. node:test 52 passed and 1 skipped (the optional native YARA-X check) out of 53 in each of three runs; synthetic benchmark unchanged (`d0228744`, engine 1.0.0).
+- All 35 standalone browser suites (34 earlier plus `tests/ui-redesign.cjs`) at 1280, 830 and 390 px, the three widths in parallel: 35/35, 35/35 and 33/35. The two 390 px failures: `static-workbench` could not start its server because another agent's test was using the same port (passed on rerun), and `ui-redesign` measured an Encyclopedia table cell while the on-demand library was re-rendering the table (passed on three reruns).
+- The suites touched by V55 (ui-redesign, settings-browser, glass-workspace, encyclopedia, v39-browser) ran two more times at each width: 10/10 at 1280 and 830, 8/10 at 390. Failures: the same `ui-redesign` measurement race once, and `glass-workspace` once (its log was overwritten by the passing second run, so the cause was not recorded; it passed at 390 in the other two runs). The `ui-redesign` race is a test defect, fixed in V56 by measuring the live cell in one step.
+- Not verified: live CAPE and CAPA, remote HTTPS, non-Chromium browsers, native print dialogs.
+
 ## V54 RC: one Analysis page
 
 - Windows 11, Node 24.19.0, headless Edge. node:test 53/53 in each of three runs (including native YARA-X 1.25.0); synthetic benchmark unchanged (`d0228744`, engine 1.0.0).
