@@ -1,6 +1,6 @@
 'use strict';
 // V50 local YARA scan: output parsing, rule checks and the bounded runner (server/yara.mjs).
-// No real YARA is required: a Node script replays recorded tool output, like the fake Ghidra launcher elsewhere.
+// Mock tests need no scanner; set MT_REAL_YARA_X to opt into benign native validation.
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {mkdtemp,writeFile,readdir,rm}=require('node:fs/promises');
@@ -112,6 +112,25 @@ async function startServer(yaraPath){
   return {base,scan,async stop(){server.kill();await closed;await rm(data,{recursive:true,force:true})}};
 }
 const rule='rule Demo { strings: $mz = "MZ" condition: $mz }';
+
+test('native YARA-X returns real metadata and matched patterns for the benign PE fixtures',
+  {skip:!process.env.MT_REAL_YARA_X},async()=>{
+    const {readFile}=require('node:fs/promises');
+    const dir=join(__dirname,'../demo-testing/executables');
+    const s=await startServer(process.env.MT_REAL_YARA_X);
+    try{
+      const files=(await readdir(dir)).filter(name=>name.endsWith('.exe'));
+      assert.equal(files.length,5);
+      for(const file of files){
+        const out=await s.scan('rule Benign_PE { meta: purpose = "fixture" strings: $dos = "MZ" condition: $dos at 0 }',
+          await readFile(join(dir,file)));
+        assert.equal(out.status,200,JSON.stringify(out.body));
+        assert.equal(out.body.flavor,'yara-x');
+        assert.deepEqual(out.body.matches,[{rule:'Benign_PE',namespace:'default',meta:{purpose:'fixture'},
+          strings:[{id:'$dos',offset:'0x0',data:'MZ'}]}]);
+      }
+    }finally{await s.stop()}
+  });
 
 test('endpoint refuses foreign origins, bad framing and include statements, and reports a missing tool',async()=>{
   const missing=join(tmpdir(),'maltrace-no-yara',process.platform==='win32'?'yara.exe':'yara');
