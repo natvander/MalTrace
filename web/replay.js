@@ -76,7 +76,7 @@ function sandboxReplayTab(s,panel){
  bar.append(b('Previous event',()=>go(rpState.index-1)),
    b(playing?'Pause':'Play',()=>{if(rpState.timer){rpStop();renderSandboxWorkspace();return}
      if(rpState.index>=list.length-1)rpState.index=0;
-     rpState.timer=setInterval(()=>{if(!$('rp-scrub')||document.hidden||document.body.dataset.room!=='sandbox'){rpStop();if($('rp-scrub'))renderSandboxWorkspace();return}
+     rpState.timer=setInterval(()=>{if(!$('rp-scrub')||document.hidden||document.body.dataset.room!=='standard'){rpStop();if($('rp-scrub'))renderSandboxWorkspace();return}
        if(rpState.index>=list.length-1){rpStop();renderSandboxWorkspace();return}rpState.index++;renderSandboxWorkspace()},rpStepMs/rpState.speed);renderSandboxWorkspace()}),
    b('Next event',()=>go(rpState.index+1)));
  const speed=el('select');speed.setAttribute('aria-label','Playback speed');rpSpeeds.forEach(v=>speed.append(new Option(v+'×',String(v))));speed.value=String(rpState.speed);

@@ -1,8 +1,9 @@
 'use strict';
 
 const ivTabKey='maltrace.investigation-tabs.v1';
-const ivRooms={compare:'#compare-title',standard:'#run-title',expert:'#expert-title',encyclopedia:'#encyclopedia',sandbox:'#sandbox-title'};
-const ivRoomLabels={compare:'Compare',standard:'Analysis · Standard',expert:'Analysis · Expert',encyclopedia:'Encyclopedia',sandbox:'Sandbox'};
+// V54: the Sandbox room is part of Analysis · Dynamic (room "standard"); tabs saved for "sandbox" open there.
+const ivRooms={compare:'#compare-title',standard:'#sandbox-title',expert:'#expert-title',encyclopedia:'#encyclopedia',sandbox:'#sandbox-title'};
+const ivRoomLabels={compare:'Compare',standard:'Analysis · Dynamic',expert:'Analysis · Static',encyclopedia:'Encyclopedia',sandbox:'Analysis · Dynamic'};
 const ivFilterIds=['mode','method','source-pool','public-query','reference-category','reference-platform','work-function-filter','string-filter'];
 // Each room owns its own controls: a tab restores only those, so opening an Encyclopedia tab never resets Compare filters.
 const ivRoomFilters={compare:ivFilterIds.slice(0,6),expert:['work-function-filter','string-filter']};
@@ -15,7 +16,7 @@ function ivRoute(value,room){
 function ivTabRead(){
   let saved;try{saved=JSON.parse(localStorage.getItem(ivTabKey)||'{}')}catch{}
   const cleanup=list=>(Array.isArray(list)?list:[]).slice(0,12).filter(row=>row&&Object.hasOwn(ivRooms,row.room)&&typeof row.id==='string').map(row=>({
-    id:invText(row.id,40),name:invText(row.name,120),room:row.room,route:ivRoute(row.route,row.room),pinned:row.pinned===true,
+    id:invText(row.id,40),name:invText(row.name,120),room:row.room==='sandbox'?'standard':row.room,route:ivRoute(row.route,row.room==='sandbox'?'standard':row.room),pinned:row.pinned===true,
     scroll:Number.isFinite(row.scroll)?Math.max(0,Math.min(row.scroll,1000000)):0,query:invText(row.query,12000),reference:invText(row.reference,12000),
     view:row.view==='detailed'?'detailed':'overview',caseId:invText(row.caseId,40),publicRef:/^S\d{4}$/.test(row.publicRef)?row.publicRef:'',
      filters:Object.fromEntries(ivFilterIds.map(id=>[id,invText(row.filters?.[id],160)])),
@@ -42,7 +43,7 @@ function ivTabCapture(tab){
      tab.finding=$('evidence-inspector')?.querySelector('select')?.value||'';
      tab.publicRef=/^S\d{4}$/.test($('reference').value)?$('reference').value:'';
    }
-   if(tab.room==='sandbox'){
+   if(tab.room==='standard'||tab.room==='sandbox'){
      const snapshot=sbSnapshot();
      if(snapshot)tab.sandbox=snapshot;
    }
@@ -90,7 +91,7 @@ function ivTabOpen(tab){
   ivSession=tab;ivTabState().last=tab.id;ivTabSave();ivTabDraw();
   if(tab.caseId&&invState().cases.some(c=>c.id===tab.caseId)){invState().active=tab.caseId;invSave()}
    const scroll=tab.scroll;
-   if(tab.room==='sandbox'&&tab.sandbox){
+   if((tab.room==='standard'||tab.room==='sandbox')&&tab.sandbox){
      const r=sbResumeReport(tab.sandbox.report);
      if(r)sandboxSource={kind:'library',uid:r.uid,state:tab.sandbox,scroll};
      else{sandboxCurrent=null;sandboxSource=null;invNotice('The report saved in this tab is no longer available.')}

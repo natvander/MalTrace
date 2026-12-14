@@ -1,9 +1,14 @@
 'use strict';
-// V40 threat intelligence. MalTrace has no reputation service and never submits files or hashes.
-// This panel organizes what is actually available: bundled MITRE ATT&CK data, CVSS records supplied
-// with reports, indicators observed in the report, and manual lookup links the analyst opens.
+// V40 threat intelligence, reorganized in V54. MalTrace has no reputation service and never submits files or hashes.
+// Instead of one separate panel, each block below is placed in the investigation section it belongs to:
+//   File reputation -> File overview (Dynamic session overview, Static file hashes)
+//   Related reports and malware family references -> Compare
+//   ATT&CK techniques -> Findings
+//   Observed indicators -> Network and indicators
+//   CVE and CVSS -> Vulnerability details
+//   Defensive recommendations and sources -> Investigation summary
+// The cross-report workspace (indicators across reports, imported feeds) stays in intel-workspace.js.
 
-let intelSubject=null;
 const intelLookups=[
  ['VirusTotal','https://www.virustotal.com/gui/file/'],
  ['MalwareBazaar','https://bazaar.abuse.ch/browse.php?search=sha256%3A']
@@ -24,97 +29,105 @@ function observedIndicators(r){
  for(const f of s?.files||[])if(f.op==='Written'||f.op==='Created')add('Written file',f.value,f.path);
  return [...out.values()].slice(0,300);
 }
+const intelTechniques=r=>[...new Set((r?.findings||[]).filter(f=>f.id.startsWith('attack-')).map(f=>f.id.slice(7)))];
+function intelBlock(title,cls=''){const d=el('section','compare-block intel-block flat-section '+cls);d.setAttribute('aria-label',title);d.append(el('h3','section-title',title));return d}
 
-function renderIntel(subject){
- intelSubject=subject||intelSubject;
- const root=$('intel-body');if(!root)return;
- root.replaceChildren();
- const ws=el('p','muted','Indicators across all reports, imported feeds, ATT\u0026CK coverage comparison and CVE records: ');const wl=el('a','','open the threat intelligence workspace');wl.href='#intel-workspace';ws.append(wl,document.createTextNode('.'));root.append(ws);
- const s=intelSubject;
- if(!s){root.append(el('p','muted','Open a report or an executable to see intelligence for it.'));return}
- const r=s.uid?reports.find(x=>x.uid===s.uid):s.sha256?reports.find(x=>x.sha256===s.sha256):null;
- const sha256=s.sha256||r?.sha256||null;
- const block=(title,label)=>{const d=el('section','compare-block intel-block flat-section');d.append(el('h3','section-title',title));d.setAttribute('aria-label',label||title);root.append(d);return d};
- root.append(el('p','',(r?(r.demo?r.name:reportLabel(r)):s.name||'Opened file')+(sha256?' · SHA-256 '+sha256:' · no SHA-256 available')));
-
- // Reputation and hash lookup
- const rep=block('File reputation and hash lookup');
+// File overview
+function intelReputation(sha256){
+ const rep=intelBlock('File reputation and hash lookup','intel-reputation');
  rep.append(el('p','muted','No reputation service is configured. MalTrace does not submit files or hashes to third parties and shows no verdict of its own.'));
  if(sha256){
    const bar=el('div','toolbar');
    for(const [name,url] of intelLookups){const a=el('a','button subtle','Look up on '+name);a.href=url+sha256;a.target='_blank';a.rel='noopener noreferrer';bar.append(a)}
    rep.append(bar,el('p','muted','These links open an external site in a new tab and share the SHA-256 with it. Results there are that site’s claims; record them with their date.'));
  }else rep.append(el('p','muted','A hash lookup needs a SHA-256. This report did not include one.'));
-
- // Related reports
- const rel=block('Related reports in this browser');
+ return rep;
+}
+// Compare
+function intelRelated(r){
+ const box=intelBlock('Related reports and malware','intel-related');
+ const sha256=r?.sha256||null;
+ box.append(el('h4','','Reports with the same SHA-256'));
  const related=sha256?reports.filter(x=>x.sha256===sha256&&x!==r):[];
- if(!related.length)rel.append(el('p','muted','No other report in History has the same SHA-256.'));
- for(const x of related){const a=el('a','evidence-jump',x.demo?x.name:reportLabel(x));a.href='#compare-title';a.onclick=()=>{selected=null;options(x.uid);render()};const p=el('p');p.append(a);rel.append(p)}
-
- // ATT&CK techniques
- const ids=[...new Set((r?.findings||[]).filter(f=>f.id.startsWith('attack-')).map(f=>f.id.slice(7)))];
- const att=block('MITRE ATT&CK techniques');
- if(!ids.length)att.append(el('p','muted','No ATT&CK technique is mapped in this report’s findings.'));
- else{
-   const ul=el('ul');
-   for(const id of ids){const li=el('li');const a=el('a','',id.toUpperCase()+' · '+(attackTechniqueCatalog[id]||'Technique'));
-     a.href='https://attack.mitre.org/techniques/'+id.toUpperCase().replace('.','/')+'/';a.target='_blank';a.rel='noopener noreferrer';li.append(a);ul.append(li)}
-   att.append(ul,el('p','muted','Technique names from the bundled MITRE ATT&CK '+attackCatalogVersion+' catalog. Mappings come from the report’s findings.'));
- }
-
- // Family references: similarity only
- const fam=block('Malware family references');
- if(!ids.length)fam.append(el('p','muted','No family references: the report has no ATT&CK techniques to compare with public profiles.'));
- else{
-   const ranked=rankPublicProfiles(new Map(ids.map(id=>[id,true]))).filter(x=>x.matched.length).slice(0,5);
-   fam.append(el('p','muted','Public profiles that list the same techniques. This is technique overlap, not attribution or family identification.'));
-   if(!ranked.length)fam.append(el('p','muted','No public profile lists these techniques.'));
-   for(const x of ranked){
-     const meta=attackProfileReports[x.p.uid]||{};
-     const p=el('p'),a=el('a','',x.p.name+' ('+x.p.uid+')');a.href='#encyclopedia/'+encyclopediaId(x.p.uid);
-     p.append(a,document.createTextNode(' · '+x.matched.length+' shared of '+x.union+' techniques'+(meta.modified?' · ATT&CK entry modified '+meta.modified:'')));
-     fam.append(p);
+ if(!related.length)box.append(el('p','muted',sha256?'No other report in this library has the same SHA-256.':'No SHA-256 is recorded, so same-file reports cannot be matched.'));
+ for(const x of related){const a=el('a','evidence-jump',x.demo?x.name:reportLabel(x));a.href='#compare-title';a.onclick=()=>{$('source-pool').value='mine';selected=null;options(x.uid);render()};const p=el('p');p.append(a);box.append(p)}
+ const ids=intelTechniques(r);
+ box.append(el('h4','','Malware family references'));
+ if(!ids.length){box.append(el('p','muted','No family references: the report has no ATT&CK techniques to compare with public profiles.'));return box}
+ const ranked=rankPublicProfiles(new Map(ids.map(id=>[id,true]))).filter(x=>x.matched.length).slice(0,5);
+ box.append(el('p','muted','Public profiles that list the same techniques. This is technique overlap, not attribution or family identification.'));
+ if(!ranked.length)box.append(el('p','muted','No public profile lists these techniques.'));
+ const ul=el('ul','intel-family-list');
+ for(const x of ranked){
+   const meta=attackProfileReports[x.p.uid]||{};
+   const li=el('li'),a=el('a','',x.p.name+' ('+x.p.uid+')');a.href='#encyclopedia/'+encyclopediaId(x.p.uid);
+   li.append(a,document.createTextNode(' · '+x.matched.length+' shared of '+x.union+' techniques'+(meta.modified?' · ATT&CK entry modified '+meta.modified:'')+' '));
+   if(r&&reports.includes(r)&&typeof openReportReference==='function'){
+     const c=el('a','evidence-jump','Open in Compare');c.href='#compare-title';
+     c.onclick=e=>{e.preventDefault();options(r.uid);openReportReference(x.p.uid,true)};li.append(c);
    }
+   ul.append(li);
  }
-
- // Indicators
- const ioc=block('Indicators of compromise');
- ioc.append(el('p','muted','Published indicators: none are bundled with MalTrace. The public ATT&CK profiles describe behavior, not indicators.'));
- const found=observedIndicators(r||{sha256});
- if(!found.length)ioc.append(el('p','muted','No indicators were observed in this report’s stored evidence.'));
+ box.append(ul);
+ return box;
+}
+// Findings
+function intelAttack(r){
+ const ids=intelTechniques(r);
+ const att=intelBlock('MITRE ATT&CK techniques','intel-attack');
+ if(!ids.length){att.append(el('p','muted','No ATT&CK technique is mapped in this report’s findings.'));return att}
+ const ul=el('ul');
+ for(const id of ids){const li=el('li');const a=el('a','',id.toUpperCase()+' · '+(attackTechniqueCatalog[id]||'Technique'));
+   a.href='https://attack.mitre.org/techniques/'+id.toUpperCase().replace('.','/')+'/';a.target='_blank';a.rel='noopener noreferrer';li.append(a);ul.append(li)}
+ att.append(ul,el('p','muted','Technique names from the bundled MITRE ATT&CK '+attackCatalogVersion+' catalog. Mappings come from the report’s findings.'));
+ return att;
+}
+// Network and indicators
+function intelIndicators(r){
+ const ioc=intelBlock('Indicators observed in this report','intel-indicators');
+ ioc.append(el('p','muted','Published indicators: none are bundled with MalTrace. The public ATT&CK profiles describe behavior, not indicators. Indicators are shown as text and never contacted.'));
+ const found=observedIndicators(r||{});
+ if(!found.length){ioc.append(el('p','muted','No indicators were observed in this report’s stored evidence.'));}
  else{
    ioc.append(el('p','muted','Observed in this report (as reported; not validated as malicious). Shared infrastructure can be benign.'));
-   ioc.append(workTable(['Type','Value','Source field'],found.map(i=>[i.type,i.value,i.source])));
+   // V44 rule: network indicators are displayed defanged; the CSV keeps exact values for tooling.
+   const show=(t,v)=>['SHA-256','Written file'].includes(t)?v:v.replace(/^http/i,'hxxp').replace(/\./g,'[.]');
+   ioc.append(workTable(['Type','Value (defanged)','Source field'],found.map(i=>[i.type,show(i.type,i.value),i.source])));
    const csv=el('button','button subtle','Export observed indicators (CSV)');csv.type='button';
    csv.onclick=()=>{
-     const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+     const q=v=>{const t=String(v);return '"'+(/^[=+\-@]/.test(t)?"'":'')+t.replace(/"/g,'""')+'"'};
      const text=['type,value,source,provenance',...found.map(i=>[i.type,i.value,i.source,'observed in report'].map(q).join(','))].join('\r\n');
      const url=URL.createObjectURL(new Blob([text],{type:'text/csv'}));const a=el('a');a.href=url;a.download='maltrace-observed-indicators.csv';
      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    };
    ioc.append(csv);
  }
-
- // Vulnerabilities
- const vul=block('Documented vulnerabilities (CVE and CVSS)');
+ const ws=el('p','muted','Indicators across all reports and imported feeds: ');const wl=el('a','','threat intelligence workspace');wl.href='#intel-workspace';ws.append(wl,document.createTextNode('.'));ioc.append(ws);
+ return ioc;
+}
+// Vulnerability details
+function intelVulnerabilities(r){
+ const vul=intelBlock('Documented vulnerabilities (CVE and CVSS)','intel-vulns');
  const vulns=r?.vulnerabilities||[];
  vul.append(el('p','muted','CVSS rates a documented vulnerability. It is kept separate from malware severity and does not confirm exploitation.'));
  if(!vulns.length)vul.append(el('p','muted','No CVE records were supplied with this report.'));
  else vul.append(workTable(['CVE','CVSS 3.1','CVSS 4.0','Rating source'],vulns.map(v=>[v.id,
    v.ratings['3.1']?v.ratings['3.1'].score.toFixed(1):'Not reported',v.ratings['4.0']?v.ratings['4.0'].score.toFixed(1):'Not reported',
    Object.values(v.ratings).map(x=>x.source).join('; ')])));
-
- // Defensive recommendations
- const def=block('Defensive recommendations');
- const guided=ids.filter(id=>Object.hasOwn(responseGuidance,id));
- if(!guided.length)def.append(el('p','muted','No bundled guidance for the techniques in this report. Follow your incident response plan and the ATT&CK mitigation pages linked above.'));
+ return vul;
+}
+// Investigation summary
+function intelDefense(r){
+ const def=intelBlock('Defensive recommendations','intel-defense');
+ const guided=intelTechniques(r).filter(id=>Object.hasOwn(responseGuidance,id));
+ if(!guided.length)def.append(el('p','muted','No bundled guidance for the techniques in this report. Follow your incident response plan and the ATT&CK mitigation pages linked in Findings.'));
  for(const id of guided){const [label,investigate,respond]=responseGuidance[id];
    def.append(el('h4','',id.toUpperCase()+' · '+label),el('p','','Investigate: '+investigate),el('p','','Respond: '+respond))}
-
- // Sources
- const src=block('Sources and dates');
+ return def;
+}
+function intelSources(r){
+ const src=intelBlock('Sources and dates','intel-sources');
  src.append(el('p','muted','MITRE ATT&CK Enterprise '+attackReportSources.Enterprise.version+' and ICS '+attackReportSources.ICS.version+' (bundled; see docs/MITRE-ATTACK-LICENSE.txt). Profile dates are the ATT&CK entry dates.'));
  if(r?.analysis?.importedAt)src.append(el('p','muted','Report imported '+r.analysis.importedAt+'.'));
+ return src;
 }
-renderIntel(null);

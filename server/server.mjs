@@ -21,6 +21,7 @@ const demoImages=new Map([1,2].map(i=>{
  return [path,readFileSync(new URL('.'+path,webRoot))];
 }));
 autoFiles.set('/investigation-navigation.js',readFileSync(new URL('./investigation-navigation.js',webRoot)));
+autoFiles.set('/dynamic-analysis.js',readFileSync(new URL('./dynamic-analysis.js',webRoot)));
 autoFiles.set('/investigation-summary.js',readFileSync(new URL('./investigation-summary.js',webRoot)));
 autoFiles.set('/investigation-report.js',readFileSync(new URL('./investigation-report.js',webRoot)));
 autoFiles.set('/yara-evidence.js',readFileSync(new URL('./yara-evidence.js',webRoot)));

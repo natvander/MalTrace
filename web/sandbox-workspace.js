@@ -6,6 +6,8 @@
 const sandboxSessions=new Map();          // report uid -> session
 let sandboxPending=null;                  // raw report rendered in Analysis, waiting for its uid
 let sandboxCurrent=null;
+// V54: the investigation workspace is part of Analysis · Dynamic (room "standard"); the old Sandbox room is gone.
+const sbActive=()=>document.body.dataset.room==='standard';
 const sbLimits={calls:20000,events:5000,rows:100,frames:48,frameBytes:6*1024*1024};
 const sbThumbs=new Map();                 // image URL -> thumbnail object URL (cached, bounded)
 const sbText=(v,n=300)=>typeof v==='string'?v.trim().slice(0,n):Number.isFinite(v)?String(v):'';
@@ -127,7 +129,7 @@ function attachSandboxSession(uid){
   if(sandboxCurrent?.uid!==uid){sbStop();rpStop();sbState=sbDefaultState()}
   sbCacheSession(s);sandboxCurrent=s;
  sandboxLoadFrames(s);
- if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+ if(sbActive())renderSandboxWorkspace();
 }
 
 function sbCacheSession(s){
@@ -167,7 +169,7 @@ async function sandboxLoadFrames(s){
    s.framesNote=gallery.limited?'Some frames exceeded the gallery limits and are not shown.':'';
   }catch(err){s.framesState='error';s.framesNote='Screenshots unavailable. '+err.message}
   sbPreserveCape(reports.find(r=>r.uid===s.uid),s);
-  if(sandboxCurrent===s&&document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+  if(sandboxCurrent===s&&sbActive())renderSandboxWorkspace();
 }
 
 function sandboxThumb(frame){
@@ -221,7 +223,7 @@ function sbRemember(){
 }
 function sbApplySnapshot(s,state){
   if(!state)return;
-  if(sbTabs.some(([key])=>key===state.tab))sbState.tab=state.tab;
+  const tab=sbTabAlias[state.tab]||state.tab;if(sbTabs.some(([key])=>key===tab))sbState.tab=tab;
   sbState.pid=s.processes.some(p=>p.pid===state.pid)?state.pid:null;
   sbState.page=Number.isInteger(state.page)?Math.max(0,Math.min(200,state.page)):0;
   sbState.processCollapsed=state.collapsed===true;
@@ -270,7 +272,7 @@ async function sbRestoreEvidence(s,r,state,entry,scroll){
   if(sandboxCurrent!==s)return;
   sbApplySnapshot(s,state);
   if(!entry||!sandboxLocateInvestigation(entry))renderSandboxWorkspace();
-  if(Number.isFinite(scroll)&&document.body.dataset.room==='sandbox')
+  if(Number.isFinite(scroll)&&sbActive())
     requestAnimationFrame(()=>window.scrollTo({top:scroll,behavior:'instant'}));
 }
 
@@ -303,14 +305,19 @@ function renderSandboxWorkspace(){
  if(!s){
    const empty=el('section','panel pad sb-empty');
    empty.append(el('h2','','No session open'),
-     el('p','muted','Open a CAPE report to investigate it here. Run a file or open a demo in Analysis, import a CAPE JSON report below, or choose a report in History.'),
+     el('p','muted','Open a session to investigate it here: start a run or open a demo above, import a CAPE JSON report, or open a saved report from Investigations.'),
      el('p','muted','Screenshots, recorded sessions and API events appear only when the report or its CAPE task provides them.'));
    root.append(empty);return;
  }
- const head=el('section','panel pad sb-head');
- const title=el('div');title.append(el('p','eyebrow',sbProvenance[s.provenance]||'Reported'),el('h2','',s.name));
+ const r=s.uid&&reports.find(x=>x.uid===s.uid);
+ const kind=daSessionKind(s);
+ // V54 Session overview: what this session is, whether it is live or recorded, and the file overview with reputation links.
+ const head=el('section','panel pad sb-head sb-overview');head.setAttribute('aria-label','Session overview');
+ const title=el('div','sb-overview-title');
+ const badge=el('span','da-kind',kind.label);badge.dataset.kind=kind.kind;
+ title.append(el('p','eyebrow',sbProvenance[s.provenance]||'Reported'),el('h2','',s.name),badge,el('p','muted sb-kind-note',kind.note));
  const actions=el('div','toolbar');
- if(s.uid&&reports.some(r=>r.uid===s.uid)){
+ if(r){
    const cmp=el('a','button primary','Compare this report');cmp.href='#compare-title';
    cmp.onclick=()=>{selected=null;options(s.uid);render()};actions.append(cmp);
  }
@@ -319,8 +326,17 @@ function renderSandboxWorkspace(){
  actions.append(exp,prt);head.append(title,actions);
   if(s.restoring)head.append(el('p','muted','Restoring locally saved evidence…'));
   else if(s.stored)head.append(el('p','muted','The original CAPE report is unavailable here. Showing the bounded telemetry saved with this report.'));
+ const file=el('div','sb-file-overview');file.setAttribute('aria-label','File overview');
+ const facts=el('section','compare-block flat-section sb-facts');facts.append(el('h3','section-title','File overview'));
+ if(!s.meta.length)facts.append(el('p','muted','Evidence unavailable: no session metadata was reported.'));
+ const dl=el('dl','sb-fields sb-meta');
+ for(const m of s.meta)dl.append(el('dt','',m.label),el('dd','',m.value));
+ dl.append(el('dt','','Provenance'),el('dd','',sbProvenance[s.provenance]||'Reported'));facts.append(dl);
+ const sha=r?.sha256||s.meta.find(m=>m.label==='SHA-256')?.value||null;
+ file.append(facts,typeof intelReputation==='function'?intelReputation(sha):el('span'));head.append(file);
  const layout=el('div','sb-layout'+(sbState.processCollapsed?' sb-collapsed':''));
- layout.append(sandboxProcessPanel(s),sandboxStage(s),sandboxInspector(s));
+ const left=sbState.processCollapsed?el('span','sb-split-gap'):daResizable(layout,'process-panel','--sb-left',{side:'left',initial:260,min:180,max:520});
+ layout.append(sandboxProcessPanel(s),left,sandboxStage(s),daResizable(layout,'inspector-panel','--sb-right',{side:'right',initial:300,min:220,max:560}),sandboxInspector(s));
   root.append(head,layout,sandboxTabs(s));
   sbRemember();
 }
@@ -408,6 +424,8 @@ function sbAncestor(node,target){for(let c=node,i=0;c&&i<64;c=c.owner,i++)if(c==
 
 function sandboxStage(s){
  const stage=el('section','panel sb-stage');stage.setAttribute('aria-label','Session display');
+ const kind=daSessionKind(s),stageHead=el('div','sb-stage-head'),stageBadge=el('span','da-kind',kind.kind==='live'?'Live':'Recorded');
+ stageBadge.dataset.kind=kind.kind;stageHead.append(el('h3','','Sandbox display'),stageBadge);stage.append(stageHead);
  const frames=s.frames||[];
  if(s.video){
    const fig=el('figure','sb-figure');const v=el('video');v.controls=true;v.src=s.video.url;v.preload='metadata';
@@ -436,7 +454,7 @@ function sandboxStage(s){
      if(sbPlayer){sbStop();renderSandboxWorkspace();$('sandbox-stage-figure')?.parentElement.querySelector('.sb-player button:nth-child(2)')?.focus();return}
      if(sbState.frame>=frames.length-1)sbState.frame=0;
      sbPlayer=setInterval(()=>{
-       if(sandboxCurrent!==s||document.body.dataset.room!=='sandbox'||document.hidden||sbState.frame>=frames.length-1){sbStop();renderSandboxWorkspace();return}
+       if(sandboxCurrent!==s||!sbActive()||document.hidden||sbState.frame>=frames.length-1){sbStop();renderSandboxWorkspace();return}
        sbState.frame++;sbSelectFrame(s,sbState.frame);renderSandboxWorkspace();
      },1400);
      renderSandboxWorkspace();
@@ -491,7 +509,7 @@ function sandboxLocateInvestigation(entry){
   }else if(entry.kind==='Timeline'||entry.kind==='Network'){
     const rows=entry.kind==='Timeline'?s.events:[...s.network.connections,...s.network.dns,...s.network.http];
     const item=locate(rows);if(!item)return;
-    sbState.tab=entry.kind==='Timeline'?'timeline':item.dst?'network':'dnshttp';
+    sbState.tab=entry.kind==='Timeline'?'timeline':'network';
     sbState.selected={title:entry.title,path:item.path,kind:entry.kind,fields:[['Time',item.time],['Process',item.actor],['Target',item.dst||item.request||item.host]]};
   }else return;
   renderSandboxWorkspace();return true;
@@ -528,16 +546,23 @@ function sandboxInspector(s){
  return box;
 }
 
-const sbTabs=[['timeline','Timeline'],['replay','Replay'],['network','Connections'],['dnshttp','DNS and HTTP'],['files','Files'],['registry','Registry'],
- ['api','API events'],['screens','Screenshots'],['graph','Evidence graph'],['meta','Metadata']];
+// V54: tabs follow the investigation sections. Older saved tab ids map to the section that now holds their evidence.
+const sbTabs=[['timeline','API timeline'],['replay','Replay'],['graph','Evidence graph'],['network','Network and indicators'],['files','Files and registry'],
+ ['findings','Findings'],['vulns','Vulnerabilities'],['related','Compare'],['summary','Investigation summary'],['screens','Screenshots']];
+const sbTabAlias={dnshttp:'network',registry:'files',api:'timeline',meta:'summary'};
+const sbProcName=e=>String(e.actor||'').replace(/ · PID \d+$/,'')||'Not attributed';
 function sandboxTabs(s){
- const wrap=el('section','panel pad sb-tabs');wrap.setAttribute('aria-label','Investigation tabs');
- const list=el('div','toolbar sb-tablist');list.setAttribute('role','tablist');
- const counts={timeline:s.events.length,network:s.network.connections.length,dnshttp:s.network.dns.length+s.network.http.length,
-   files:s.files.length,registry:s.registry.length,api:s.events.length,screens:(s.frames||[]).length,meta:s.meta.length,replay:s.events.filter(e=>e.key).length+(s.frames||[]).filter(f=>f.key).length,
+ const r=s.uid&&reports.find(x=>x.uid===s.uid)||null;
+ if(sbTabAlias[sbState.tab])sbState.tab=sbTabAlias[sbState.tab];
+ const wrap=el('section','panel pad sb-tabs');wrap.setAttribute('aria-label','Investigation sections');
+ const list=el('div','toolbar sb-tablist');list.setAttribute('role','tablist');list.setAttribute('aria-label','Investigation sections');
+ const counts={timeline:s.events.length+(s.frames||[]).filter(f=>f.key).length,network:s.network.connections.length+s.network.dns.length+s.network.http.length,
+   files:s.files.length+s.registry.length,screens:(s.frames||[]).length,findings:r?r.findings.length:0,vulns:r?.vulnerabilities?.length||0,
+   replay:s.events.filter(e=>e.key).length+(s.frames||[]).filter(f=>f.key).length,
    graph:s.processes.length+s.files.length+s.registry.length+s.network.connections.length+s.network.dns.length+s.network.http.length+(s.frames||[]).length};
  for(const [id,label] of sbTabs){
-   const t=sbButton(label+' · '+counts[id],'button subtle sb-tab');t.setAttribute('role','tab');t.id='sb-tab-'+id;
+   const t=sbButton(label+(Object.hasOwn(counts,id)?' · '+counts[id]:''),'button subtle sb-tab');t.setAttribute('role','tab');t.id='sb-tab-'+id;
+   t.setAttribute('aria-controls','sb-tabpanel');
    t.setAttribute('aria-selected',String(sbState.tab===id));t.tabIndex=sbState.tab===id?0:-1;
    t.onclick=()=>{sbState.tab=id;sbState.page=0;renderSandboxWorkspace();$('sb-tab-'+id)?.focus()};
    t.onkeydown=e=>{
@@ -547,11 +572,11 @@ function sandboxTabs(s){
    };
    list.append(t);
  }
- const panel=el('div','sb-tabpanel');panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','sb-tab-'+sbState.tab);
+ const panel=el('div','sb-tabpanel');panel.id='sb-tabpanel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','sb-tab-'+sbState.tab);
  wrap.append(list,panel);
  const filt=arr=>sbState.pid===null?arr:arr.filter(x=>x.pid===sbState.pid);
  const pidNote=sbState.pid!==null?el('p','muted','Filtered to PID '+sbState.pid+'. Choose All processes to clear.'):null;
- if(pidNote&&['timeline','api'].includes(sbState.tab))panel.append(pidNote);
+ if(pidNote&&sbState.tab==='timeline')panel.append(pidNote);
  const table=(rows,cols,select)=>{
    if(!rows.length){panel.append(el('p','muted','Evidence unavailable: the report contains no entries for this view.'));return}
    const pages=Math.ceil(rows.length/sbLimits.rows);sbState.page=Math.min(sbState.page,pages-1);
@@ -574,53 +599,94 @@ function sandboxTabs(s){
      nav.append(p,n,el('span','muted','Page '+(sbState.page+1)+' of '+pages+' · '+rows.length+' entries'));panel.append(nav);
    }
  };
- const pick=(title,row,fields)=>{sbState.selected={title,path:row.path,fields,kind:
-   sbState.tab==='timeline'?'Timeline':['network','dnshttp'].includes(sbState.tab)?'Network':null};renderSandboxWorkspace()};
+ const kindOf={timeline:'Timeline',network:'Network'};
+ const pick=(title,row,fields,kind)=>{sbState.selected={title,path:row.path,fields,kind:kind||kindOf[sbState.tab]||null};renderSandboxWorkspace()};
+ const heading=t=>panel.append(el('h4','sb-subhead',t));
  if(sbState.tab==='timeline'){
-   const timed=filt(s.events).filter(e=>e.key);
-   const markers=(s.frames||[]).filter(f=>f.key).map((f,i)=>({marker:true,key:f.key,time:f.timestamp,api:'Screenshot '+f.number+' captured',actor:f.pid!=null?'PID '+f.pid:'',status:'',frame:s.frames.indexOf(f),path:f.path||'frame-'+i}));
-   const rows=timed.concat(markers).sort((a,b)=>a.key.localeCompare(b.key));
-   if(s.bounded)panel.append(el('p','muted','Bounded view: '+s.scanned.toLocaleString('en-US')+' calls inspected; later events are not shown.'));
-   if(markers.length)panel.append(el('p','muted','Screenshot rows use capture times documented in the report.'));
-   table(rows,[['Event',r=>r.api],['Time',r=>r.time],['Process',r=>r.actor],['Result',r=>r.status]],row=>{
-     if(row.marker){sbState.frame=row.frame;sbSelectFrame(s,row.frame);sbState.highlight=row.path;renderSandboxWorkspace();return}
-     const linked=(s.frames||[]).findIndex(f=>f.event&&f.event===row.path);
-     if(linked>=0){sbState.frame=linked}
-     sbState.highlight=row.path;
-     pick(row.api,row,[['Time',row.time],['Process',row.actor],['Category',row.category],['Result',row.status],['Linked screenshot',linked>=0?'Frame '+s.frames[linked].number:'None documented']]);
-   });
- }else if(sbState.tab==='network'){
-   table(s.network.connections,[['Destination',r=>r.dst+(r.dport?':'+r.dport:'')],['Protocol',r=>r.protocol],['Source',r=>r.src+(r.sport?':'+r.sport:'')],['Time',r=>r.time||'Not reported']],
-     row=>pick('Connection',row,[['Protocol',row.protocol],['Destination',row.dst+(row.dport?':'+row.dport:'')],['Outcome','Reported packet activity; connection outcome not confirmed']]));
- }else if(sbState.tab==='dnshttp'){
-   panel.append(el('h4','','DNS'));
-   table(s.network.dns,[['Request',r=>r.request],['Type',r=>r.type],['Answers',r=>r.answers||'Not reported']],row=>pick('DNS lookup',row,[['Request',row.request],['Answers',row.answers||'Not reported']]));
-   panel.append(el('h4','','HTTP'));
-   table(s.network.http,[['Host',r=>r.host],['Method',r=>r.method],['URI',r=>r.uri],['Status',r=>r.status]],row=>pick('HTTP request',row,[['Host',row.host],['URI',row.uri],['Status',row.status]]));
- }else if(sbState.tab==='files'){
-   table(s.files,[['Path',r=>r.value],['Operation',r=>r.op]],row=>pick('File activity',row,[['Operation',row.op],['Path',row.value]]));
- }else if(sbState.tab==='registry'){
-   table(s.registry,[['Key',r=>r.value],['Operation',r=>r.op]],row=>pick('Registry activity',row,[['Operation',row.op],['Key',row.value]]));
- }else if(sbState.tab==='api'){
+   // V54: one readable table for every recorded API call, with screenshot capture rows where the report documents a time.
+   const events=filt(s.events).map(e=>({key:e.key,time:e.time||'',process:sbProcName(e),pid:e.pid,api:e.api,category:e.category,result:e.status,path:e.path}));
+   const markers=(s.frames||[]).filter(f=>f.key&&(sbState.pid===null||f.pid===sbState.pid)).map(f=>({marker:true,key:f.key,time:f.timestamp,process:'Screenshot',pid:f.pid??null,
+     api:'Screenshot '+f.number+' captured',category:'Screenshot',result:'Not reported',path:f.path||'frame-'+f.number,frame:s.frames.indexOf(f),frameNumber:f.number}));
+   const untimed=events.filter(e=>!e.key).length;
+   panel.append(daTimeline(events.concat(markers),{id:'session:'+(s.uid||s.name),report:r,label:'API call timeline',
+     source:s.name+' · '+(sbProvenance[s.provenance]||'Reported'),classification:s.provenance==='synthetic'?'Synthetic':'Reported event',route:'#sandbox-title',
+     notes:[s.bounded?'Bounded view: '+s.scanned.toLocaleString('en-US')+' calls inspected; later events are not shown.':'',
+       markers.length?'Screenshot rows use capture times documented in the report.':'',untimed?untimed+' calls have no usable timestamp and sort last.':'',
+       'Times, results and categories are shown as reported. Category colors group similar CAPE categories; they do not rate the call.'],
+     selected:path=>path===sbState.highlight,
+     onSelect:row=>{
+       if(row.marker){sbState.frame=row.frame;sbSelectFrame(s,row.frame);sbState.highlight=row.path;renderSandboxWorkspace();return}
+       const linked=(s.frames||[]).findIndex(f=>f.event&&f.event===row.path);
+       if(linked>=0)sbState.frame=linked;
+       sbState.highlight=row.path;
+       pick(row.api,row,[['Time',row.time||'Not reported'],['Process',row.process+(row.pid!=null?' · PID '+row.pid:'')],['Category',row.category],['Result',row.result],['Linked screenshot',linked>=0?'Frame '+s.frames[linked].number:'None documented']],'Timeline');
+     }}));
+   // Calls per API (the former API events tab).
    const counts=new Map();for(const e of filt(s.events)){const k=e.api+'\u0000'+e.category;const c=counts.get(k)||{api:e.api,category:e.category,count:0,failed:0,path:e.path,pid:e.pid};c.count++;if(e.status==='Failed')c.failed++;counts.set(k,c)}
-   const rows=[...counts.values()].sort((a,b)=>b.count-a.count);
-   panel.append(el('p','muted','Counts of API calls reported in the inspected process data. A call does not establish intent.'));
-   table(rows,[['API',r=>r.api],['Category',r=>r.category],['Calls',r=>r.count],['Failed',r=>r.failed]],row=>pick(row.api,row,[['Category',row.category],['Reported calls',row.count],['Failed',row.failed],['First example',row.path]]));
+   if(counts.size){
+     const d=el('details','sb-api-counts');d.append(el('summary','','Calls per API · '+counts.size+' APIs'));
+     d.append(el('p','muted','Counts of API calls reported in the inspected process data. A call does not establish intent.'),
+       workTable(['API','Category','Calls','Failed','First example'],[...counts.values()].sort((a,b)=>b.count-a.count).slice(0,200).map(c=>[c.api,c.category,String(c.count),String(c.failed),c.path])));
+     panel.append(d);
+   }
+ }else if(sbState.tab==='network'){
+   heading('Connections');
+   table(s.network.connections,[['Destination',r=>r.dst+(r.dport?':'+r.dport:'')],['Protocol',r=>r.protocol],['Source',r=>r.src+(r.sport?':'+r.sport:'')],['Time',r=>r.time||'Not reported']],
+     row=>pick('Connection',row,[['Protocol',row.protocol],['Destination',row.dst+(row.dport?':'+row.dport:'')],['Outcome','Reported packet activity; connection outcome not confirmed']],'Network'));
+   heading('DNS');
+   table(s.network.dns,[['Request',r=>r.request],['Type',r=>r.type],['Answers',r=>r.answers||'Not reported']],row=>pick('DNS lookup',row,[['Request',row.request],['Answers',row.answers||'Not reported']],'Network'));
+   heading('HTTP');
+   table(s.network.http,[['Host',r=>r.host],['Method',r=>r.method],['URI',r=>r.uri],['Status',r=>r.status]],row=>pick('HTTP request',row,[['Host',row.host],['URI',row.uri],['Status',row.status]],'Network'));
+   panel.append(intelIndicators(r||{sha256:s.meta.find(m=>m.label==='SHA-256')?.value,uid:s.uid}));
+ }else if(sbState.tab==='files'){
+   heading('Files');
+   table(s.files,[['Path',r=>r.value],['Operation',r=>r.op]],row=>pick('File activity',row,[['Operation',row.op],['Path',row.value]]));
+   heading('Registry');
+   table(s.registry,[['Key',r=>r.value],['Operation',r=>r.op]],row=>pick('Registry activity',row,[['Operation',row.op],['Key',row.value]]));
+   panel.append(el('p','muted','File and registry entries come from the report’s behavior summary. The summary does not say which process made them.'));
+ }else if(sbState.tab==='findings'){
+   if(!r)panel.append(el('p','muted','Evidence unavailable: no report findings are attached to this session.'));
+   else{
+     panel.append(el('p','muted','Findings recorded in the report, with their evidence class. Select one to inspect it; a finding is a report statement, not verified behavior.'));
+     table(r.findings.map((f,i)=>({...f,path:f.references?.[0]||'findings['+i+'] · '+f.id})),
+       [['Finding',f=>f.label],['Type',f=>f.source==='static'?'Static':'Dynamic'],['ATT&CK',f=>f.id.startsWith('attack-')?f.id.slice(7).toUpperCase():'—'],
+        ['Evidence class',f=>typeof evidenceClass==='function'?evidenceClass(r,f).label:'Reported'],['Evidence',f=>f.evidence]],
+       f=>pick(f.label,f,[['Type',f.source==='static'?'Static':'Dynamic'],['Evidence',f.evidence],['ATT&CK',f.id.startsWith('attack-')?f.id.slice(7).toUpperCase()+' · '+(attackTechniqueCatalog[f.id.slice(7)]||''):'Not mapped'],
+         ['Evidence class',typeof evidenceClass==='function'?evidenceClass(r,f).label+' · '+evidenceClass(r,f).why:'Reported']],'Finding'));
+     panel.append(intelAttack(r));
+   }
+ }else if(sbState.tab==='vulns'){
+   panel.append(intelVulnerabilities(r));
+ }else if(sbState.tab==='related'){
+   if(r){const c=el('a','button','Compare with My library and demo reports');c.href='#compare-title';c.onclick=()=>{$('source-pool').value='mine';selected=null;options(r.uid);render()};
+     const m=el('a','button subtle','Compare with MITRE ATT&CK profiles');m.href='#compare-title';m.onclick=()=>{$('source-pool').value='built';selected=null;options(r.uid);references();render()};
+     const bar=el('div','toolbar');bar.append(c,m);panel.append(bar)}
+   panel.append(intelRelated(r));
+ }else if(sbState.tab==='summary'){
+   panel.append(sandboxSummary(s,r),intelDefense(r),intelSources(r));
  }else if(sbState.tab==='screens'){
    sandboxScreensTab(s,panel);
  }else if(sbState.tab==='replay'&&typeof sandboxReplayTab==='function'){
    sandboxReplayTab(s,panel);
  }else if(sbState.tab==='graph'&&typeof egView==='function'){
-   const r=(s.uid&&reports.find(x=>x.uid===s.uid))||{name:s.name,findings:[],demo:s.demo,synthetic:s.provenance==='synthetic',provenance:s.provenance};
-   panel.append(el('p','muted','Relationships come only from the report: parent and child processes from reported PIDs, actors named in network records, and PIDs documented in screenshot metadata. Everything else is shown under its category, without implying cause.'),egView(egModel(r,s),{title:'Session evidence graph'}).el);
- }else if(sbState.tab==='meta'){
-   if(!s.meta.length)panel.append(el('p','muted','Evidence unavailable: no session metadata was reported.'));
-   const dl=el('dl','sb-fields sb-meta');
-   for(const m of s.meta)dl.append(el('dt','',m.label),el('dd','',m.value));
-   dl.append(el('dt','','Provenance'),el('dd','',sbProvenance[s.provenance]||'Reported'));
-   panel.append(dl);
+   const gr=r||{name:s.name,findings:[],demo:s.demo,synthetic:s.provenance==='synthetic',provenance:s.provenance};
+   panel.append(el('p','muted','Relationships come only from the report: parent and child processes from reported PIDs, actors named in network records, and PIDs documented in screenshot metadata. Everything else is shown under its category, without implying cause.'),egView(egModel(gr,s),{title:'Session evidence graph'}).el);
  }
  return wrap;
+}
+// V54 Investigation summary: deterministic counts from the session, never a verdict.
+function sandboxSummary(s,r){
+ const box=el('section','compare-block flat-section sb-summary');box.setAttribute('aria-label','Investigation summary');
+ box.append(el('h3','section-title','Investigation summary'));
+ const kind=daSessionKind(s);
+ const dl=el('dl','sb-fields');
+ for(const [k,v] of [['Session',kind.label],['Processes',s.processes.length],['API calls shown',s.events.length+(s.bounded?' (bounded)':'')],
+   ['Network records',s.network.connections.length+s.network.dns.length+s.network.http.length],['File and registry entries',s.files.length+s.registry.length],
+   ['Screenshots',(s.frames||[]).length],['Findings',r?r.findings.length:'Not attached']])dl.append(el('dt','',k),el('dd','',String(v)));
+ box.append(dl);
+ if(r&&typeof assess==='function'){const a=assess(r);box.append(el('p','','Severity: '+a.level+' · confidence: '+a.confidence+'. '+a.rule+'. '+a.why))}
+ box.append(el('p','muted','The summary counts what the report contains. Missing activity does not establish that the file is safe, and a count does not establish intent.'));
+ return box;
 }
 
 function sandboxScreensTab(s,panel){
@@ -753,4 +819,4 @@ try{
   if(report)sandboxSource={kind:'library',uid:report.uid,state};
   else if(state)sbImportMessage='The previously open report is no longer in this library.';
 }catch{}
-if(document.body.dataset.room==='sandbox')renderSandboxWorkspace();
+if(sbActive())renderSandboxWorkspace();

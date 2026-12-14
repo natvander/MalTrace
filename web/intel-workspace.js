@@ -114,7 +114,7 @@ async function renderIntelWorkspace(){
  ({indicators:ivIndicators,correlations:ivCorrelations,attack:ivAttack,vulns:ivVulns,sources:ivSources})[ivState.tab](panel);
 }
 const ivBtn=(label,fn,cls='button subtle')=>{const b=el('button',cls,label);b.type='button';b.onclick=fn;return b};
-function ivOpenReport(uid,where){const a=el('a','button subtle',where==='sandbox'?'Open in Sandbox':'Open in Compare');a.href=where==='sandbox'?'#sandbox-title':'#compare-title';
+function ivOpenReport(uid,where){const a=el('a','button subtle',where==='sandbox'?'Open in Analysis':'Open in Compare');a.href=where==='sandbox'?'#sandbox-title':'#compare-title';
  a.onclick=()=>{if(where==='sandbox')sandboxSource={kind:'library',uid};else{selected=null;options(uid);render()}};return a}
 function ivIndicators(panel){
  const all=ivSightings();

@@ -47,7 +47,8 @@ function enrichLayout(pane,pe,bytes,name){
    workbenchSha=sha256;
    for(const [k,v] of [['SHA-256',sha256],['SHA-1',sha1],['MD5',md5Hex(bytes)]])dl.append(el('dt','',k),el('dd','mono',v));
    $('bookmark-add').disabled=false;renderBookmarks();
-   if(typeof renderIntel==='function')renderIntel({sha256,name,source:'local-file'});
+   // V54: file reputation belongs to the file overview (hash lookup links only; nothing is submitted).
+   if(typeof intelReputation==='function')hashes.append(intelReputation(sha256));
    // V45: reuse a saved function index for the same SHA-256 instead of running Ghidra again.
    if([332,34404].includes(pe.machine)&&typeof codeIndexGet==='function')codeIndexGet(sha256).then(saved=>{
      if(!saved||bytes!==inspectBytes||workbenchFunctions)return;
