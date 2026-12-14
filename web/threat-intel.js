@@ -34,11 +34,11 @@ function renderIntel(subject){
  if(!s){root.append(el('p','muted','Open a report or an executable to see intelligence for it.'));return}
  const r=s.uid?reports.find(x=>x.uid===s.uid):s.sha256?reports.find(x=>x.sha256===s.sha256):null;
  const sha256=s.sha256||r?.sha256||null;
- const block=(title,label)=>{const d=el('details','compare-block intel-block');d.append(el('summary','',title));d.setAttribute('aria-label',label||title);root.append(d);return d};
+ const block=(title,label)=>{const d=el('section','compare-block intel-block flat-section');d.append(el('h3','section-title',title));d.setAttribute('aria-label',label||title);root.append(d);return d};
  root.append(el('p','',(r?(r.demo?r.name:reportLabel(r)):s.name||'Opened file')+(sha256?' · SHA-256 '+sha256:' · no SHA-256 available')));
 
  // Reputation and hash lookup
- const rep=block('File reputation and hash lookup');rep.open=true;
+ const rep=block('File reputation and hash lookup');
  rep.append(el('p','muted','No reputation service is configured. MalTrace does not submit files or hashes to third parties and shows no verdict of its own.'));
  if(sha256){
    const bar=el('div','toolbar');

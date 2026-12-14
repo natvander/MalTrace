@@ -59,7 +59,7 @@ writeFileSync(a[i+2],['OK','F|1000|0|0|'+enc('test_worker'),...code.map((x,n)=>'
   });
   const file=(name,buffer)=>({name,mimeType:'application/octet-stream',buffer});
   const result=p.locator('#auto-result'),saved=p.locator('#auto-saved');
-  const openAuto=async()=>{await p.goto(base+'/#compare-title');if(await p.locator('#auto-compare-tool').getAttribute('open')===null)await p.locator('#auto-compare-tool > summary').click()};
+  const openAuto=async()=>{await p.goto(base+'/#compare-title');await p.locator('#auto-title').waitFor()};
 
   // 1. Compare before any index exists: the panel says unavailable and never implies "no similarity".
   const cape=(name,sha)=>({target:{file:{name,sha256:sha}},behavior:{processes:[{process_name:name,process_id:5,parent_id:1}]}});

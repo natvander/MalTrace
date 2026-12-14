@@ -181,7 +181,7 @@ const {chromium}=require('playwright');
 
   // 8. Threat intelligence.
   await open('IOC correlation with a synthetic feed','Open investigation');
-  await p.locator('#intel-root summary').filter({hasText:/^Confirmed matches across reports \(\d+\)$/}).waitFor();
+  await p.locator('#intel-root').getByRole('heading',{name:/^Confirmed matches across reports \(\d+\)$/}).waitFor();
   const ioc=await p.locator('#intel-root').textContent();
   assert.match(ioc,/pay\[\.\]locker-demo\[\.\]example|198\.51\.100\[\.\]23/);
   assert.equal(await p.locator('#intel-root a[href*="demo.example"], #intel-root a[href*="198.51.100"]').count(),0,'indicators are never links');

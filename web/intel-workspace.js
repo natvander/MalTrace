@@ -157,7 +157,7 @@ function ivCorrelations(panel){
  const all=ivSightings();
  const confirmed=all.filter(e=>e.reports.size>=2),documented=all.filter(e=>e.reports.size>=1&&e.feeds.length);
  panel.append(el('p','muted','A confirmed match is the same normalized value recorded in two or more of your reports. A documented association is a value in your reports that an imported feed also lists. Neither proves the reports share an origin.'));
- const sec=(title,items,body)=>{const d=el('details','explain-more');d.open=true;d.append(el('summary','',title+' ('+items.length+')'));
+ const sec=(title,items,body)=>{const d=el('section','explain-more flat-section');d.append(el('h3','section-title',title+' ('+items.length+')'));
    if(!items.length)d.append(el('p','muted','None.'));items.slice(0,100).forEach(e=>d.append(body(e)));
    if(items.length>100)d.append(el('p','muted','Showing 100 of '+items.length+'. Use the Indicators view to search the rest.'));panel.append(d)};
  const reportList=e=>{const ul=el('ul');const all=[...e.reports.values()];for(const r of all.slice(0,8)){const li=el('li');li.append(document.createTextNode(r.name+' · '),el('code','',r.field),document.createTextNode(' '),ivOpenReport(r.uid,'compare'),ivOpenReport(r.uid,'sandbox'));ul.append(li)}

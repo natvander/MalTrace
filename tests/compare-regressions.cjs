@@ -107,7 +107,7 @@ test('a failed library save can be retried without importing again',async()=>{
     Storage.prototype.setItem=function(key,value){if(key==='maltrace.personal.v4')throw new DOMException('Synthetic quota failure','QuotaExceededError');return window.originalSetItem.call(this,key,value)};
   });
   assert.match(await load(report('Retry fixture')),/Not saved in this browser/);
-  assert.deepEqual(await stored(),[]);await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
+  assert.deepEqual(await stored(),[]);await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-title').waitFor();
   const retry=p.getByRole('button',{name:'Retry saving reports'});assert.equal(await retry.isVisible(),true);
   const download=p.waitForEvent('download');await p.getByRole('button',{name:'Export selected report'}).click();
   assert.equal((await download).suggestedFilename(),'maltrace-report.json');

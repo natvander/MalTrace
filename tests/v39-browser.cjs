@@ -136,7 +136,7 @@ const {chromium}=require('playwright');
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await p.getByRole('button',{name:'Detailed',exact:true}).click();
     await p.getByText(/Retrieved from Fixture server · task 1/).waitFor();
-    await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
+    await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-title').waitFor();
     const exportEvent=p.waitForEvent('download');
     await p.getByRole('button',{name:'Export selected report'}).click();
     const downloaded=await readFile(await (await exportEvent).path(),'utf8');

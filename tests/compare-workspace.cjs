@@ -42,10 +42,8 @@ const {chromium}=require('playwright');
    await p.getByRole('combobox',{name:'Evidence type'}).waitFor();
    await p.getByText('Filters and demos',{exact:true}).click();
    assert.equal(await p.getByRole('combobox',{name:'Evidence type'}).count(),0);
-   assert.equal(await p.getByRole('button',{name:'Open automatic compare demo'}).isVisible(),false);
-   await p.locator('#auto-compare-tool > summary').click();
-   await p.getByRole('button',{name:'Open automatic compare demo'}).waitFor();
-   await p.locator('#auto-compare-tool > summary').click();
+   // V46: Automatic Code Compare is shown as a section, not behind a disclosure.
+   assert.equal(await p.getByRole('button',{name:'Open automatic compare demo'}).isVisible(),true);
    await p.getByRole('combobox',{name:'Reference library'}).selectOption('public-pair');
    const searchButton=p.getByRole('button',{name:'Search references'});
    await searchButton.click();

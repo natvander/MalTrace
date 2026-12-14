@@ -31,8 +31,8 @@ function evidenceSection(parent,item){
  else add(evidence,'p','These mappings describe the sample report. A matching code snippet alone does not establish a technique or a runtime observation.','muted');
 }
 function showPair(parent,pair){
- const detail=add(parent,'details',undefined,'compare-block');detail.open=true;
- add(detail,'summary',pair.a.name+' (RVA 0x'+pair.a.rva+') ↔ '+pair.b.name+' (RVA 0x'+pair.b.rva+') · '+percent(pair.score));
+ const detail=add(parent,'section',undefined,'compare-block flat-section');
+ add(detail,'h4',pair.a.name+' (RVA 0x'+pair.a.rva+') ↔ '+pair.b.name+' (RVA 0x'+pair.b.rva+') · '+percent(pair.score),'section-title');
  const exact=(a,b)=>a.text.toLowerCase()===b.text.toLowerCase();
  const same=(a,b)=>instructionPattern(a.text)===instructionPattern(b.text);
  const aligned=alignEvidence(pair.a.instructions.slice(0,40),pair.b.instructions.slice(0,40),
@@ -163,6 +163,5 @@ async function renderSaved(){
  }
 }
 document.addEventListener('maltrace:code-index',renderSaved);
-$a('compare-tool').addEventListener('toggle',e=>{if(e.target.open)renderSaved()});
 renderSaved();
 renderAuto();

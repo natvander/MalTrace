@@ -138,8 +138,8 @@ function assessmentBox(query,similarity,summary){
   if(summary)box.append(el('p','muted',summary));
   if(compareView==='detailed'&&a.source)box.append(el('p','muted evidence-path',a.source));
   if(compareView==='detailed'&&query.analysis){
-    const analysis=query.analysis, details=el('details'), list=el('dl');
-    details.append(el('summary','','Report source and metadata'),list);
+    const analysis=query.analysis, details=el('section','flat-section'), list=el('dl');
+    details.append(el('h4','section-title','Report source and metadata'),list);
     const fields=[
       ['Analysis source',reportSourceLabel(analysis.source)],['SHA-256',query.sha256],['Sample type',query.sample?.type],
       ['Tools',analysis.tools.map(tool=>tool.name+(tool.version?' '+tool.version:' (version unavailable)')).join(', ')],
@@ -152,7 +152,7 @@ function assessmentBox(query,similarity,summary){
   return box;
 }
 function reviewEditor(query){
- const section=el('details','compare-block');section.append(el('summary','','Analyst review'));
+ const section=el('section','compare-block flat-section');section.append(el('h3','section-title','Analyst review'));
  const form=el('form','compare-review'), key=reviewId(query), saved=sessionReviews[key]||{};
  const level=el('label','field','Analyst severity'), select=el('select');
  for(const val of ['',...severityLevels]){const option=el('option','',val||'No analyst override');option.value=val;select.append(option)}
@@ -168,7 +168,7 @@ function reviewEditor(query){
    e.preventDefault();if(select.value&&!input.value.trim()){message.textContent='Add a note explaining the evidence for this severity.';input.focus();return}
    sessionReviews[key]={level:select.value,note:input.value.trim(),state:stateSelect.value};
    let persisted=true;try{localStorage.setItem(reviewKey,JSON.stringify(sessionReviews))}catch{persisted=false}
-   render();const next=document.querySelector('#detail .compare-review');if(next){next.closest('details').open=true;next.querySelector('[role=status]').textContent=persisted?'Review saved.':'Review saved for this session only.';next.querySelector('button').focus()}
+   render();const next=document.querySelector('#detail .compare-review');if(next){const host=next.closest('details');if(host)host.open=true;next.querySelector('[role=status]').textContent=persisted?'Review saved.':'Review saved for this session only.';next.querySelector('button').focus()}
  };
  level.append(select);state.append(stateSelect);note.append(input);
  form.append(level,state,note,submit,message);section.append(form);return section;
@@ -195,7 +195,7 @@ function networkPanel(query,ref,profile=false,detailed=false){
    for(const row of t.records)counts.set(row.kind,(counts.get(row.kind)||0)+1);
    box.append(el('p','', [...counts].map(([k,n])=>netLabels[k]+': '+n).join(' · ')));
    if(detailed){
-     const events=el('details','');events.open=true;events.append(el('summary','','Recorded events and sources'));
+     const events=el('section','flat-section');events.append(el('h4','section-title','Recorded events and sources'));
      for(const row of t.records){
        const line=el('div','evidence-entry');
        line.append(el('strong','',netLabels[row.kind]),el('p','muted',[row.protocol,row.target||'Destination not reported',row.port?'port '+row.port:'',row.actor||'Process not attributed',row.time].filter(Boolean).join(' · ')));
@@ -216,7 +216,7 @@ function networkPanel(query,ref,profile=false,detailed=false){
  return panel;
 }
 function comparisonContext(a,b,profile=false){
- const section=el('details','compare-block');section.append(el('summary','','Process branches and timeline'));
+ const section=el('section','compare-block flat-section');section.append(el('h3','section-title','Process branches and timeline'));
  const pair=el('div','compare-pair');
  for(const [r,isProfile] of [[a,false],[b,profile]]){
    const box=el('div','compare-source');box.append(el('h4','',r.name));pair.append(box);
@@ -410,8 +410,8 @@ function behaviorPanel(a,b,view){
  }
  const dialog=el('dialog','setup-dialog panel'),close=el('button','button','Close evidence');close.type='button';close.onclick=()=>dialog.close();
  dialog.setAttribute('aria-label','Behavior source evidence');dialog.append(el('h4'),el('pre','report-value'),close);
- const details=el('details');details.open=true;
- details.append(el('summary','','Aligned steps · '+view.paired.length+' pairs'),el('p','muted','Pairs follow timestamp order and use API action and reported process role when available. They are candidates, and do not establish causation.'));
+ const details=el('section','flat-section');
+ details.append(el('h4','section-title','Aligned steps · '+view.paired.length+' pairs'),el('p','muted','Pairs follow timestamp order and use API action and reported process role when available. They are candidates, and do not establish causation.'));
  const rows=view.rows.map(([x,y])=>{
    const gap=x||y, other=x?b:a;
    const status=x&&y?(x.outcome==='unknown'||y.outcome==='unknown'?'Outcome unavailable':x.outcome!==y.outcome?'Different outcome':x.target&&y.target&&(x.target!==y.target||x.port!==y.port)?'Different destination':'Shared step'):

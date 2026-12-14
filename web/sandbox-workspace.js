@@ -272,9 +272,11 @@ function sandboxProcessPanel(s){
  roots.forEach(p=>add(p,tree,0));
  panel.append(all,tree);
  if(s.processes.length>1){
-   const graph=el('details','sb-graph');graph.append(el('summary','','Process graph'));
-   graph.ontoggle=()=>{
-     if(!graph.open||graph.dataset.ready)return;graph.dataset.ready='1';
+   // Shown immediately; very large sessions keep the graph behind a disclosure to bound rendering work.
+   const eager=s.processes.length<=150;
+   const graph=el(eager?'section':'details',eager?'sb-graph flat-section':'sb-graph');graph.append(el(eager?'h3':'summary',eager?'section-title':'',eager?'Process graph':'Process graph ('+s.processes.length+' processes)'));
+   const build=()=>{
+     if(graph.dataset.ready)return;graph.dataset.ready='1';
      const nodes=s.processes.map(p=>({pid:p.pid,parent:p.ppid,name:p.name,index:p.index,children:[],owner:null}));
      const map=new Map(nodes.filter(n=>n.pid!==null).map(n=>[n.pid,n]));
      for(const n of nodes){const parent=map.get(n.parent);if(parent&&parent!==n&&!sbAncestor(parent,n)){n.owner=parent;parent.children.push(n)}}
@@ -282,6 +284,7 @@ function sandboxProcessPanel(s){
      graph.append(processGraph(nodes.filter(n=>!n.owner),label,n=>n.owner?'Reported parent: '+label(n.owner):'No linked parent process.',
        path=>{sbState.selected={title:'Process',path};renderSandboxWorkspace()}));
    };
+   if(eager)build();else graph.ontoggle=()=>{if(graph.open)build()};
    panel.append(graph);
  }
  return panel;

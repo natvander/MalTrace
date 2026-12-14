@@ -64,7 +64,7 @@ const {chromium}=require('playwright');
   await ctx.getByRole('button',{name:'Save rating'}).click();
   assert.match(await ctx.textContent(),/35002 · 0\.0 \/ 10/);
   await version.selectOption('4.0');assert.match(await ctx.textContent(),/35002 · Not reported for CVSS 4\.0/);
-  await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
+  await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-title').waitFor();
   const event=p.waitForEvent('download');await p.locator('#export').click();
   const dl=await event,exported=JSON.parse(await readFile(await dl.path(),'utf8'));
   const ex=exported.find(r=>r.sha256===q.sha256);

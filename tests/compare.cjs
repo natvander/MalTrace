@@ -56,7 +56,7 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   await pair('connected.exe','failed.exe');
   assert.match(await net.textContent(),/Same reported destination/);
   assert.match(await detail.textContent(),/Evidence contribution/);
-  await detail.getByText('Analyst review',{exact:true}).click();
+  assert.equal(await detail.getByRole('heading',{name:'Analyst review'}).isVisible(),true);
   await detail.getByRole('combobox',{name:'Analyst severity'}).selectOption('Critical');
   await detail.getByRole('textbox',{name:'Evidence or review note'}).fill('Lab fixture: files inaccessible after confirmed encryption.');
   await detail.getByRole('combobox',{name:'Review status'}).selectOption('Reviewed');
@@ -65,8 +65,8 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   await p.reload();
   await pair('connected.exe','failed.exe');
   assert.match(await detail.textContent(),/Severity.*Critical.*Analyst assessment/s);
-  await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-actions > summary').click();
-  await p.getByText('Triage queue',{exact:true}).click();
+  await p.evaluate(()=>{location.hash='#history'});await p.locator('#library-title').waitFor();
+  assert.equal(await p.getByRole('heading',{name:'Triage queue'}).isVisible(),true);
   await p.getByRole('combobox',{name:'Review status filter'}).selectOption('Reviewed');
   assert.equal(await p.locator('#review-queue button').count(),1);
   assert.match(await p.locator('#review-queue').textContent(),/connected.exe · Critical · Reviewed/);
@@ -115,7 +115,7 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   assert.match(await response.textContent(),/T1543.003/);
   assert.doesNotMatch(await response.textContent(),/T1071/); // Socket traffic alone cannot establish C2.
   assert.match(await response.textContent(),/No web application weakness documented/);
-  await detail.getByText('Process branches and timeline',{exact:true}).click();
+  assert.equal(await detail.getByRole('heading',{name:'Process branches and timeline'}).isVisible(),true);
   assert.equal(await detail.getByText(/demo-child.exe · PID 102/).count(),2);
   const alignment=detail.getByRole('region',{name:'Behavior alignment'});
   const differences=detail.getByRole('region',{name:'Key differences'});

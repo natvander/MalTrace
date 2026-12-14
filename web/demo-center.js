@@ -230,7 +230,7 @@ function renderDemoCenter(){
    const h=el('h3','',c.name);h.id='dc-card-'+c.id;
    const tags=el('p','dc-tags');tags.append(el('span','dc-tag','Difficulty: '+c.difficulty),el('span','dc-tag','Dataset: '+c.dataset));
    const feats=el('ul','dc-features');c.features.forEach(f=>feats.append(el('li','',f)));
-   const exp=el('details','dc-expected');exp.append(el('summary','','Expected observations'));const ul=el('ul');c.expected.forEach(x=>ul.append(el('li','',x)));exp.append(ul);
+   const exp=el('section','dc-expected flat-section');exp.append(el('h4','section-title','Expected observations'));const ul=el('ul');c.expected.forEach(x=>ul.append(el('li','',x)));exp.append(ul);
    const bar=el('div','toolbar dc-actions');
    const inv=el('button','button primary','Open investigation');inv.type='button';inv.onclick=()=>dcRun(c,'investigate');inv.setAttribute('aria-describedby','dc-card-'+c.id);
    const cmp=el('button','button','Open comparison');cmp.type='button';cmp.setAttribute('aria-describedby','dc-card-'+c.id);

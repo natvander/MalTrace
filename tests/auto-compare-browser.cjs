@@ -38,7 +38,7 @@ writeFileSync(a[i+2],['OK','F|1000|0|0|'+enc('test_worker'),...code.map((x,n)=>'
   await p.route('**/*',r=>{if(r.request().url().startsWith(base+'/'))return r.continue();ext.push(r.request().url());return r.abort()});
   await p.goto(base+'/#compare-title');
   const result=p.locator('#auto-result');
-  await p.locator('#auto-compare-tool > summary').click();
+  // V46: Automatic Code Compare is a visible section (no disclosure to open).
   await p.locator('#auto-demo').click();
   const list=result.getByRole('list',{name:'Ranked code references'}).getByRole('button');
   assert.match(await list.nth(0).textContent(),/Reference A.*100%/);

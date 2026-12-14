@@ -80,10 +80,10 @@ const {chromium}=require('playwright');
   assert.equal(JSON.parse(readFileSync(await js.path(),'utf8')).schema,'maltrace/indicators-v1');
   // Correlations.
   await p.getByRole('tab',{name:'Correlations'}).click();
-  const conf=p.locator('details').filter({hasText:'Confirmed matches across reports'});
-  assert.match(await conf.locator('summary').textContent(),/\(1\)/);
+  const conf=p.locator('section.flat-section').filter({hasText:'Confirmed matches across reports'});
+  assert.match(await conf.locator('.section-title').textContent(),/\(1\)/);
   assert.match(await conf.textContent(),/shared\[\.\]example.*recorded in 2 reports.*Intel A.*network\.dns\[0\].*Intel B/s);
-  const docu=p.locator('details').filter({hasText:'Documented associations with imported feeds'});
+  const docu=p.locator('section.flat-section').filter({hasText:'Documented associations with imported feeds'});
   assert.match(await docu.textContent(),/Synthetic test feed lists it for Agent Tesla \(published 2026-12-01\)\..*Encyclopedia: Agent Tesla/s);
   // ATT&CK explorer side by side.
   await p.getByRole('tab',{name:'ATT&CK explorer'}).click();

@@ -58,7 +58,7 @@ function similarityExplainPanel(query,row,pool,mode,method){
  for(const r of similarityReasons(row)){const li=el('li','reason-'+r.effect);li.append(el('strong','',({raises:'Raises',lowers:'Lowers',excluded:'Not scored',none:'Result'})[r.effect]+': '),document.createTextNode(r.text));reasons.append(li)}
  box.append(cmpHeading('Reasons'),reasons);
  // Progressive disclosure: shared, unique, methodology.
- const listDetails=(title,items,fmt)=>{const d=el('details','explain-more');d.append(el('summary','',title+' ('+items.length+')'));
+ const listDetails=(title,items,fmt)=>{const d=el('section','explain-more flat-section');d.append(el('h4','section-title',title+' ('+items.length+')'));
    const ul=el('ul');items.slice(0,40).forEach(x=>ul.append(el('li','',fmt(x))));if(items.length>40)ul.append(el('li','muted',(items.length-40)+' more in the side-by-side table.'));
    if(!items.length)ul.append(el('li','muted','None.'));d.append(ul);return d};
  box.append(listDetails('Shared findings',row.common,c=>xKind(c.a)+' · '+c.a.label+' · weight '+c.weight.toFixed(2)),
