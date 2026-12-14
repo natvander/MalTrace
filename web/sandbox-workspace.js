@@ -535,6 +535,9 @@ function sandboxInspector(s){
  }
  const sev=el('div','sb-severity');
   const r=s.uid&&reports.find(x=>x.uid===s.uid);
+  // V58: a selected finding opens the unified evidence inspector (one button here, not one per row).
+  const fsel=sel?.findingKey&&r?r.findings.find(f=>f.source+':'+f.id===sel.findingKey):null;
+  if(fsel&&typeof evInspect==='function'){const b=el('button','button subtle sb-ei-open','Open evidence inspector');b.type='button';b.onclick=()=>evInspect(r,fsel,{origin:'dynamic',opener:b});box.append(b)}
   if(sel?.kind&&sel.kind!=='Screenshot')box.append(invBookmark({kind:sel.kind,title:sel.title,reference:sel.path,locator:sel.path,
     detail:(sel.fields||[]).filter(([,value])=>value!==undefined&&value!==null).map(([name,value])=>name+': '+value).join('\n'),
     route:'#sandbox-title',classification:sbProvenance[s.provenance]||'Reported',source:s.name},r));
@@ -602,7 +605,7 @@ function sandboxTabs(s){
    }
  };
  const kindOf={timeline:'Timeline',network:'Network'};
- const pick=(title,row,fields,kind)=>{sbState.selected={title,path:row.path,fields,kind:kind||kindOf[sbState.tab]||null};renderSandboxWorkspace()};
+ const pick=(title,row,fields,kind)=>{sbState.selected={title,path:row.path,fields,kind:kind||kindOf[sbState.tab]||null,...(kind==='Finding'?{findingKey:row.source+':'+row.id}:{})};renderSandboxWorkspace()};
  const heading=t=>panel.append(el('h4','sb-subhead',t));
  if(sbState.tab==='timeline'){
    // V54: one readable table for every recorded API call, with screenshot capture rows where the report documents a time.

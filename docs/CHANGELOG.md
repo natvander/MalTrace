@@ -1,5 +1,15 @@
 # Changelog
 
+## V58: unified evidence
+
+- **Evidence inspector** (new `web/evidence-inspector.js`): selecting a finding opens one side panel with everything the reports already record for it, in a fixed order: **Provenance** (source report, evidence identifier, source record, timestamp, analysis or documentation source, evidence type, report file SHA-256, evidence class and the excerpt), **Assembly and decompiled C** (the report's own excerpt in the shared code viewer, or a pointer to Static analysis), **API call records**, **Process information**, **Network observations**, **Filesystem observations**, **Registry observations**, **Sandbox screenshots**, **MITRE ATT&CK reference** (name, tactics, first sentence of the description, public profiles that document the technique), **Defensive recommendations** (bundled detections, mitigations and response notes), references and **Related reports in your library**. Empty sections say "Evidence unavailable" and why.
+- **No unsupported links.** A record is marked **Documented** only when the finding's source record names it (for screenshots: the documented event of such a record); a process, API, indicator or path that the finding's text merely names is marked **Text match** and explained as "not a causal relationship". Short names (under four characters) and partial words never match. Indicators are defanged; nothing is fetched.
+- **Where it opens:** the shared and differing findings in the Match summary, one **Open evidence inspector** button in Compare's Evidence inspector (Supporting evidence), and one button in Dynamic analysis' side inspector once a finding is selected in Findings. No per-row buttons were added.
+- **Cross-workspace navigation** from the inspector: Compare this report, Open in Dynamic analysis (opens the report's Findings), Open Static analysis, public profiles in the Encyclopedia, related library reports in Compare, and Add finding to case. The link back to the workspace it was opened from is left out. Escape or Close returns focus to the control that opened it.
+- **Process graph:** a **Find by name or PID** box (Enter for the next match, matches outlined, status "1 of n") and **Fullscreen** (Fullscreen API, in-page overlay where unavailable, Escape to leave), next to the existing drag, wheel zoom, fit and reset controls.
+- **Tests:** new `tests/evidence-inspector-core.cjs` (node:test: documented vs text-match rules, word boundaries, bounds, defanging, nothing invented without records) and `tests/evidence-inspector.cjs` (browser: all three entry points, provenance, links, defanged indicator, guidance, navigation, focus return, process graph find and full screen).
+- The app reads **MalTrace V58**.
+
 ## V57: comparison engine 2.0
 
 - **Engine 1.1.0** (`web/compare-engine.js`). The same ATT&CK technique reported at parent and sub-technique level (T1059 in one report, T1059.001 in the other, same evidence type, no exact match) now counts as one comparable item at half credit instead of two unrelated findings. Sibling sub-techniques are not paired. Everything else is the 1.0.0 formula; without such pairs the scores are identical.

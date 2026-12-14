@@ -75,13 +75,15 @@ function matchSummaryPanel(query,row,pool,mode,method,measures){
  const li=(...parts)=>{const x=el('li');x.append(...parts.map(p=>typeof p==='string'?document.createTextNode(p):p));return x};
  // Shared (exact) and related (granularity) findings.
  const shared=col('Shared findings');
- list(shared,[...row.common.slice(0,5).map(c=>li(el('span','ms-kind',xKind(c.a)),' '+c.a.label)),
+ const inspect=(f,own,peer)=>{const b=el('button','evidence-jump ms-inspect',f.label);b.type='button';b.title='Open the evidence inspector for this finding';
+   b.onclick=()=>typeof evInspect==='function'&&evInspect(own,f,{peer,origin:'compare',opener:b});return b};
+ list(shared,[...row.common.slice(0,5).map(c=>li(el('span','ms-kind',xKind(c.a)),' ',inspect(c.a,query,row.r))),
    ...(row.related||[]).slice(0,3).map(x=>li(el('span','ms-kind ms-related','Related level'),' '+x.a.label+' ↔ '+x.b.label))],
    row.score===null?'Not comparable under this filter.':'No finding is recorded by both reports.');
  if(row.common.length>5)shared.append(el('p','muted',(row.common.length-5)+' more in Why this similarity result.'));
  // Significant differences: heaviest one-sided comparable findings.
  const diff=col('Significant differences');
- list(diff,(row.differences||[]).slice(0,5).map(d=>li(el('span','ms-kind','Only in '+(d.side==='query'?xName(query):xName(row.r))),' '+d.f.label+' · weight '+d.weight.toFixed(2))),
+ list(diff,(row.differences||[]).slice(0,5).map(d=>li(el('span','ms-kind','Only in '+(d.side==='query'?xName(query):xName(row.r))),' ',inspect(d.f,d.side==='query'?query:row.r,d.side==='query'?row.r:query),' · weight '+d.weight.toFixed(2))),
    'No comparable finding is recorded on one side only.');
  // ATT&CK techniques involved: exact shared and granularity pairs.
  const ids=[...new Set([...row.common.map(c=>c.a.id),...(row.related||[]).flatMap(x=>[x.a.id,x.b.id])].filter(id=>/^attack-t\d{4}/i.test(id)).map(id=>id.slice(7).toLowerCase()))];
@@ -177,9 +179,12 @@ function evidenceInspectorPanel(query,row){
    else if((v.a?.code||v.b?.code)&&typeof codeHlFindingViewer==='function')codeBox.append(codeHlFindingViewer(query,v.a,row.r,v.b));
    else codeBox.append(el('p','sb-unavailable cv-missing','Code evidence unavailable: '+(v.a?xName(query):xName(row.r))+' supplies no code excerpt for this finding.'))};
  pick.onchange=()=>show(pick.value);
+ // V58: one button opens the unified evidence inspector for the selected finding (sample side first).
+ const openEi=el('button','button subtle ei-open','Open evidence inspector');openEi.type='button';
+ openEi.onclick=()=>{const v=all.get(pick.value);if(!v||typeof evInspect!=='function')return;const own=v.a?query:row.r;evInspect(own,v.a||v.b,{peer:v.a?row.r:query,origin:'compare',opener:openEi})};
  inspectFinding=k=>{show(k);box.scrollIntoView({block:'start'});pick.focus({preventScroll:true})};
  if(!all.size)box.append(el('p','sb-unavailable','Evidence unavailable: no findings under this filter.'));
- else{box.append(pick,out,codeBox);show(pick.options[0].value)}
+ else{const bar=el('div','toolbar');bar.append(pick,openEi);box.append(bar,out,codeBox);show(pick.options[0].value)}
  return box;
 }
 function inspectSide(r,f,ref,query,peer){
