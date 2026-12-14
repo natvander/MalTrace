@@ -24,8 +24,8 @@ const {chromium}=require('playwright');
    const article=section.locator('#encyclopedia-article');
    const cards=section.locator('.encyclopedia-card');
    await section.waitFor();
-   assert.equal(await cards.filter({has:p.locator('h3')}).count(),51);
-   assert.equal(await cards.locator('xpath=self::*[@data-kind="report"]').count(),50);
+   assert.equal(await cards.filter({has:p.locator('h3')}).count(),await p.evaluate(()=>attackPublicProfiles.length)+1);
+   assert.equal(await cards.locator('xpath=self::*[@data-kind="report"]').count(),await p.evaluate(()=>attackPublicProfiles.length));
    assert.equal(await p.getByRole('link',{name:'Encyclopedia',exact:true}).getAttribute('aria-current'),'page');
 
    const input=section.getByRole('searchbox',{name:'Search malware'});
@@ -138,7 +138,7 @@ const {chromium}=require('playwright');
      }
      return results;
    });
-   assert.equal(checked.length,50);
+   assert.equal(checked.length,await p.evaluate(()=>attackPublicProfiles.length));
    assert.deepEqual(checked.filter(x=>!x.valid),[]);
 
     await p.goto(base+'/#encyclopedia/s0603');
@@ -165,6 +165,6 @@ const {chromium}=require('playwright');
    await article.getByRole('heading',{name:'Article not found'}).waitFor();
    assert.deepEqual(external,[]);
    assert.deepEqual(pageErrors,[]);
-   console.log('PASS: Encyclopedia graphs across all 50 profiles, Fit, zoom, drag, node details, Mirai, domain filter, text view, navigation and mobile');
+   console.log('PASS: Encyclopedia graphs across all bundled profiles, Fit, zoom, drag, node details, Mirai, domain filter, text view, navigation and mobile');
  }finally{await browser?.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1});

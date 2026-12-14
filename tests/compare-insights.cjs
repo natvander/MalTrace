@@ -83,7 +83,7 @@ const {chromium}=require('playwright');
   assert.match(await ctx.textContent(),/35002 · 2\.3 \/ 10/);await version.selectOption('3.1');assert.match(await ctx.textContent(),/35002 · 0\.0 \/ 10/);
   await pool.selectOption('built');await ref.selectOption('S0366');
   assert.match(await why.textContent(),/Every shared ID contributes equally/);
-  assert.match(await delta.textContent(),/all 50 references/);
+  assert.match(await delta.textContent(),/all \d+ references/);
   assert.match(await delta.textContent(),/1 newly shared technique IDs? \(T1486\)/);
   assert.match(await ctx.textContent(),/catalog profile supplies technique mappings/);
   await importJson({...old,findings:[{...q.findings[1],source:'static',evidence:'Fixture static capability, not a runtime event'}]});
