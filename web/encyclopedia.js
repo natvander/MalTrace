@@ -178,17 +178,47 @@ function encyclopediaRoute(hash){
  if(hash.startsWith('#encyclopedia/'))return {id:hash.slice('#encyclopedia/'.length).toLowerCase()};
  return null;
 }
+// V47: long profile text (background, per-technique usage, technique descriptions, detection strategies and
+// mitigations) lives in attack-library.js and is loaded only when a profile is opened.
+let attackLibraryLoading=null;
+function loadAttackLibrary(){
+ if(typeof attackProfileLibrary!=='undefined')return Promise.resolve(true);
+ return attackLibraryLoading??=new Promise(resolve=>{
+   const s=document.createElement('script');s.src='/attack-library.js';
+   s.onload=()=>resolve(true);s.onerror=()=>{attackLibraryLoading=null;resolve(false)};document.head.append(s);
+ });
+}
+const profileLibrary=uid=>typeof attackProfileLibrary!=='undefined'?attackProfileLibrary[uid]??null:null;
+const techniqueLibrary=id=>typeof attackTechniqueLibrary!=='undefined'?attackTechniqueLibrary[id]??null:null;
+// Semantic tactic colors (one hue per ATT&CK tactic, in kill-chain order).
+// The order comes from the bundled ATT&CK matrices (generated), so renamed tactics follow the dataset.
+const tacticOrder=typeof attackTacticOrder!=='undefined'?attackTacticOrder:[];
+const tacticHue=t=>{const i=tacticOrder.indexOf(t);return i<0?210:Math.round(i*360/tacticOrder.length+8)%360};
+function tacticChip(t){const c=el('span','tactic-chip',t);c.style.setProperty('--tc',tacticHue(t));return c}
+const categorySourceLabel={editorial:'Curated MalTrace summary',
+ 'attack-description':'Derived from the wording of the ATT&CK description',unclassified:'No category stated in the bundled sources'};
 function reportTable(columns){
  const wrapper=el('div','report-table');wrapper.tabIndex=0;wrapper.setAttribute('role','region');
  const table=el('table'), head=el('thead'), headings=el('tr'), body=el('tbody');
  for(const name of columns){
-   const th=el('th','',name);th.scope='col';headings.append(th);
+   const th=el('th');th.scope='col';
+   const sort=el('button','th-sort',name);sort.type='button';th.append(sort);
+   sort.onclick=()=>{
+     const index=[...headings.children].indexOf(th), dir=th.getAttribute('aria-sort')==='ascending'?-1:1;
+     for(const h of headings.children)h.removeAttribute('aria-sort');th.setAttribute('aria-sort',dir>0?'ascending':'descending');
+     const rows=[...body.children].sort((a,b)=>dir*(a.children[index]?.textContent??'').localeCompare(b.children[index]?.textContent??'',undefined,{numeric:true}));
+     body.append(...rows);
+   };
+   headings.append(th);
  }
  head.append(headings);table.append(head,body);wrapper.append(table);
  return {wrapper,body};
 }
 function documentedTechniqueUse(item,row){
  return documentedUsage[item.uid]?.[row.id]??'MITRE maps '+item.name+' to '+row.name+'.';
+}
+function publishedTechniqueUse(item,row){
+ return profileLibrary(item.uid)?.uses[row.id]??null;
 }
 function documentedTechniqueSources(item,row,sourceNumbers){
  const sources=el('span','report-citations');
@@ -337,9 +367,13 @@ function encyclopediaTechniques(item,sourceNumbers){
      const id=el('td');id.append(attackTechniqueLink(r.id));
      const evidence=r.note??techniqueChecks[r.id]??tacticChecks[r.tactics[0]]??'Review the linked procedure and corroborate the behavior with sample-specific records.';
      const usage=el('td');
-     usage.append(el('p','',documentedTechniqueUse(item,r)),el('p','muted',evidence));
+     usage.append(el('p','',documentedTechniqueUse(item,r)));
+     const published=publishedTechniqueUse(item,r);if(published)usage.append(el('p','published-use','Published: '+published));
+     usage.append(el('p','muted',evidence));
      const references=el('td');references.append(documentedTechniqueSources(item,r,sourceNumbers));
-     tr.append(el('td','',r.domain),id,el('td','',r.name),el('td','',r.tactics.join(' · ')||'Not listed'),usage,references);
+     const tactics=el('td');if(r.tactics.length)tactics.append(...r.tactics.map(tacticChip));else tactics.textContent='Not listed';
+     tr.style.setProperty('--tc',tacticHue(r.tactics[0]));tr.classList.add('tactic-row');
+     tr.append(el('td','',r.domain),id,el('td','',r.name),tactics,usage,references);
      return tr;
    }));
  }
@@ -392,16 +426,22 @@ function renderEncyclopedia(route,focus){
    const dl=el('dl','encyclopedia-facts');
    const facts=[['Category',item.kind],['Platform',item.platform],['Also known as',item.aliases||'No additional aliases listed']];
    if(item.year)facts.push(['Earliest period covered',item.year]);
-   if(report)facts.push(['MITRE software ID',item.uid],['Profile record last updated',report.modified],['Documented mappings',String(report.techniques.length)]);
+   if(report)facts.push(['Classification source',categorySourceLabel[report.categorySource]??'Curated MalTrace summary'],
+     ['Discovery',report.discovery?'“'+report.discovery+'” (ATT&CK description)':'Unavailable in the bundled sources'],
+     ['MITRE software ID',item.uid],['Last profile update',report.modified],['Documented mappings',String(report.techniques.length)],
+     ['Comparison coverage',report.coverage==='limited'?'Limited: fewer than 10 Enterprise mappings':'Standard'],
+     ['ATT&CK release',attackReportSources.Enterprise.version+' · released '+(attackReportSources.Enterprise.released??'date not recorded')]);
    for(const [key,value] of facts){
      const field=el('div');field.append(el('dt','',key),el('dd','',value));dl.append(field);
    }
    article.append(dl);
+   if(report)article.append(evidenceAvailability(item,report));
    const references=new Map();
    const addSource=(label,url)=>{if(!references.has(url))references.set(url,label)};
    if(report)addSource('MITRE ATT&CK® — '+item.name+' software profile',profileUrl);
    for(const [vendor,label,url] of story?.sources??[])addSource(vendor+' — '+label,url);
-   for(const [label,url] of report?.references??[])addSource(label,url);
+   const published=new Map();
+   for(const [label,url,date] of report?.references??[]){addSource(label,url);if(date)published.set(url,date)}
    const sourceNumbers=new Map([...references.keys()].map((url,i)=>[url,i+1]));
    if(report){
      const actions=el('div','toolbar');
@@ -424,6 +464,14 @@ function renderEncyclopedia(route,focus){
    sectionTitle('Documented behavior tree');
    article.append(el('p','encyclopedia-diagram-label','Educational diagram · arranged from documented public mappings. It is not a recorded execution and does not show event order.'));
    article.append(documentedBehaviorTree(item,sourceNumbers));
+   if(report){
+     const inspector=el('section','evidence-inspector-panel');inspector.setAttribute('aria-label','Technique evidence inspector');
+     sectionTitle('ATT&CK matrix');article.append(attackMatrix(item,report,id=>selectProfileTechnique(article,item,id,inspector,sourceNumbers)));
+     sectionTitle('Evidence inspector');article.append(inspector);
+     article.onclick=e=>{const r=e.target.closest('tr[data-technique-id],li[data-behavior-technique]');
+       if(r&&!e.target.closest('a,button,select,input'))selectProfileTechnique(article,item,r.dataset.techniqueId??r.dataset.behaviorTechnique,inspector,sourceNumbers)};
+     inspector.append(el('p','muted','Select a technique in the matrix or the table to see its published usage, ATT&CK description, detection strategies, mitigations and sources.'));
+   }
    sectionTitle('Background and timeline');
    if(story){
      const timeline=el('ol','encyclopedia-timeline');
@@ -434,6 +482,11 @@ function renderEncyclopedia(route,focus){
      article.append(timeline);
    }else{
      const summary=el('p','',report.summary);appendProfileCitations(summary,[profileUrl],sourceNumbers);article.append(summary);
+     const background=el('div','profile-background');article.append(background);
+     const lib=profileLibrary(item.uid);
+     if(lib)background.append(el('h4','','Published background (MITRE ATT&CK description)'),el('p','',lib.background));
+     else background.append(el('p','muted','Loading the published background…'));
+     article.append(campaignTimeline(report));
      article.append(el('p','muted','MITRE record created '+report.created+' · last updated '+report.modified+
        ' · software record version '+(report.version??'not listed')+'. These are catalog dates, not incident dates.'));
    }
@@ -450,8 +503,18 @@ function renderEncyclopedia(route,focus){
      const list=el('ul');
      for(const [tactic,number] of documented)list.append(el('li','',tactic+' · '+number+' '+(number===1?'mapping':'mappings')));
      appendProfileCitations(areas,[profileUrl],sourceNumbers);article.append(areas,list);
-     sectionTitle('Impact');article.append(el('p','',report.impact));
-     sectionTitle('What analysts look for');article.append(el('p','',report.focus));
+     sectionTitle('Impact');
+     if(report.impact)article.append(el('p','',report.impact));
+     else{
+       const impact=report.techniques.filter(t=>t.tactics.includes('Impact')||t.tactics.includes('Inhibit Response Function')||t.tactics.includes('Impair Process Control'));
+       article.append(el('p',impact.length?'':'muted',impact.length?'Documented impact techniques: '+impact.map(t=>t.id+' '+t.name).join(' · ')+'.':
+         'Unavailable: no curated impact summary, and no Impact-tactic technique is mapped in this snapshot.'));
+     }
+     sectionTitle('What analysts look for');
+     article.append(el('p',report.focus?'':'muted',report.focus||'Unavailable: no curated analyst focus for this profile. Use the detection guidance below.'));
+     sectionTitle('Detection guidance');article.append(detectionGuidance(report));
+     sectionTitle('Mitigations');article.append(mitigationSummary(report));
+     sectionTitle('Relevant CVEs');article.append(cveList(report));
    }
    if(report){
      sectionTitle('Techniques Used');article.append(encyclopediaTechniques(item,sourceNumbers));
@@ -478,18 +541,115 @@ function renderEncyclopedia(route,focus){
    sectionTitle('References');
    const list=el('ol','encyclopedia-refs');
    for(const [url,label] of references){
-     const row=el('li');row.append(referenceLink(label,url));list.append(row);
+     const row=el('li');row.append(referenceLink(label,url));
+     if(published.has(url))row.append(el('span','muted',' · published '+published.get(url)));
+     list.append(row);
    }
    article.append(list);
+   if(report&&!profileLibrary(item.uid))loadAttackLibrary().then(ok=>{
+     if(ok&&encyclopediaRoute(location.hash)?.id===route.id&&article.contains(heading))renderEncyclopedia(route,false);
+   });
  }
  if(focus){heading.scrollIntoView({block:'start'});heading.focus({preventScroll:true})}
 }
+function evidenceAvailability(item,report){
+ const box=el('section','evidence-availability');box.setAttribute('aria-label','Evidence availability');
+ const rows=[
+   ['published','Published',report.techniques.length+' ATT&CK mappings · '+report.groups.length+' groups · '+report.campaigns.length+' campaigns · '+report.references.length+' cited references'],
+   ['observed','Observed','None bundled. Profiles describe published research; compare with your own reports to add observed evidence.'],
+   ['illustration','Educational illustration','The behavior graph and ATT&CK matrix are arranged from published mappings; they are not a recorded execution.'],
+   ['unavailable','Unavailable','Indicators of compromise and screenshots'+(report.discovery?'':' · discovery date')+(report.cves.length?'':' · CVE references')]
+ ];
+ for(const [kind,label,text] of rows){const row=el('p','evidence-class evidence-'+kind);row.append(el('strong','',label+': '),document.createTextNode(text));box.append(row)}
+ return box;
+}
+function attackMatrix(item,report,select){
+ const tactics=[...new Set(report.techniques.flatMap(t=>t.tactics.length?t.tactics:['Tactic not listed']))]
+   .sort((a,b)=>(tacticOrder.indexOf(a)+99)%99-(tacticOrder.indexOf(b)+99)%99||a.localeCompare(b));
+ const grid=el('div','attack-matrix');grid.setAttribute('role','region');grid.setAttribute('aria-label','ATT&CK matrix for '+item.name);grid.tabIndex=0;
+ for(const tactic of tactics){
+   const col=el('div','attack-matrix-col');col.style.setProperty('--tc',tacticHue(tactic));
+   const rows=report.techniques.filter(t=>(t.tactics.length?t.tactics:['Tactic not listed']).includes(tactic)).sort((a,b)=>a.id.localeCompare(b.id));
+   col.append(el('h4','',tactic+' · '+rows.length));
+   for(const t of rows){
+     const b=el('button','attack-cell');b.type='button';b.dataset.techniqueId=t.id;
+     b.append(el('span','mono',t.id),el('span','',t.name));b.onclick=()=>select(t.id);col.append(b);
+   }
+   grid.append(col);
+ }
+ return grid;
+}
+function selectProfileTechnique(article,item,id,inspector,sourceNumbers){
+ const row=item.report.techniques.find(t=>t.id===id);if(!row)return;
+ for(const n of article.querySelectorAll('[data-technique-id],[data-behavior-technique]'))
+   n.classList.toggle('tech-linked',(n.dataset.techniqueId??n.dataset.behaviorTechnique)===id);
+ const lib=techniqueLibrary(id);
+ inspector.replaceChildren(el('h4','',id+' · '+row.name));
+ const tags=el('p','');row.tactics.forEach(t=>tags.append(tacticChip(t),' '));inspector.append(tags);
+ const use=el('p','');use.append(el('strong','','Published usage: '),document.createTextNode(publishedTechniqueUse(item,row)??documentedTechniqueUse(item,row)));inspector.append(use);
+ if(lib){
+   inspector.append(el('p','muted','ATT&CK technique description: '+lib.description));
+   inspector.append(el('p','',lib.detection.length?'Detection strategies: '+lib.detection.map(([d,n])=>(d?d+' ':'')+n).join(' · '):'Detection strategies: none listed in this snapshot.'));
+   inspector.append(el('p','',lib.mitigations.length?'Mitigations: '+lib.mitigations.map(([m,n])=>m+' '+n).join(' · '):'Mitigations: none listed in this snapshot.'));
+ }else inspector.append(el('p','muted','Technique details are loading or unavailable.'));
+ const src=el('p','report-citations');src.append(el('strong','','Sources: '),attackTechniqueLink(id),' · ',documentedTechniqueSources(item,row,sourceNumbers));inspector.append(src);
+ inspector.scrollIntoView({block:'nearest'});
+}
+function campaignTimeline(report){
+ const box=el('div','campaign-timeline');
+ const dated=report.campaigns.filter(c=>c.firstSeen);
+ if(!dated.length){box.append(el('p','muted','No dated campaigns are documented for this profile in the bundled snapshot. This does not establish that none occurred.'));return box}
+ box.append(el('h4','','Documented campaigns'));
+ const ol=el('ol','encyclopedia-timeline');
+ for(const c of dated){
+   const li=el('li');li.append(el('strong','',c.firstSeen+(c.lastSeen&&c.lastSeen!==c.firstSeen?' – '+c.lastSeen:'')+' · '),
+     referenceLink(c.id+' '+c.name,'https://attack.mitre.org/campaigns/'+c.id+'/'));
+   if(c.summary)li.append(el('p','muted',c.summary));ol.append(li);
+ }
+ box.append(ol,el('p','muted','Dates are the first and last activity documented by ATT&CK for each campaign.'));
+ return box;
+}
+function detectionGuidance(report){
+ const box=el('div');
+ const by=new Map();
+ for(const t of report.techniques)for(const [id,name] of techniqueLibrary(t.id)?.detection??[]){
+   const k=id||name;if(!by.has(k))by.set(k,{id,name,techniques:[]});by.get(k).techniques.push(t.id);
+ }
+ if(!by.size){box.append(el('p','muted',typeof attackTechniqueLibrary==='undefined'?'Loading detection strategies…':'Unavailable: no detection strategies are linked to these techniques in this snapshot.'));return box}
+ const {wrapper,body}=reportTable(['Detection strategy','Name','Techniques']);wrapper.setAttribute('aria-label','Detection strategies');
+ for(const d of [...by.values()].sort((a,b)=>b.techniques.length-a.techniques.length||a.name.localeCompare(b.name))){
+   const tr=el('tr');tr.append(el('td','mono',d.id||'—'),el('td','',d.name),el('td','mono',d.techniques.join(' · ')));body.append(tr);
+ }
+ box.append(el('p','muted','ATT&CK detection strategies for the documented techniques. They describe what to look for; tune them to your telemetry.'),wrapper);
+ return box;
+}
+function mitigationSummary(report){
+ const box=el('div');
+ const by=new Map();
+ for(const t of report.techniques)for(const [id,name] of techniqueLibrary(t.id)?.mitigations??[]){
+   if(!by.has(id))by.set(id,{id,name,techniques:[]});by.get(id).techniques.push(t.id);
+ }
+ if(!by.size){box.append(el('p','muted',typeof attackTechniqueLibrary==='undefined'?'Loading mitigations…':'Unavailable: no mitigations are linked to these techniques in this snapshot.'));return box}
+ const {wrapper,body}=reportTable(['Mitigation','Name','Techniques covered']);wrapper.setAttribute('aria-label','Mitigations');
+ for(const m of [...by.values()].sort((a,b)=>b.techniques.length-a.techniques.length||a.id.localeCompare(b.id))){
+   const id=el('td');id.append(referenceLink(m.id,'https://attack.mitre.org/mitigations/'+m.id+'/'));
+   const tr=el('tr');tr.append(id,el('td','',m.name),el('td','',m.techniques.length+' · '+m.techniques.join(' · ')));body.append(tr);
+ }
+ box.append(wrapper);return box;
+}
+function cveList(report){
+ const box=el('div');
+ if(!report.cves.length){box.append(el('p','muted','No CVE identifiers appear in the bundled ATT&CK text for this profile. This does not establish that none apply.'));return box}
+ const ul=el('ul');for(const id of report.cves){const li=el('li');li.append(referenceLink(id,'https://nvd.nist.gov/vuln/detail/'+id));ul.append(li)}
+ box.append(ul,el('p','muted','CVE identifiers named in the ATT&CK description or technique usage text. MalTrace does not look them up.'));
+ return box;
+}
 function encyclopediaFilter(){
  const search=$('encyclopedia-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
- const kind=$('encyclopedia-kind').value;
+ const kind=$('encyclopedia-kind').value, platform=$('encyclopedia-platform')?.value??'';
  const found=encyclopedia.filter(item=>{
    const terms=[item.name,item.uid,item.kind,item.year,item.aliases,item.platform,item.summary].join(' ').toLowerCase();
-   return (!kind||item.kind===kind)&&search.every(x=>terms.includes(x));
+   return (!kind||item.kind===kind)&&(!platform||(item.report?.platforms??[]).includes(platform))&&search.every(x=>terms.includes(x));
  });
  const total=found.filter(x=>x.uid).length;
  $('encyclopedia-count').textContent=total+' malware '+(total===1?'report':'reports')+
@@ -511,6 +671,11 @@ function initEncyclopedia(){
    const opt=el('option','',kind);opt.value=kind;filter.append(opt);
  }
  filter.onchange=encyclopediaFilter;
+ // V47: platform filter beside the category filter.
+ const platformLabel=el('label','field','Platform'),platform=el('select');platform.id='encyclopedia-platform';
+ platform.append(Object.assign(el('option','','All platforms'),{value:''}));
+ for(const p of [...new Set(encyclopedia.flatMap(x=>x.report?.platforms??[]))].sort())platform.append(Object.assign(el('option','',p),{value:p}));
+ platformLabel.append(platform);filter.closest('label').after(platformLabel);platform.onchange=encyclopediaFilter;
  $('encyclopedia-search').oninput=encyclopediaFilter;
- $('encyclopedia-reset').onclick=()=>{$('encyclopedia-search').value='';filter.value='';encyclopediaFilter();$('encyclopedia-search').focus()};
+ $('encyclopedia-reset').onclick=()=>{$('encyclopedia-search').value='';filter.value='';platform.value='';encyclopediaFilter();$('encyclopedia-search').focus()};
 }

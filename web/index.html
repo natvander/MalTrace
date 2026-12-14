@@ -784,6 +784,31 @@ body:is([data-room=demo],[data-room=benchmark],[data-room=history]) .ambient-com
    above later panels (the sticky header stays on top). */
 .site-head{z-index:10}
 main>section>.panel:focus-within,main>section.panel:focus-within,.compare-controls:has(.reference-search-panel:not([hidden])){position:relative;z-index:5}
+/* V47 reference library: semantic tactic colors (Wireshark-style coloring rules), dense tables, ATT&CK matrix,
+   linked technique highlighting. --tc is the tactic hue. */
+.tactic-chip{display:inline-block;margin:0 .25rem .2rem 0;padding:1px 7px;border-radius:999px;font-size:.74rem;white-space:nowrap;
+ background:hsl(var(--tc,210) 70% 45% / .16);border:1px solid hsl(var(--tc,210) 70% 62% / .45);color:hsl(var(--tc,210) 85% 82%)}
+tr.tactic-row>td:first-child{box-shadow:inset 3px 0 0 hsl(var(--tc,210) 70% 58%)}
+.report-table{max-height:min(70vh,900px);overflow:auto}
+.report-table th{position:sticky;top:0;z-index:1;background:var(--glass-strong)}
+.th-sort{all:unset;cursor:pointer;font-weight:650}.th-sort:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+th[aria-sort=ascending] .th-sort::after{content:" ▲";font-size:.7em}th[aria-sort=descending] .th-sort::after{content:" ▼";font-size:.7em}
+.attack-matrix{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:6px;overflow-x:auto;padding-bottom:6px}
+.attack-matrix-col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.attack-matrix-col>h4{margin:0 0 2px;padding:6px 8px;font-size:.78rem;border-radius:7px;background:hsl(var(--tc) 60% 40% / .28);border:1px solid hsl(var(--tc) 70% 60% / .4)}
+.attack-cell{display:grid;gap:1px;text-align:left;padding:5px 7px;border-radius:6px;font:inherit;font-size:.76rem;color:var(--text);cursor:pointer;
+ background:hsl(var(--tc) 55% 40% / .12);border:1px solid hsl(var(--tc) 60% 60% / .22)}
+.attack-cell:hover{background:hsl(var(--tc) 60% 45% / .25)}
+.tech-linked,.attack-cell.tech-linked,tr.tech-linked>td{background:hsl(48 95% 55% / .2)!important;outline:1px solid hsl(48 95% 62% / .8);outline-offset:-1px}
+.evidence-inspector-panel{padding:12px 14px;border:1px solid var(--glass-line);border-radius:10px;background:var(--glass-inner)}
+.evidence-availability{display:grid;gap:2px;margin:10px 0;padding:10px 12px;border:1px solid var(--glass-line);border-radius:10px;background:var(--glass-inner)}
+.evidence-class{margin:0}.evidence-published strong{color:hsl(150 70% 70%)}.evidence-observed strong{color:hsl(200 80% 75%)}
+.evidence-illustration strong{color:hsl(45 90% 70%)}.evidence-unavailable strong{color:hsl(0 0% 72%)}
+.reference-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.reference-filters label{flex:1 1 180px}
+/* Encyclopedia articles use the full workspace; prose keeps a readable line length. */
+.encyclopedia-article{max-width:none}
+.encyclopedia-facts{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.profile-background p,.evidence-inspector-panel p,.campaign-timeline p{max-width:110ch}
 /* Banner: let the ambient aura show through. */
 .aura-banner,#compare-workspace .aura-banner{background:var(--glass-sheen),linear-gradient(110deg,hsl(var(--h) 30% 4% / .72) 30%,hsl(var(--h) 45% 12% / .42))}
 </style>
@@ -1092,6 +1117,7 @@ node server.mjs</pre>
 <div class="reference-picker" id="reference-picker">
 <div class="reference-label"><label for="reference">Compare with</label><button type="button" id="reference-search-open" class="button subtle" aria-expanded="false" aria-label="Search references" aria-controls="reference-search-panel">Search<span class="reference-search-suffix"> references</span></button></div>
 <select id="reference"></select>
+<div id="reference-filters" class="reference-filters" hidden><label class="field">Malware category<select id="reference-category"><option value="">All categories</option></select></label><label class="field">Platform<select id="reference-platform"><option value="">All platforms</option></select></label></div>
 <div id="reference-search-panel" class="reference-search-panel" hidden>
 <label for="reference-search" class="sr-only">Find a reference</label>
 <input id="reference-search" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="reference-search-list" placeholder="Search by name…">
@@ -1249,6 +1275,8 @@ const techniques={
 };
 const built=attackPublicProfiles.map(([uid,name,ids])=>({
  uid,name,url:'https://attack.mitre.org/software/'+uid+'/',
+ category:attackProfileReports[uid]?.category??'Unclassified',platforms:attackProfileReports[uid]?.platforms??[],
+ coverage:attackProfileReports[uid]?.coverage??'standard',
  entries:ids.map(id=>[id,id==='t1543.003'&&uid==='S0366'?'MITRE documents the creation of a Windows service.':
    'MITRE lists the technique '+attackTechniqueCatalog[id]+' for '+name+'.'])
 }));
@@ -1537,7 +1565,12 @@ function mineFor(q){
   return reports.filter(r=>r.uid!==q?.uid&&(q?.demo?r.demo:!r.demo&&(r.saved||r.pendingSave)));
 }
 function profileOption(r){
- const n=el('option','',r.name);n.value=r.uid;return n;
+ const n=el('option','',r.name+(r.coverage==='limited'?' · limited comparison coverage':''));n.value=r.uid;return n;
+}
+// V47: category and platform filters for public reference profiles (Encyclopedia and Compare share one catalog).
+function referenceFilterMatch(p){
+ const c=$('reference-category')?.value,pl=$('reference-platform')?.value;
+ return (!c||p.category===c)&&(!pl||p.platforms.includes(pl));
 }
 function references(){
  const old=$('reference').value;
@@ -1556,7 +1589,8 @@ function references(){
  if(usingBuilt)$('reference').setAttribute('aria-describedby','public-reference-help');
  else $('reference').removeAttribute('aria-describedby');
  $('bookmark-status').hidden=!usingBuilt;
- const list=pair?built.filter(p=>p.uid!==$('public-query').value):usingBuilt?built:mineFor(q);
+ $('reference-filters').hidden=!(pair||usingBuilt);
+ const list=pair?built.filter(p=>p.uid!==$('public-query').value&&referenceFilterMatch(p)):usingBuilt?built.filter(referenceFilterMatch):mineFor(q);
  const all=el('option','',usingBuilt?'Choose a MITRE profile':'All reports');all.value='all';
   $('reference').replaceChildren(...(pair?[]:[all]),...list.map(r=>{
     const n=profileOption(r);if(pool==='mine'&&!r.demo)n.textContent=reportLabel(r);return n;
@@ -1667,7 +1701,7 @@ function openReportReference(uid,focusDetail=false){
 }
 function renderProfiles(query,mode){
  const reference=$('reference'), current=reference.value;
- const q=mappedProfileEvidence(query,mode), rows=rankPublicProfiles(q);
+ const q=mappedProfileEvidence(query,mode), rows=rankPublicProfiles(q).filter(x=>referenceFilterMatch(x.p));
  const prompt=el('option','','Choose a MITRE profile');prompt.value='all';
  reference.replaceChildren(prompt,...rows.map(({p,score})=>{
    const option=el('option','',p.name+' · '+publicScore(score)+(publicBookmarks.has(p.uid)?' · Bookmarked':''));
@@ -1741,7 +1775,7 @@ function renderProfiles(query,mode){
  const thead=el('thead');thead.append(head);const tbody=el('tbody');
  const rowsOut=[...row.matched.map(([id])=>[id,'shared']),...row.reportOnly.map(id=>[id,'mine']),...row.profileOnly.map(([id])=>[id,'theirs'])];
  for(const [id,side] of rowsOut){
-   const tr=el('tr','overlap-'+side);const fs=q.get(id)||[];
+   const tr=el('tr','overlap-'+side);tr.dataset.techniqueId=id;const fs=q.get(id)||[];
    const t=el('td');t.dataset.label='Technique';t.append(attackTechniqueLink(id),document.createTextNode(' '+(techniques[id]||attackTechniqueCatalog[id]||'')));
    const left=el('td');left.dataset.label=mine;
    if(fs.length){left.append(el('strong','',[...new Set(fs.map(f=>kind(f)))].join(' + ')));fs.slice(0,2).forEach(f=>left.append(el('span','overlap-excerpt',short(f.evidence))));if(fs.some(f=>f.code))left.append(el('span','pill','Code excerpt'))}
@@ -1759,7 +1793,7 @@ function renderProfiles(query,mode){
    const withCode=([id])=>(q.get(id)||[]).some(f=>f.code)?1:0;
    const ordered=row.matched.slice().sort((x,y)=>withCode(y)-withCode(x));
    ordered.slice(0,cap).forEach(([id,summary],idx)=>{
-     const d=el('details','match-card');d.open=idx<3;
+     const d=el('details','match-card');d.open=idx<3;d.dataset.techniqueId=id;
      const label=el('summary','',(techniques[id]||attackTechniqueCatalog[id])+' ');label.append(el('span','badge',id.toUpperCase()));d.append(label);
      const proof=el('div','proof'),l=el('div','proof-side proof-mine'),r=el('div','proof-side proof-theirs');
      l.append(el('h4','',mine),el('p','proof-owner','Your report'));
@@ -1939,6 +1973,16 @@ $('network-demo').onclick=openNetworkDemo;
 $('reset').onclick=()=>{if(!importing)reset()};
 $('query').onchange=$('public-query').onchange=()=>{selected=null;references();render()};
 $('source-pool').onchange=()=>{selected=null;$('reference').value='';references();render()};
+for(const [id,values] of [['reference-category',built.map(p=>p.category)],['reference-platform',built.flatMap(p=>p.platforms)]]){
+ for(const v of [...new Set(values)].sort())$(id).append(Object.assign(el('option','',v),{value:v}));
+ $(id).onchange=()=>{references();render()};
+}
+// V47: selecting a technique highlights every place in the comparison that shows the same technique ID.
+$('detail').addEventListener('click',e=>{
+ const hit=e.target.closest('[data-technique-id]');if(!hit||e.target.closest('a,select,input'))return;
+ const id=hit.dataset.techniqueId,on=!hit.classList.contains('tech-linked');
+ for(const n of $('detail').querySelectorAll('[data-technique-id]'))n.classList.toggle('tech-linked',on&&n.dataset.techniqueId===id);
+});
 $('reference').onchange=()=>{
  selected=null;
  const uid=$('reference').value;

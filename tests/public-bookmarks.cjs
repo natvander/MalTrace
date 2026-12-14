@@ -36,7 +36,7 @@ const {chromium}=require('playwright');
    await p.getByText('3 reports processed.',{exact:true}).waitFor();
    await sample.selectOption({label:'Partial'});
    await pool.selectOption('built');
-   assert.equal((await options()).length,51);
+   assert.equal((await options()).length,await p.evaluate(()=>attackPublicProfiles.length)+1);
    assert.equal(await bookmarks.locator('.bookmarked-reference').count(),0);
    assert.equal(await detail.getByRole('heading',{name:'Choose a MITRE profile'}).count(),1);
    assert.equal(await reference.locator('option[value="S0366"]').textContent(),'WannaCry · 6%');
