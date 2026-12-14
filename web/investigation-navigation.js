@@ -4,6 +4,8 @@ const ivTabKey='maltrace.investigation-tabs.v1';
 const ivRooms={compare:'#compare-title',standard:'#run-title',expert:'#expert-title',encyclopedia:'#encyclopedia',sandbox:'#sandbox-title'};
 const ivRoomLabels={compare:'Compare',standard:'Analysis · Standard',expert:'Analysis · Expert',encyclopedia:'Encyclopedia',sandbox:'Sandbox'};
 const ivFilterIds=['mode','method','source-pool','public-query','reference-category','reference-platform','work-function-filter','string-filter'];
+// Each room owns its own controls: a tab restores only those, so opening an Encyclopedia tab never resets Compare filters.
+const ivRoomFilters={compare:ivFilterIds.slice(0,6),expert:['work-function-filter','string-filter']};
 let ivTabs=null,ivTabPending=false,ivTabTimer,ivSession=null,ivSearchTimer,ivRequest=0,ivMatches=[],ivCursor=0,ivIndexDocuments;
 
 function ivRoute(value,room){
@@ -29,7 +31,7 @@ function ivTabCapture(tab){
   if(document.body.dataset.room!==tab.room)return;
   tab.scroll=window.scrollY;
   tab.route=ivRoute(location.hash,tab.room);
-  tab.filters=Object.fromEntries(ivFilterIds.map(id=>[id,$(id)?.value||'']));
+  tab.filters=Object.fromEntries((ivRoomFilters[tab.room]||[]).map(id=>[id,$(id)?.value||'']));
   tab.view=compareView;
   tab.query=invLocation(reports.find(r=>r.uid===$('query').value));
   tab.reference=invLocation(reports.find(r=>r.uid===$('reference').value));
@@ -79,7 +81,7 @@ function ivTabOpen(tab){
   if(tab.caseId&&invState().cases.some(c=>c.id===tab.caseId)){invState().active=tab.caseId;invSave()}
   const scroll=tab.scroll;
   const restore=()=>{
-    for(const [id,value] of Object.entries(tab.filters||{}))if($(id)&&value)$(id).value=value;
+    for(const id of ivRoomFilters[tab.room]||[]){const value=tab.filters?.[id];if($(id)&&value)$(id).value=value}
     if(tab.room==='compare'){
       const report=invReport(tab.query), reference=invReport(tab.reference);
       options(report?.uid||$('query').value);

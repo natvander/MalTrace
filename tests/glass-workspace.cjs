@@ -88,7 +88,7 @@ const {chromium}=require('playwright');
   }
   // Settings uses the wider workspace too.
   await p.goto(base+'/#compare-title');await p.locator('#settings-open').click();
-  const [dialogWidth,client]=await p.locator('.settings-dialog').evaluate(e=>[e.getBoundingClientRect().width,document.documentElement.clientWidth]);
+  const [dialogWidth,client]=await p.locator('#settings-dialog').evaluate(e=>[e.getBoundingClientRect().width,document.documentElement.clientWidth]);
   assert.ok(dialogWidth>=Math.min(1280,client-2*gutter)-24,'settings width '+dialogWidth+' of '+client);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await p.keyboard.press('Escape');

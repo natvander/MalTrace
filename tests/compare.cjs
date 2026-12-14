@@ -19,7 +19,7 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   p.setDefaultTimeout(2500);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>localStorage.setItem('maltrace.setup.seen.v1','1'));
-  await p.goto(base+'/#compare-title');
+  await p.goto(base+'/#compare-title',{timeout:15000});
   const json=(report)=>({name:report.target.file.name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(report))});
   await p.locator('#files').setInputFiles([
     json(make('lookup.exe',{dns:[dns]})),

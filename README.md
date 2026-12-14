@@ -10,7 +10,7 @@ MalTrace is a local workspace for reviewing Windows malware analysis reports. It
 
 Run `start-maltrace.bat --check` in CMD to verify Node.js and see which optional tool paths the launcher would use. It checks files and JDK release metadata without starting the server, contacting CAPE, or running Ghidra, Java, or objdump. A successful check does not prove that the optional tools can run. Ghidra and objdump are not required for demo and report import mode.
 
-The launcher looks for Ghidra 12.1.3 in the adjacent `ghidra` folder, then checks older package layouts and `%USERPROFILE%\OneDrive\Documents\reverse eng\ghidra`. It detects a full JDK and checks Ghidra's supported Java version range when available. For objdump it checks PATH and the standard MSYS2 UCRT64 location. Trusted path overrides and persistent Settings are described in [Configuration](docs/CONFIGURATION.md).
+The launcher looks for Ghidra 12.1.3 in the adjacent `ghidra` folder, then checks older package layouts and `%USERPROFILE%\OneDrive\Documents\reverse eng\ghidra`. It detects a full JDK and checks Ghidra's supported Java version range when available. For objdump it checks PATH and the standard MSYS2 UCRT64 location. Trusted path overrides and persistent Settings are described in [Configuration](docs/CONFIGURATION.md). [Desktop readiness](docs/DESKTOP.md) lists requirements, where data is kept and what a settings backup includes.
 
 In CMD, `set "NAME=value"` changes the current CMD session and is inherited by programs started from it. Run the launcher from that same window to use those settings; double-clicking from Explorer does not inherit a separate CMD window's `set` values. The launcher's own changes apply only inside the batch and to its child processes, not to the calling CMD or future windows. `setx` is not needed: it persists settings for future processes and does not update the current CMD session.
 
@@ -27,7 +27,7 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 | (root) | `start-maltrace.bat` (start here), this README, `CLAUDE.md` and `AGENTS.md` (for coding agents) |
 | `server/` | The local Node.js server (`server.mjs`) and its modules |
 | `web/` | The dashboard page (`index.html`) and every browser script |
-| `docs/` | Configuration, architecture, methodology, benchmark, demo guide, roadmap, verification notes, changelog and licenses |
+| `docs/` | Configuration, desktop readiness, architecture, methodology, benchmark, demo guide, roadmap, verification notes, changelog and licenses |
 | `examples/` | Sample report JSON files to import |
 | `demo-testing/` | Benign executables and a step-by-step manual test guide |
 | `fixtures/` | Test and demo fixtures (benign PE files, synthetic reports, recordings) |

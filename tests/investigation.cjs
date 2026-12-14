@@ -33,6 +33,12 @@ const {chromium}=require('playwright');
     await p.getByRole('heading',{name:'Compare Findings'}).waitFor();
     const compareMs=Math.round(performance.now()-pageStart);
     assert.equal(builderRequests,0);
+    const header=await p.evaluate(()=>({missing:[...document.querySelectorAll('use[href^="#"]')].map(u=>u.getAttribute('href')).filter(h=>!document.querySelector(h)),
+      search:document.querySelector('#iv-search-open svg').getBoundingClientRect().width,
+      tools:[...document.querySelectorAll('.header-tools .button')].map(b=>Math.round(b.getBoundingClientRect().height))}));
+    assert.deepEqual([...new Set(header.missing)],[],'every icon reference resolves to a bundled symbol');
+    assert.ok(header.search>0,'global search button shows its icon');
+    assert.equal(new Set(header.tools).size,1,'header tool buttons share one compact height: '+header.tools);
     const perf=await p.context().newCDPSession(p);
     await perf.send('Performance.enable');
     const idleHeap=(await perf.send('Performance.getMetrics')).metrics.find(row=>row.name==='JSHeapUsedSize').value;
@@ -110,8 +116,13 @@ const {chromium}=require('playwright');
     await button('Investigations').click();await button('Keep workspace as a tab').click();await button('Close investigations').click();
     await tabs.getByRole('button',{name:/^Encyclopedia · wannacry/}).click();
     await p.waitForURL('**/#encyclopedia/wannacry');
+    await p.waitForFunction(()=>document.body.dataset.room==='encyclopedia');
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>done())));
+    // An Encyclopedia tab carries no Compare filters, so opening it must not reset them.
+    assert.equal(await p.locator('#mode').inputValue(),'static');
     await tabs.getByRole('button',{name:/^Compare ·/}).click();
     await p.waitForURL('**/#compare-title');
+    await p.waitForFunction(()=>document.body.dataset.room==='compare');
     assert.equal(await p.locator('#mode').inputValue(),'static');
     await tabs.getByRole('button',{name:/^Pin Compare/}).click();
     assert.equal(await tabs.getByRole('button',{name:/^Close Compare/}).isEnabled(),false);

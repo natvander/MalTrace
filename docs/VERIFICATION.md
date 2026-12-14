@@ -1,5 +1,35 @@
 # MalTrace verification
 
+## Investigation V49: reliability and desktop readiness
+
+Branch `opencode-investigation` (V48 code highlighting plus investigation milestones V45–V49). Headless Edge, Windows 11, Node 24.19. V48 had no section of its own; these runs also cover its code viewer.
+
+**Automated**
+- node:test suites (local-services, server-hardening, compare-regressions, auto-compare-core, sandbox-artifacts, compare-engine, demo-fixtures): 43/43 passed.
+- `node tools/run-benchmark.mjs`: Top-1 36/36, reproducible (fingerprint `d0228744`). `compare()` is unchanged (engine 1.0.0).
+- All 28 standalone browser suites at 1280, 830 and 390 px, run one width after another: 28/28 at 1280 and 830, 27/28 at 390. The 390 failure was a real bug (below); after the fix `investigation.cjs` passed at all three widths and three more times at 390.
+- Suites touched by the fixes (investigation, compare-workspace, analysis-mode, encyclopedia, static-workbench) passed again at 1280, 830 and 390. Code-highlight, compare, compare-insights, compare-explain, public-compare, glass-workspace, analysis-mode and investigation each passed 3× at 1280.
+- `investigation.cjs` also produced a 39-page Chromium PDF with images (≈205 KB, 680–726 ms).
+
+**Bugs found and fixed**
+- The Global search button had no icon: its `#ph-magnifying-glass` symbol was missing from the bundled sprite. `investigation.cjs` now checks that every icon reference resolves.
+- The new header buttons used the default 43 px button height while Setup Guide is 32 px. At 390 px the header grew from 86 to 95 px and pushed Compare's metrics out of the first screen (`compare-workspace.cjs`). Header tool buttons now share the compact size.
+- Opening an Encyclopedia investigation tab reset Compare's filters (for example Evidence type) to the values stored when that tab was created. Tabs now save and restore only their own room's controls. `investigation.cjs` asserts that the Compare filter survives.
+- Test-only: `glass-workspace.cjs` selected `.settings-dialog`, which now also matches the investigation dialogs; it selects `#settings-dialog`. `compare.cjs` gives its first navigation its own 15 s timeout: with three browsers running in parallel, the page `load` event took longer than the 2.5 s interaction timeout.
+
+**Performance** (isolated, 1280 px, three runs; details in DESKTOP.md)
+- Server start 269–281 ms; server memory 62–63 MiB; page `load` 1.00–1.10 s; Compare heading visible 2.64–2.76 s; idle heap after garbage collection 3.2 MiB.
+
+**Hardening review**
+- Report builder: images come only from an allowlist of local fixture and session-screenshot paths; JSON export omits image URLs; CSV cells that start with `=`, `+`, `-` or `@` are prefixed; network targets are defanged; analyst notes are excluded unless selected.
+- Settings backup: 32 KiB limit, exact schema and keys, values validated in the browser and again by the server, no credentials, tool paths or profiles.
+- Dependencies: no package manifest, no external script, style or font; the CSP allows only `'self'` for scripts, connections and images.
+
+**Not verified**
+- Live CAPE, remote HTTPS servers, real Ghidra output on malware, and the native print dialog.
+- Firefox and Safari.
+- Investigation tabs restore route, Compare selectors and scroll position, not the full state of every viewer.
+
 ## V45: reusable code indexes
 
 Branch `claude-codeindex`, based on `main` after the Demo Suite 2.0 merge. Headless Edge, Windows 11, Node 24.19.

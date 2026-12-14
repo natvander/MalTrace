@@ -14,7 +14,7 @@ MalTrace is a local, loopback-only dashboard for reviewing Windows malware analy
 start-maltrace.bat  README.md  CLAUDE.md  AGENTS.md   # stay at the root
 server/     server.mjs + server-only modules (local-services, remote-reports, sandbox-artifacts)
 web/        index.html and every browser script, served at /<name> (URLs have no web/ prefix); web/demo/ images
-docs/       ARCHITECTURE, CONFIGURATION, METHODOLOGY, BENCHMARK, DEMO, ROADMAP, VERIFICATION, CHANGELOG, licenses
+docs/       ARCHITECTURE, CONFIGURATION, DESKTOP, METHODOLOGY, BENCHMARK, DEMO, ROADMAP, VERIFICATION, CHANGELOG, licenses
 ghidra/     Ghidra post-scripts      fixtures/  test and demo fixtures (served under /fixtures/...)
 examples/   sample report JSON       demo-testing/  benign EXEs + manual test guide (Indonesian)
 tests/      node:test and Playwright suites       tools/  generators and benchmark runners

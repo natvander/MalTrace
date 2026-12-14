@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Local branch `opencode-investigation` is based on `claude-codehl` (V48) and adds the separate investigation milestones. `investigation-v45` through `investigation-v48` are local checkpoints; V49 is an unfinished handoff. Nothing on this branch was pushed or merged to `main`.
+- Local branch `opencode-investigation` is based on `claude-codehl` (V48) and adds the separate investigation milestones. `investigation-v45` through `investigation-v49` are local checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (V50, local) continues from it. Nothing on this branch was pushed or merged to `main`.
 - Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
 - Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`docs/ROADMAP.md`):
@@ -44,6 +44,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-yara | V50: YARA (CAPE report matches + local yara/yara-x scan, separate Compare panel, not scored) and Assembly + C code view | `server/yara.mjs`, `server/server.mjs`, `server/local-services.mjs`, `web/code-highlight.js`, `web/report-schema.js`, `web/index.html`, `web/static-workbench.js`, new `web/yara-evidence.js`, tests, docs | 21300–21399 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -60,6 +61,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — opencode-investigation — Investigation V49 finalized (checkpoint `investigation-v49`)
+- Changed: header icon sprite (`#ph-magnifying-glass` was missing) and compact header buttons in `web/index.html`; investigation tabs save/restore only their own room's controls in `web/investigation-navigation.js` (an Encyclopedia tab used to reset Compare filters). New `docs/DESKTOP.md`; V49 sections in `docs/VERIFICATION.md` and `docs/CHANGELOG.md`; README/CLAUDE.md links. Tests: icon/header assertions and the filter regression in `tests/investigation.cjs`; selector fix in `tests/glass-workspace.cjs`; first-navigation timeout in `tests/compare.cjs`.
+- Tests: node:test 43/43; benchmark `d0228744`. 28 browser suites at 1280/830/390 run sequentially: 28/28, 28/28, 27/28 (the 390 failure was the tab-filter bug, fixed and rerun). Affected suites rerun at all widths and the V48 set 3× at 1280: all pass. Details in VERIFICATION.md.
+- Not verified: live CAPE, real Ghidra on malware, native print, non-Chromium browsers.
+- Next: V50 on branch `claude-yara`.
 
 ### 2026-12-14 — opencode-investigation — Investigation V49 handoff (not finalized)
 - Changed: Settings backup/restore (browser preferences and bounded server values only; excludes credentials, paths, profiles and reports); server rejects malformed settings shapes; report builder loads on demand; global search reuses saved-index metadata until invalidated; detached code viewers no longer accumulate. Case autosave ignores cross-tab refreshes while an edit is pending.

@@ -6,6 +6,11 @@
 - V46: Added local global/workspace search and resumable investigation tabs.
 - V47: Added deterministic summaries, qualified evidence/analyst annotations, and synthetic comparison edge-case validation without changing similarity.
 - V48: Added a configurable investigation report builder with preview, PDF via browser print, JSON, and tabular CSV.
+- V49: Reliability and desktop readiness.
+  - Settings backup and restore (`maltrace/settings-v1`, 32 KiB): browser preferences and bounded server values only. Credentials, tool paths, remote profiles, reports and cases are never included. The server rejects malformed settings shapes.
+  - The report builder loads on demand. Global search reuses saved-index metadata until it changes. Detached code viewers no longer accumulate. Case autosave ignores cross-tab refreshes while an edit is pending.
+  - Fixed: the Global search button showed no icon (its symbol was missing from the bundled sprite), and the new header buttons were taller than Setup Guide, which pushed Compare's metrics below the first screen at 390 px. Opening an Encyclopedia investigation tab no longer resets Compare's filters: each tab restores only its own room's controls.
+  - New `docs/DESKTOP.md`: requirements, start/stop, where state is kept, what the settings backup covers, resource use and packaging status.
 
 ## V48: code comparison highlighting
 
