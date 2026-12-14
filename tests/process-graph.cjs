@@ -75,7 +75,26 @@ const {chromium}=require('playwright');
    await p.setViewportSize({width:390,height:840});
    await p.getByRole('button',{name:'Fit graph',exact:true}).click();
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   // V45: more than 60 process records page in steps of 60 instead of stopping at a fixed cap.
+   await p.evaluate(()=>{
+     const r=JSON.parse(document.getElementById('complex-demo-data').textContent);
+     r.behavior.processes=Array.from({length:130},(_,i)=>({process_id:5000+i,parent_id:i?5000+Math.floor((i-1)/2):0,process_name:'proc-'+i+'.exe'}));
+     renderReport(r,'paging.exe',true);
+   });
+   const procNodes=()=>p.getByRole('region',{name:'Process relationship graph'}).getByRole('button',{name:/^proc-\d+\.exe/}).count();
+   await p.getByText('This view inspects the first 60 of 130 process records.').waitFor();
+   assert.equal(await procNodes(),60);
+   await p.getByRole('button',{name:'Show next 60 processes',exact:true}).click();
+   await p.getByText('This view inspects the first 120 of 130 process records.').waitFor();
+   assert.equal(await procNodes(),120);
+   const last=p.getByRole('button',{name:'Show next 10 processes',exact:true});
+   assert.equal(await last.evaluate(e=>e===document.activeElement),true);
+   await last.click();
+   assert.equal(await procNodes(),130);
+   assert.equal(await p.getByRole('button',{name:/^Show next \d+ processes$/}).count(),0);
+   assert.equal(await p.getByText(/This view inspects the first/).count(),0);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    assert.deepEqual(errors,[]);
-    console.log('PASS: ordinary scrolling, opt-in drag and wheel zoom, keyboard pan, fit/reset, node click vs drag, and mobile overflow');
+    console.log('PASS: ordinary scrolling, opt-in drag and wheel zoom, keyboard pan, fit/reset, node click vs drag, mobile overflow, and paging beyond 60 processes');
  }finally{await browser?.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1});

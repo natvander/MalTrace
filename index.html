@@ -2138,7 +2138,11 @@ function processGraph(roots,label,parentText,openField){
 function relationshipMap(report,groups,revealGroup,openField){
  const panel=el('section','panel pad relationship-map');
  panel.append(el('h3','','Connections'),el('p','muted','Follow the process branches, or open another observation from this run.'));
- const source=list(report.behavior?.processes), max=60;
+ const source=list(report.behavior?.processes), page=60;
+ panel.append(el('h4','','Process graph'));
+ const area=el('div','process-area');panel.append(area);
+ const renderProcesses=max=>{
+ area.replaceChildren();
  const nodes=source.slice(0,max).flatMap((p,index)=>{
    const pid=p?.process_id??p?.pid, parent=p?.parent_id??p?.ppid;
    const name=short(p?.process_name||p?.name,180);
@@ -2163,15 +2167,14 @@ function relationshipMap(report,groups,revealGroup,openField){
    if(cursor)continue;
    node.owner=parent;parent.children.push(node);
  }
- panel.append(el('h4','','Process graph'));
- if(!nodes.length)panel.append(el('p','muted','No process information was recorded in the supported report fields.'));
+ if(!nodes.length)area.append(el('p','muted','No process information was recorded in the supported report fields.'));
  else{
    const tree=el('div','connection-tree');
    const label=node=>node.name+(Number.isSafeInteger(node.pid)?' · PID '+node.pid:'');
    const roots=nodes.filter(node=>!node.owner);
    const parentText=node=>node.owner?'Reported parent: '+label(node.owner):
      Number.isSafeInteger(node.parent)&&node.parent>0?'Reported parent PID '+node.parent+' could not be linked in this view.':'No parent process reported.';
-   panel.append(processGraph(roots,label,parentText,openField));
+   area.append(processGraph(roots,label,parentText,openField));
    const textView=el('details','process-text-view');
    textView.append(el('summary','','Process list'));
    const addNode=(node,depth)=>{
@@ -2183,9 +2186,15 @@ function relationshipMap(report,groups,revealGroup,openField){
      node.children.forEach(child=>addNode(child,depth+1));
    };
    roots.forEach(node=>addNode(node,0));
-   textView.append(tree);panel.append(textView);
-   if(source.length>max)panel.append(el('p','muted','This view inspects the first '+max+' process records. Other relations may exist in the original JSON.'));
+   textView.append(tree);area.append(textView);
+   if(source.length>max){
+     area.append(el('p','muted','This view inspects the first '+max+' of '+source.length+' process records. Other relations may exist in the remaining records.'));
+     const more=el('button','button subtle process-more','Show next '+Math.min(page,source.length-max)+' processes');more.type='button';
+     more.onclick=()=>{renderProcesses(max+page);(area.querySelector('.process-more')||area.querySelector('summary'))?.focus()};area.append(more);
+   }
  }
+ };
+ renderProcesses(page);
  const observations=groups.filter(group=>group.title!=='Processes');
  if(observations.length){
    panel.append(el('h4','','Other observations'),el('p','muted','These entries belong to the run. The report summary alone does not identify which process caused them.'));
