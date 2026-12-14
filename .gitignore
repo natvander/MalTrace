@@ -32,3 +32,4 @@ desktop.ini
 
 # Benign MalTrace test executables (source and build in fixtures/pe/BUILD.md)
 !fixtures/pe/bin/fixture-*.exe
+!demo-testing/executables/fixture-*.exe

@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V44 + Demo & Validation Suite 2.0**, merged into `main` on 2026-12-14 (fast-forward from `claude-demo2`; tags `v41`–`v44`). Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. New work branches from `main`.
+- Release on `main`: **V44 + Demo & Validation Suite 2.0**, merged 2026-12-14. **V45** (reusable code indexes, process-graph paging, `demo-testing/`) is on branch `claude-codeindex`, not merged yet. Tags `v41`–`v44`. Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. New work branches from `main`.
 - Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
@@ -42,7 +42,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-codeindex | V45: tidy-up (ROADMAP, process-graph paging) + reusable code-index library (Static Workbench, Automatic Code Compare, Compare panel) | `code-index-library.js` (new), `static-workbench.js`, `auto-compare.mjs`, `compare-evidence.js`, `index.html` (small edits), `server.mjs` (register file), `ROADMAP.md`, docs, `tests/code-index-library.cjs` | 21100–21199 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -59,6 +58,29 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-codeindex — V45 tidy-up and reusable code indexes
+- Changed:
+  - Phase 1: ROADMAP.md refreshed (Function Explorer and Automatic Code Compare were already done in V40). The Connections process graph pages past 60 records ("Show next N processes"). `attack-reports.js` stays eager on purpose (four modules read it synchronously).
+  - Phase 2: new `code-index-library.js`: IndexedDB `maltrace-code-index` keyed by SHA-256, 40 indexes / 16 MiB, validated on read.
+    - Static Workbench saves indexes and reuses a saved one when the file is opened.
+    - Automatic Code Compare reuses saved indexes and adds a "Saved code indexes" list (use as reference/sample, delete).
+    - Compare gets a separate "Code similarity" panel. `compare()` is unchanged.
+  - `demo-testing/` holds benign EXE copies, a matching report file and an Indonesian manual test guide. The `.gitignore` exception covers its EXEs.
+  - Docs: CHANGELOG, VERIFICATION, ARCHITECTURE, CONFIGURATION, METHODOLOGY, DEMO.md, CLAUDE.md.
+- Tests:
+  - node:test 42/42.
+  - Benchmark unchanged and reproducible.
+  - All 25 browser suites at 1280/830/390 → 75/75, including the new `tests/code-index-library.cjs` and the extended `tests/process-graph.cjs`.
+  - Real Ghidra 12.1.3 on the benign fixtures: index, reuse (62 ms, no request), Compare panel and Workbench all pass.
+  - The user tested `demo-testing/` by hand: all steps OK.
+- Playwright: use `NODE_PATH=C:/Users/evand/AppData/Local/Temp/opencode/node_modules` with `CHROME_PATH` set to Edge (`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`).
+- Not verified / known gaps:
+  - The runtime filter in `auto-match.mjs` misses MinGW routines, which inflates code similarity on MinGW builds (ROADMAP).
+  - No real malware indexes; no multi-tab sync of the saved list.
+- Next:
+  - The user decides whether to merge `claude-codeindex` into `main` and delete the merged old branches.
+  - Then extend the MinGW runtime filter.
 
 ### 2026-12-14 — claude-merge — merge claude-demo2 into main
 - Changed: `main` fast-forwarded from `617c520` (V39) to `claude-demo2` (`39d8977`), which also carries V40–V44. No conflicts. Updated **Current state**.

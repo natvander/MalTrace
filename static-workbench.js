@@ -3,7 +3,7 @@
 // findings and evidence bookmarks. All parsing happens in the browser except function indexing,
 // which uses the existing local /api/code-index endpoint (Ghidra, queued, never executes the file).
 
-let workbenchSha=null, workbenchFunctions=null, workbenchBusy=false;
+let workbenchSha=null, workbenchFunctions=null, workbenchBusy=false, workbenchName='';
 const bookmarkKey='maltrace.bookmarks.v1';
 
 function md5Hex(bytes){
@@ -32,7 +32,7 @@ function shannon(bytes){
 }
 
 function enrichLayout(pane,pe,bytes,name){
- workbenchSha=null;workbenchFunctions=null;
+ workbenchSha=null;workbenchFunctions=null;workbenchName=name;
  $('functions-list').replaceChildren();$('functions-filter').value='';
  $('functions-status').textContent=[332,34404].includes(pe.machine)?'Ready to index with local Ghidra when configured.':'Function indexing supports x86 and x64 executables only.';
  $('functions-index').disabled=![332,34404].includes(pe.machine)||workbenchBusy;
@@ -48,6 +48,12 @@ function enrichLayout(pane,pe,bytes,name){
    for(const [k,v] of [['SHA-256',sha256],['SHA-1',sha1],['MD5',md5Hex(bytes)]])dl.append(el('dt','',k),el('dd','mono',v));
    $('bookmark-add').disabled=false;renderBookmarks();
    if(typeof renderIntel==='function')renderIntel({sha256,name,source:'local-file'});
+   // V45: reuse a saved function index for the same SHA-256 instead of running Ghidra again.
+   if([332,34404].includes(pe.machine)&&typeof codeIndexGet==='function')codeIndexGet(sha256).then(saved=>{
+     if(!saved||bytes!==inspectBytes||workbenchFunctions)return;
+     workbenchFunctions={partial:saved.partial,functions:saved.functions};renderFunctions();
+     $('functions-status').textContent+=' Saved index from '+codeIndexDate(saved.indexedAt)+'. Select Index functions to refresh it.';
+   }).catch(()=>{});
  })().catch(()=>dl.append(el('dd','muted','Hashes unavailable in this browser.')));
  // Entropy
  const ent=el('section','workbench-block');ent.setAttribute('aria-label','Entropy');
@@ -98,6 +104,10 @@ $('functions-index').onclick=async()=>{
    if(bytes!==inspectBytes)return;
    workbenchFunctions={partial:Boolean(data.partial),functions:Array.isArray(data.functions)?data.functions.filter(f=>typeof f?.rva==='string'&&typeof f?.name==='string'):[]};
    renderFunctions();
+   if(typeof codeIndexSave==='function'){
+     const saved=await codeIndexSave(data,workbenchName).catch(()=>false);
+     if(bytes===inspectBytes)$('functions-status').textContent+=saved?' Saved in this browser for reuse.':' This index could not be saved in this browser.';
+   }
  }catch(err){if(bytes===inspectBytes)$('functions-status').textContent='Function index unavailable. '+err.message}
  finally{workbenchBusy=false;$('functions-index').disabled=!loadedPE||![332,34404].includes(loadedPE.machine)}
 };

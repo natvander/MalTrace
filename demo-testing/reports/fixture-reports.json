@@ -1,0 +1,8 @@
+[
+  {"schema":"maltrace/v1","name":"Fixture x64 debug","sha256":"b65590c462cc41d7cea0dd0a49d5a1f2202c97358e884abe85fc1431bd22f93c",
+   "findings":[{"id":"review-note","source":"static","label":"Benign fixture","evidence":"Manual test report for the benign fixture-x64-debug.exe"}]},
+  {"schema":"maltrace/v1","name":"Fixture x64 release","sha256":"3ba414fbbb6dbe2fbc0035d174904b709be94f28d7f0d4ba8d79b6dc3017bec3",
+   "findings":[{"id":"review-note","source":"static","label":"Benign fixture","evidence":"Manual test report for the benign fixture-x64-release.exe"}]},
+  {"schema":"maltrace/v1","name":"Fixture x86 release","sha256":"ffa2aed6ad1a1880a5d43e71a5612d6e37302fba1946729d70dad1407b295bc0",
+   "findings":[{"id":"review-note","source":"static","label":"Benign fixture","evidence":"Manual test report for the benign fixture-x86-release.exe"}]}
+]

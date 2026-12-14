@@ -12,7 +12,7 @@ import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const autoFiles=new Map(['/auto-match.mjs','/auto-compare.mjs','/sandbox-ui.mjs','/compare-workspace.js','/settings-ui.mjs',
-  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js'].map(path=>[path,readFileSync(new URL('.'+path,import.meta.url))]));
+  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js','/code-index-library.js'].map(path=>[path,readFileSync(new URL('.'+path,import.meta.url))]));
 const demoImages=new Map([1,2].map(i=>{
  const path='/demo/sandbox-frame-'+i+'.png';
  return [path,readFileSync(new URL('.'+path,import.meta.url))];

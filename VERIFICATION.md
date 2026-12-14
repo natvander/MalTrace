@@ -1,5 +1,32 @@
 # MalTrace verification
 
+## V45: reusable code indexes
+
+Branch `claude-codeindex`, based on `main` after the Demo Suite 2.0 merge. Headless Edge, Windows 11, Node 24.19.
+
+**Automated**
+- node:test suites (local-services, server-hardening, compare-regressions, auto-compare-core, sandbox-artifacts, compare-engine, demo-fixtures): 42/42 passed.
+- `node tools/run-benchmark.mjs`: Top-1 36/36, reproducible (fingerprint `d0228744`). The output is unchanged because `compare()` was not touched.
+- All 25 standalone browser suites passed at 1280, 830 and 390 px (75/75 runs). This includes:
+  - the new `tests/code-index-library.cjs`: saved after indexing, kept after reload, reused with no second `/api/code-index` request in Automatic Code Compare and Static Workbench, a separate Compare panel with unchanged behavior metrics, "unavailable" without an index, damaged IndexedDB records ignored, and Delete;
+  - `tests/process-graph.cjs`, extended with 130 process records: 60 → 120 → 130, focus moves to the next button, and the notice disappears once all records are shown.
+
+**Real Ghidra** (12.1.3, JDK 27, benign fixtures in `demo-testing/executables`)
+- Automatic Code Compare indexed 4 executables in 188 s (4 requests). Sample `fixture-x64-debug.exe` ranked x64-release 40%, gui-x64 30% and x86-release "Not comparable" (different architecture).
+- Choosing the debug file again reused its saved index in 62 ms, with no new request.
+- Compare (x64 debug vs x64 release reports): **40% code similarity · 13 matched function pairs · 28 and 16 eligible functions**, with a partial-index note (the debug build reaches the 72-function export limit). The panel says the measure is not part of the similarity score.
+- Static Workbench opened the debug file with "72 of 72 functions · partial index. Saved index from …" and no new request.
+- Finding: the top matched pairs are MinGW runtime routines (`__mingw_SEH_signal_dispatcher`, `__do_global_dtors`, a C++ exception filter). The runtime filter in `auto-match.mjs` recognizes MSVC CRT names only, so MinGW startup code adds to code similarity. This predates V45 and is recorded in ROADMAP.md.
+
+**Manual**
+- The user followed `demo-testing/README.md` in a browser and reported that every step worked.
+
+**Not verified**
+- Code similarity on MSVC-built or real-world binaries. The runtime-routine filter misses MinGW (see above).
+- IndexedDB quota eviction under browser storage pressure, beyond the app's own 40-index / 16 MiB limit.
+- Indexes of real malware samples.
+- Several tabs editing the saved list at the same time: the list refreshes when the panel opens or after a change in the same tab.
+
 ## Demo & Validation Suite 2.0
 
 Branch `claude-demo2`, based on v44. Headless Edge, Windows 11, Node 22.

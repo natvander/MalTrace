@@ -46,8 +46,9 @@ The scored categories (static and imported behavioral findings) are computed sep
 | Comparison confidence | A stated rule over coverage and the number of comparable findings: High, Medium, Low or Not comparable. | `comparisonConfidence()` |
 | Severity | Impact rules or an analyst rating, per report. | `assess()` |
 | CVSS | Only for documented vulnerabilities supplied with a report. | report data |
+| Code similarity (V45) | Indexed-assembly similarity between saved Ghidra function indexes of the two samples (instruction-shape trigrams, one-to-one function pairs). It is shown only when both samples have a saved index, and is "Code index unavailable" otherwise. | `rankFunctions()` in `auto-match.mjs` |
 
-Severity, CVSS and analyst ratings are never fed into similarity.
+Severity, CVSS, analyst ratings and code similarity are never fed into similarity.
 
 ## Evidence classes in the inspector
 

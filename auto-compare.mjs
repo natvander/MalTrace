@@ -48,7 +48,7 @@ function showPair(parent,pair){
 }
 function renderAuto(){
  const out=$a('result');out.replaceChildren();
- add(out,'p',refs.length?refs.length+' indexed reference'+(refs.length===1?'':'s')+': '+refs.map(r=>r.name).join(', ')+' · current tab only.':'Add at least one reference EXE, or open the synthetic demo.','muted');
+ add(out,'p',refs.length?refs.length+' indexed reference'+(refs.length===1?'':'s')+': '+refs.map(r=>r.name).join(', ')+(demo?' · synthetic, not saved.':' · indexes are saved in this browser.'):'Add at least one reference EXE, or open the synthetic demo.','muted');
  if(!sample)return;
  add(out,'h3',sample.name+(demo?' · synthetic':''));
  if(sample.partial)add(out,'p','Partial sample index: analysis or the 72-function export limit was reached.','muted');
@@ -83,7 +83,13 @@ function renderAuto(){
 }
 async function index(file){
  if(file.size<90||file.size>maxFile)throw Error('Choose an x86/x64 executable up to 20 MiB.');
+ // V45: a saved index for the same SHA-256 is reused instead of running Ghidra again.
+ const library=typeof codeIndexGet==='function';
+ const sha=library?await file.arrayBuffer().then(codeIndexHash).catch(()=>null):null;
+ const saved=sha&&await codeIndexGet(sha).catch(()=>null);
+ if(saved)return {...saved,name:file.name,saved:true};
   const data=await api('/api/code-index',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file},queueRequestTimeout);
+ if(library)await codeIndexSave(data,file.name).catch(()=>false);
  return {...data,name:file.name};
 }
 async function handle(files,isSample){
@@ -92,20 +98,20 @@ async function handle(files,isSample){
  if(demo){demo=false;refs=[];sample=null}
  if(isSample)sample=null;
  busy=true;syncControls();renderAuto();
- const failures=[];
+ const failures=[];let reused=0;
  try{
     for(const [i,file] of files.entries()){
       if(!isLocalAnalysis()){failures.push('Select Local to index more files.');break}
      state('Indexing '+file.name+' ('+(i+1)+' / '+files.length+') with local Ghidra…');
      try{
-       const result=await index(file);
+       const result=await index(file);if(result.saved)reused++;
        if(isSample){sample=result;}
        else if(refs.some(r=>r.sha256===result.sha256)){failures.push(file.name+': already indexed.');}
        else if(refs.length>=maxRefs){failures.push(file.name+': reference limit reached.');break;}
        else refs.push(result);
      }catch(error){failures.push(file.name+': '+error.message);}
    }
-   state(failures.length?failures.join(' '):'Indexing complete. Results update automatically.');
+   state(failures.length?failures.join(' '):'Indexing complete. Results update automatically.'+(reused?' Reused '+reused+' saved index'+(reused===1?'':'es')+' without running Ghidra.':''));
    renderAuto();
  }finally{busy=false;syncControls()}
 }
@@ -127,4 +133,36 @@ $a('demo').onclick=()=>{
 $a('clear').onclick=()=>{if(!busy){sample=null;refs=[];demo=false;state('Comparison cleared.');renderAuto()}};
 for(const id of ['sample','refs'])$a(id).onchange=e=>{const files=[...e.target.files];e.target.value='';handle(files,id==='sample')};
 document.addEventListener('maltrace:reports-changed',()=>{if(sample&&!sample.demo)renderAuto()});
+// V45: saved code indexes can be used again without choosing the file.
+const savedBox=document.createElement('details');savedBox.id='auto-saved';savedBox.className='auto-saved';savedBox.hidden=true;
+$a('status').after(savedBox);
+function useSaved(item,isSample){
+ if(busy)return;
+ if(demo){demo=false;refs=[];sample=null}
+ if(isSample){sample={...item};state('Using the saved index of '+item.name+' as the sample.')}
+ else if(refs.some(r=>r.sha256===item.sha256)){state(item.name+': already a reference.');return}
+ else if(refs.length>=maxRefs){state('Choose up to '+maxRefs+' references.');return}
+ else{refs.push({...item});state('Added the saved index of '+item.name+' as a reference.')}
+ renderAuto();
+}
+async function renderSaved(){
+ if(typeof codeIndexList!=='function')return;
+ let list;try{list=await codeIndexList()}catch{savedBox.hidden=true;return}
+ const open=savedBox.open;savedBox.replaceChildren();savedBox.hidden=false;savedBox.open=open;
+ add(savedBox,'summary','Saved code indexes ('+list.items.length+')');
+ if(!list.items.length)add(savedBox,'p','No saved indexes yet. Indexes made here or in Static Workbench are kept in this browser.','muted');
+ if(list.invalid)add(savedBox,'p',list.invalid+' damaged saved index'+(list.invalid===1?' was':'es were')+' ignored.','muted');
+ const ul=add(savedBox,'ul',undefined,'auto-saved-list');
+ for(const item of list.items){
+   const li=add(ul,'li');
+   add(li,'span',item.name+' · '+item.machine+' · '+item.functions.length+' functions'+(item.partial?' (partial)':'')+' · '+codeIndexDate(item.indexedAt)+' ');
+   for(const [text,action] of [['Use as reference',()=>useSaved(item,false)],['Use as sample',()=>useSaved(item,true)],
+     ['Delete',async()=>{if(busy)return;await codeIndexDelete(item.sha256).catch(()=>{});state('Deleted the saved index of '+item.name+'.')}]]){
+     const b=add(li,'button',text,'button subtle');b.type='button';b.setAttribute('aria-label',text+': '+item.name);b.onclick=action;
+   }
+ }
+}
+document.addEventListener('maltrace:code-index',renderSaved);
+$a('compare-tool').addEventListener('toggle',e=>{if(e.target.open)renderSaved()});
+renderSaved();
 renderAuto();

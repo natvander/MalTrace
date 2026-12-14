@@ -1,6 +1,8 @@
 # MalTrace demo guide (Demo & Validation Suite 2.0)
 
 This guide explains which fixture to use, what it demonstrates, what you should see and how to present it.
+
+For a hands-on walkthrough of V45 saved code indexes (Automatic Code Compare, Static Workbench, Compare **Code similarity**), use `demo-testing/README.md`. That folder holds copies of the benign executables and a matching report file.
 Every fixture is harmless:
 
 | Kind | What it is |

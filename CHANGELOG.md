@@ -1,5 +1,21 @@
 # Changelog
 
+## V45: reusable code indexes
+
+- **Saved code indexes** (`code-index-library.js`): every function index made with local Ghidra (Static Workbench → Index functions, or Automatic Code Compare) is kept in this browser's IndexedDB (`maltrace-code-index`), keyed by the executable's SHA-256.
+  - It holds at most 40 indexes or 16 MiB; the oldest are removed first.
+  - Records are checked against the same bounds as a fresh index when read. A damaged record is ignored and counted, never shown.
+  - Nothing is sent anywhere, and no index is ever made up.
+- **Automatic Code Compare:**
+  - Choosing a file whose SHA-256 already has a saved index reuses it instead of running Ghidra again; the status says how many were reused.
+  - A new **Saved code indexes** list adds a saved index as a reference or as the sample without choosing the file, or deletes it.
+- **Static Workbench:** opening a file with a saved index shows its functions at once ("Saved index from …"). **Index functions** still runs Ghidra again to refresh it.
+- **Compare:** a new **Code similarity (separate measure)** panel appears when both reports have a sample SHA-256 with a saved index. It shows the indexed-assembly score, matched function pairs and coverage.
+  - It is never added to the similarity score, and `compare()` is unchanged (engine 1.0.0).
+  - Without both indexes it says "Code index unavailable", which is not evidence that the code differs.
+- **Connections:** the process graph no longer stops at 60 process records. **Show next N processes** pages through the rest, and the partial-view notice stays until every record is shown.
+- `ROADMAP.md` refreshed: the V40 Function Explorer and Automatic Code Compare are marked done.
+
 ## Demo & Validation Suite 2.0 (on V44)
 
 - **Demo Center** (`demo-center.js`, `#demo-center`, linked from Compare): 21 demonstrations in seven groups (Getting Started, Static Analysis, Behavioral Investigation, Advanced Comparison, Evidence Visualization, Threat Intelligence, Benchmarking).
