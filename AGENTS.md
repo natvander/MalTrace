@@ -44,7 +44,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| opencode-stability | V51 consolidation and V52 evidence persistence | report import and storage, Sandbox, investigation navigation/report, targeted server hooks, tests and release docs | 21300–21399 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -61,6 +60,11 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — opencode-stability — V51 consolidation RC
+- Fetched `origin`. `v50`/`origin/claude-yara` (`cca1353`) contains all other feature lines, including both V45–V48 histories. The only commit unique to `origin/main` was `82213a1` (completed reorganization claim); merged its ancestry on the candidate and retained the completed state of the board. The stale V48 footer now identifies the V51 RC.
+- QA: 51/51 node tests and benchmark `d0228744` in each of three runs. All 29 browser suites and the real objdump fixture suite passed at 1280/830/390. Official YARA-X 1.25.0 (archive SHA-256 checked) returned correct metadata and pattern matches for all five benign PE files through `/api/yara` in all three runs.
+- Reversible checkpoint: `v51-rc`. Live CAPE/CAPA and remote HTTPS were not exercised; no branch was removed.
 
 ### 2026-12-14 — claude-yara — V50 YARA evidence and Assembly + C code view
 - Changed:
