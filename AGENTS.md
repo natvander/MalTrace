@@ -45,7 +45,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-compare-v53 | V53 Compare consolidation: merge Code Evidence into the comparison workspace, one evidence viewer, layout | `web/index.html`, `web/compare-ui.js`, `web/compare-workspace.js`, `web/compare-evidence.js`, `web/compare-insights.js`, `web/code-highlight.js`, `web/code-index-library.js`, tests, docs | 21300–21399 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -62,6 +61,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-compare-v53 — V53 Compare consolidation
+- Changed: Code Evidence moved into the comparison as an Inspect functions inspector (`web/index.html`, `web/compare-ui.js`); one Where they match card per matched finding for report and MITRE comparisons, with basis (textual match / documented association), provenance and the shared Assembly + C viewer, and one Code evidence section (`compare-ui.js`, `index.html`); Why this match? and the Evidence inspector link to the card instead of repeating code (`compare-insights.js`, `compare-explain.js`); saved-index pairs open in the viewer (`code-index-library.js`, `code-highlight.js`); MinGW-w64 runtime names and `unnamedPairs` in `web/auto-match.mjs`, warnings in `auto-compare.mjs`; references strip and one table style. Scoring (`compare()`, engine 1.0.0) unchanged. Docs: CHANGELOG, VERIFICATION, METHODOLOGY, ROADMAP, ARCHITECTURE, README, CLAUDE.md.
+- Tests: new `tests/compare-consolidation.cjs`, two cases in `auto-compare-core.cjs`, updated compare/compare-workspace/code-highlight/compare-insights/public-compare/glass-workspace/analysis-mode. node:test 53/53 ×3; benchmark `d0228744` ×3; 32 browser suites at 1280/830/390 (96/96) and the 14 touched suites 3× at each width (126/126). Real Ghidra on the five benign fixtures for the code-similarity review.
+- Not verified / known gaps: stripped binaries still match through unnamed runtime code (flagged, not excluded); MSVC and real-world binaries; live CAPE; non-Chromium browsers.
+- Nothing pushed (local branch `claude-compare-v53`).
 
 ### 2026-12-14 — opencode-stability — V52 evidence persistence RC
 - Changed: byte-exact Compare/Sandbox originals and multiple originals for merged reports (`web/report-schema.js`, `web/index.html`); bounded, hash-verified screenshot copies (`web/sandbox-persistence.js`); Sandbox/Replay and investigation tab restoration, saved Evidence Board filters, and screenshot verification and export through the report builder. Glass UI, semantic Assembly + C, and comparison engine 1.0.0 are unchanged.

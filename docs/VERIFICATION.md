@@ -1,5 +1,14 @@
 # MalTrace verification
 
+## V53 RC: Compare consolidation
+
+- Windows 11, Node 24.19.0, headless Edge. node:test 53/53 in each of three runs (51 earlier tests plus two new `auto-compare-core.cjs` cases for the MinGW names and unnamed pairs), including the native YARA-X 1.25.0 check (`MT_REAL_YARA_X`). Synthetic benchmark unchanged in each run (`d0228744`, engine 1.0.0).
+- All 32 standalone browser suites (31 earlier plus the new `tests/compare-consolidation.cjs`; `demo-pe-tools.cjs` uses the real objdump) passed at 1280, 830 and 390 px: 96/96. The 14 suites touched by V53 (analysis-mode, auto-compare-browser, code-highlight, code-index-library, compare, compare-consolidation, compare-evidence, compare-explain, compare-insights, compare-workspace, glass-workspace, investigation, public-bookmarks, public-compare) passed two more times at each width, so three times in all: 126/126. The 1280 pass and the first eight 830 suites ran in the main checkout; the rest ran from a separate worktree of the same commit (`8fd7b8b`) so that later work could not change the files under test.
+- `compare-consolidation.cjs` checks: Inspect functions is closed by default, opens in place and by the `#code-evidence` route, and there is one manual function form; every matched finding has one card with basis, owners, provenance and a Code evidence block; code viewers appear only in cards (none in Why this match? or for a shared finding in the Evidence inspector); the Overview shows three cards and offers the rest; report × MITRE cards state the documented association and the profile's missing code; synthetic saved code indexes open matched pairs in the viewer with exact and partial lines, an "assembly only" C block and the unnamed-pair warning; references precede a full-width comparison on wide screens and follow it on narrow ones; tables fill their containers; no horizontal overflow, page errors or external requests.
+- Code similarity review with real Ghidra 12.1.3 on the five benign PE fixtures (indexes 17.8–24.9 s each): adding the MinGW-w64 runtime names lowered same-source x86 debug × release from 0.613 to 0.050 and x64 debug × release from 0.399 to 0.237; x64 debug × GUI from 0.304 to 0.187. The two stripped x64 fixtures (different programs) still score 0.532, all through unnamed runtime pairs, which the panel now reports. Details in METHODOLOGY.md.
+- Layout: Compare metrics start at 830, 789 and 814 px from the top at 1280, 830 and 390 px (the `compare-workspace.cjs` first-screen limit is 840 px; V52 measured 811, 727 and 835).
+- Not verified: code similarity on MSVC or real-world binaries, recognizing runtime in stripped binaries by content, live CAPE/CAPA, remote HTTPS, non-Chromium browsers and native print dialogs.
+
 ## V52 RC: evidence persistence
 
 - Windows, Node 24.19.0, headless Edge. Four node:test runs passed 51/51 each, with the synthetic benchmark unchanged (`d0228744`, engine 1.0.0).
