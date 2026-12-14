@@ -32,9 +32,9 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Local branch `opencode-investigation` is based on `claude-codehl` (V48) and adds the separate investigation milestones. `investigation-v45` through `investigation-v49` are local checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (V50, local) continues from it. Nothing on this branch was pushed or merged to `main`.
+- Branch `opencode-investigation` (pushed) is based on `claude-codehl` (V48) and adds the investigation milestones; tags `investigation-v45`–`investigation-v49` mark checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (pushed) continues from it with V50 (YARA evidence, Assembly + C). Neither is merged to `main`.
 - Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
-- Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
+- Last full verification (V50, `docs/VERIFICATION.md`): node:test 50/50 and 29 browser suites at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS, real YARA, or real Ghidra/CAPA run in that pass.
 - Open roadmap items (`docs/ROADMAP.md`):
   - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
   - Compare: evaluate automatic sequence alignment.
@@ -44,7 +44,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-yara | V50: YARA (CAPE report matches + local yara/yara-x scan, separate Compare panel, not scored) and Assembly + C code view | `server/yara.mjs`, `server/server.mjs`, `server/local-services.mjs`, `web/code-highlight.js`, `web/report-schema.js`, `web/index.html`, `web/static-workbench.js`, new `web/yara-evidence.js`, tests, docs | 21300–21399 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -61,6 +60,16 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-yara — V50 YARA evidence and Assembly + C code view
+- Changed:
+  - YARA: new `server/yara.mjs` (rule checks, private temp copies, YARA / YARA-X output parsing, bounds) and `POST /api/yara` in `server/server.mjs` through the job queue and cache; `yara` tool detection (`yr`, `yara64`, `yara`, `MALTRACE_YARA`) in `server/local-services.mjs`.
+  - New `web/yara-evidence.js`: report `yara` field, CAPE YARA extraction on import, separate Compare panel (Supporting evidence, never scored), Static Workbench scan block. Hooks in `web/index.html` (import, merge, export, PE report save), `web/compare-evidence.js`, `web/static-workbench.js`, `web/investigation-report.js` (YARA section).
+  - Code viewer (`web/code-highlight.js`): Assembly + C view (default), Assembly, Decompiled C; settings backup accepts it (`web/settings-ui.mjs`).
+  - Docs: CHANGELOG, VERIFICATION, CONFIGURATION, METHODOLOGY, ARCHITECTURE, DESKTOP, README, CLAUDE.md.
+- Tests: new `tests/yara.cjs` (node:test) and `tests/yara-browser.cjs`; `code-highlight.cjs` and `compare-insights.cjs` updated. node:test 50/50; benchmark `d0228744` unchanged. Browser suites: 28/29 at 1280 (one `code-highlight` run hit a machine pause; 3/3 on rerun), 29/29 at 830 and 390; `yara-browser.cjs` rerun at all widths after the last panel fix.
+- Not verified: a real YARA / YARA-X binary (none installed; none downloaded) and YARA output from a live CAPE.
+- Next: install YARA or YARA-X and scan `demo-testing/` executables with a small rule file to confirm the real output format, especially YARA-X NDJSON pattern fields.
 
 ### 2026-12-14 — opencode-investigation — Investigation V49 finalized (checkpoint `investigation-v49`)
 - Changed: header icon sprite (`#ph-magnifying-glass` was missing) and compact header buttons in `web/index.html`; investigation tabs save/restore only their own room's controls in `web/investigation-navigation.js` (an Encyclopedia tab used to reset Compare filters). New `docs/DESKTOP.md`; V49 sections in `docs/VERIFICATION.md` and `docs/CHANGELOG.md`; README/CLAUDE.md links. Tests: icon/header assertions and the filter regression in `tests/investigation.cjs`; selector fix in `tests/glass-workspace.cjs`; first-navigation timeout in `tests/compare.cjs`.

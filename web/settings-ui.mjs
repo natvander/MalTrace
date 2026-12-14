@@ -206,7 +206,7 @@ function readSettingsBackup(raw){
   const prefs={};
   for(const [name,value] of Object.entries(raw.preferences)){
     if(name==='highlight'){
-      if(!obj(value)||typeof value.on!=='boolean'||!['assembly','c'].includes(value.tab)||!['all','matched'].includes(value.filter)||
+      if(!obj(value)||typeof value.on!=='boolean'||!['both','assembly','c'].includes(value.tab)||!['all','matched'].includes(value.filter)||
          Object.keys(value).some(k=>!['on','tab','filter'].includes(k)))throw Error('Invalid highlighting preference in the backup.');
       prefs.highlight={on:value.on,tab:value.tab,filter:value.filter};
     }else{

@@ -1,5 +1,20 @@
 # MalTrace verification
 
+## V50: YARA evidence and Assembly + C
+
+Branch `claude-yara` (from `investigation-v49`). Headless Edge, Windows 11, Node 24.19.
+
+**Automated**
+- node:test suites including the new `tests/yara.cjs`: 50/50 passed. `yara.cjs` covers classic YARA and YARA-X output parsing, bounds (500 rules, 20 strings, 120-character data), rule-file checks (UTF-8, 1 MiB, no `include`), clean-up of the temporary copies, a compile error reported without temporary paths, and the endpoint: foreign origin 403, bad framing 413, `include` 400, missing tool 503, and a tool that cannot run the rules 422.
+- `node tools/run-benchmark.mjs`: unchanged, fingerprint `d0228744`. The compare engine is unchanged (1.0.0); `yara-browser.cjs` also checks that removing YARA matches leaves the score identical.
+- New `tests/yara-browser.cjs` at 1280, 830 and 390 px: CAPE YARA results from the target, a dropped file and a payload with their source fields; the Compare panel's shared / only-in rows; defanged URLs in rule descriptions; export; the report builder section; Static Workbench with the tool missing (clear message) and with a mocked scan whose matches are saved with the inspection report.
+- All 29 standalone browser suites at 1280, 830 and 390 px: 28/29 at 1280 and 29/29 at 830 and 390. The one 1280 failure was a `code-highlight.cjs` run during which the machine paused (recorded duration 4,548 s); rerun alone it passed 3/3 in 8 s each. The YARA panel table fix (stacked rows on narrow screens, defanged descriptions) landed during the 1280 pass, so `yara-browser.cjs` was rerun afterwards at all three widths: 3/3.
+- Assembly + C: `code-highlight.cjs` checks the default view, both block titles, line classes across both blocks, one metadata header per side, Show mapped assembly without leaving the view, keyboard order and the migration of a pre-V50 stored "assembly". Visual checks at 1280 and 390 px for the viewer and the YARA panel (stacked rows below 700 px, no horizontal overflow).
+
+**Not verified**
+- A real YARA or YARA-X binary. None is installed on the test machine and none was downloaded. Classic YARA's text output is documented; the YARA-X NDJSON fields for metadata and matched patterns are read defensively, and unknown shapes are left out rather than guessed.
+- YARA results from a live CAPE installation; the CAPE fields were taken from CAPE's report layout and tested with fixtures.
+
 ## Investigation V49: reliability and desktop readiness
 
 Branch `opencode-investigation` (V48 code highlighting plus investigation milestones V45–V49). Headless Edge, Windows 11, Node 24.19. V48 had no section of its own; these runs also cover its code viewer.

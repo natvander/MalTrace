@@ -72,6 +72,8 @@ function enrichLayout(pane,pe,bytes,name){
    ex.append(workTable(['Name','Ordinal','RVA'],pe.exports.names.map(x=>[x.name,String(x.ordinal),x.forwarded?'Forwarded to '+x.forwarded:x.rva===null?'Unreadable':hex(x.rva)])));
  }
  pane.append(ex);
+ // V50: local YARA scan with the analyst's own rule file.
+ if(typeof yaraWorkbenchBlock==='function')pane.append(yaraWorkbenchBlock(bytes));
 }
 
 // ---------- Function navigation ----------

@@ -1,5 +1,16 @@
 # Changelog
 
+## V50: YARA evidence and Assembly + C code view
+
+- **YARA rule matches** (`server/yara.mjs`, `web/yara-evidence.js`):
+  - CAPE imports keep the YARA results CAPE already reports (`yara` and `cape_yara` on the target, dropped files, payloads and process dumps), with their source field.
+  - Static Workbench → Layout → **YARA scan**: scan the opened file with your own rule file and a YARA or YARA-X tool installed on this computer (`yr`, `yara64` or `yara` on PATH, Settings → Dependencies, or `MALTRACE_YARA`). Rule files are UTF-8, at most 1 MiB, without `include`. Matches are saved with the PE inspection report.
+  - Compare → Supporting evidence: **YARA rule matches (separate evidence)** lists rules shared by both reports or found in only one, with source, scope and defanged matched strings. Not part of the similarity score; scoring is unchanged (engine 1.0.0).
+  - Exports carry an optional `yara` field; the report builder has a **YARA rule matches** section.
+  - Rules are never downloaded and files never leave the computer.
+- **Assembly + C**: code viewers show the Assembly block and the Decompiled C block together by default. **Assembly** and **Decompiled C** remain as single views. **Show mapped assembly** marks the Assembly block without leaving Assembly + C. A pre-V50 stored "Assembly" (which was also saved when it was only the default) opens as Assembly + C; an explicit Decompiled C choice is kept.
+- **Tests:** new `tests/yara.cjs` (node:test: parsers, bounds, rule checks, runner clean-up, endpoint) and `tests/yara-browser.cjs`; `code-highlight.cjs` and `compare-insights.cjs` follow the new default view.
+
 ## Investigation milestones (on top of V48)
 
 - V45: Added browser-local investigation cases and a provenance-aware evidence board.

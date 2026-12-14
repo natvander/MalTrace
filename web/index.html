@@ -833,7 +833,7 @@ th[aria-sort=ascending] .th-sort::after{content:" ▲";font-size:.7em}th[aria-so
 .cv-swatch{display:inline-grid;place-items:center;width:1.3rem;height:1.05rem;border-radius:3px;font:700 .72rem/1 ui-monospace,Consolas,monospace;color:var(--text);
  background:hsl(var(--c) / .3);box-shadow:inset 0 0 0 1px hsl(var(--c) / .75)}
 .cv-status{margin:2px 0 8px;font-size:.8rem;color:var(--muted)}
-.cv-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cv-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cv-blocks{display:grid;gap:14px}.cv-block-title{margin:0 0 6px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#9fb3c8)}
 @media (max-width:720px){.cv-panes{grid-template-columns:minmax(0,1fr)}}
 .cv-pane{min-width:0;display:flex;flex-direction:column}
 .cv-pane-head h5{margin:0;font-size:.88rem}
@@ -1403,6 +1403,7 @@ node server.mjs</pre>
 <script src="/sandbox-ui.mjs"></script>
 <script src="/compare-workspace.js"></script>
 <script src="/report-schema.js"></script>
+<script src="/yara-evidence.js"></script>
 <script src="/code-index-library.js"></script>
 <script src="/investigations.js"></script>
 <script src="/investigation-navigation.js"></script>
@@ -1579,7 +1580,7 @@ function parseReports(raw,restoring=false){
        analysis,reportedAssessment:declaredAssessment(r.reportedAssessment||(!restoring?r.assessment:null)),
        synthetic:r.synthetic===true||r.demo?.synthetic===true,
        provenance,
-      vulnerabilities:readVulnerabilities(r.vulnerabilities)};
+      vulnerabilities:readVulnerabilities(r.vulnerabilities),yara:readYara(r.yara)};
  });
 }
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v)?v.toLowerCase():null;
@@ -1658,7 +1659,7 @@ function adapters(raw,filename){
    return [{schema:'maltrace/v1',name:target||name,sha256:sha(sample.sha256),findings:[...found.values()],demo:false,telemetry,
      sample:sampleMetadata({...sample,name:target},target||name),analysis:analysisFromAdapter(raw,capa),
     runId:cape||found.size&&[...found.values()].some(f=>f.source==='dynamic')?newRunId():null,
-    synthetic:raw.synthetic===true||raw.demo?.synthetic===true,provenance:'imported'}];
+    synthetic:raw.synthetic===true||raw.demo?.synthetic===true,provenance:'imported',yara:cape?capeYara(raw):[]}];
 }
 function mergeReport(current, incoming){
  const m=new Map(current.findings.map(f=>[key(f),f]));
@@ -1677,7 +1678,7 @@ function mergeReport(current, incoming){
    }
  }
  if(m.size>500)throw Error('The sample would contain more than 500 findings after merging.');
-  return {...current,findings:[...m.values()],vulnerabilities:mergeVulnerabilities(current.vulnerabilities,incoming.vulnerabilities)};
+  return {...current,findings:[...m.values()],vulnerabilities:mergeVulnerabilities(current.vulnerabilities,incoming.vulnerabilities),yara:mergeYara(current.yara,incoming.yara)};
 }
 // key() and compare() live in compare-engine.js (V41).
 let reports=[],nextId=0,selected=null,importing=false, sandboxAdded=false, activeRun=null;
@@ -1696,7 +1697,7 @@ function options(uid){
  references();
 }
 function libraryRecord(report){
-   const {schema,name,sha256,findings,telemetry,vulnerabilities,runId,synthetic,provenance}=report;
+   const {schema,name,sha256,findings,telemetry,vulnerabilities,runId,synthetic,provenance,yara}=report;
    const assessment=assess(report,false);
    // V40: screenshot evidence metadata (not image bytes) travels with exported reports.
    const screenshots=typeof sandboxScreens==='function'?sandboxScreens(report).map(f=>({number:f.number,timestamp:f.timestamp||null,
@@ -1705,7 +1706,7 @@ function libraryRecord(report){
      telemetry,runId,synthetic,provenance,sample:sampleMetadata(report.sample,name,sha256),
      analysis:reportAnalysis(report.analysis),assessment:{level:assessment.level,confidence:assessment.confidence,source:assessment.rule},
      reportedAssessment:report.reportedAssessment??null,attackMappings:reportMappings(findings),evidence:reportEvidence(findings,telemetry),
-     ...(vulnerabilities?.length?{vulnerabilities}:{})};
+     ...(vulnerabilities?.length?{vulnerabilities}:{}),...(yara?.length?{yara}:{})};
 }
 function libraryRecords(){return reports.filter(r=>!r.demo&&(r.saved||r.pendingSave)).map(libraryRecord)}
 function persistLibrary(){
@@ -3101,7 +3102,7 @@ $('save-static-report').onclick=async()=>{
       evidenceState:'observed',references:['PE optional header: AddressOfEntryPoint','PE section table']};
     const saved=saveNewReport({schema:'maltrace/v1',name,sha256:hash,runId:newRunId(),findings:[finding],telemetry:null,
       synthetic:false,provenance:'local-static',sample:sampleMetadata({name,sha256:hash,size:bytes.length,type:'Windows PE',architecture}),
-      analysis:reportAnalysis({source:'local-static',tools:[{name:'MalTrace PE reader',version:'39'}],completedAt:new Date().toISOString()})});
+      analysis:reportAnalysis({source:'local-static',tools:[{name:'MalTrace PE reader',version:'39'}],completedAt:new Date().toISOString()}),yara:yaraWorkbenchFor(bytes)});
     workStatus(saved?'Inspection report saved in Compare.':'Inspection report is available in Compare but could not be saved. Export it before closing.',!saved);
   }catch(error){workStatus(error.message,true)}
   finally{button.disabled=!loadedPE}

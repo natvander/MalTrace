@@ -19,7 +19,8 @@ export const tools={
   ghidra:{name:'Ghidra',url:'https://github.com/NationalSecurityAgency/ghidra/releases'},
   java:{name:'Java JDK',url:'https://adoptium.net/temurin/releases/'},
   capa:{name:'CAPA',url:'https://github.com/mandiant/capa/releases'},
-  objdump:{name:'GNU objdump',url:'https://www.gnu.org/software/binutils/'}
+  objdump:{name:'GNU objdump',url:'https://www.gnu.org/software/binutils/'},
+  yara:{name:'YARA / YARA-X',url:'https://github.com/VirusTotal/yara-x/releases'}
 };
 const windows=process.platform==='win32';
 export const safeCmdArg=value=>!/[\"%!?^&|<>()\r\n]/.test(value);
@@ -119,10 +120,11 @@ export function createDependencies(paths,env,javaEnv){
   async function path(id){
     if(paths[id])return paths[id];
     const configured={ghidra:process.env.MALTRACE_GHIDRA_HEADLESS,java:process.env.JAVA_HOME&&join(process.env.JAVA_HOME,'bin',windows?'java.exe':'java'),
-      capa:process.env.MALTRACE_CAPA,objdump:process.env.MALTRACE_OBJDUMP};
+      capa:process.env.MALTRACE_CAPA,objdump:process.env.MALTRACE_OBJDUMP,yara:process.env.MALTRACE_YARA};
     if(configured[id]&&validToolPath(id,configured[id]))return configured[id];
     if(id==='ghidra')return findOnPath('analyzeHeadless',windows?'.bat':'');
     if(id==='objdump'&&!windows&&await executable('/usr/bin/objdump'))return '/usr/bin/objdump';
+    if(id==='yara'){for(const name of ['yr','yara64','yara']){const found=await findOnPath(name);if(found)return found}return ''}
     return findOnPath(id);
   }
   async function check(id,override,signal){
@@ -161,7 +163,7 @@ export function createDependencies(paths,env,javaEnv){
         output=await pending.get(id).promise;
         if(output===null)return result;
       }
-      const patterns={java:/^(?:openjdk|java) version\s+["']?([^\s"']+)/im,capa:/\b(?:capa\s+)?v?(\d+\.\d+(?:\.\d+)?[^\s]*)/i,objdump:/^GNU objdump.*?\b(\d+\.\d+[^\s]*)/m};
+      const patterns={java:/^(?:openjdk|java) version\s+["']?([^\s"']+)/im,capa:/\b(?:capa\s+)?v?(\d+\.\d+(?:\.\d+)?[^\s]*)/i,objdump:/^GNU objdump.*?\b(\d+\.\d+[^\s]*)/m,yara:/^(?:yara-x(?:-cli)?\s+|yr\s+)?v?(\d+\.\d+(?:\.\d+)?)\b/im};
       result.version=output.match(patterns[id])?.[1]||null;
       result.status=result.version?'Ready':'Unrecognized version';
       if(id==='java'&&result.version&&!await executable(join(dirname(file),windows?'javac.exe':'javac')))

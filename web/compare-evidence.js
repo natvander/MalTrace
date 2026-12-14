@@ -155,5 +155,5 @@ function screenshotComparePanel(query,ref){
 function compareEvidencePanels(query,ref,row,measures){
  return [measuresPanel(row,query,ref,measures.coverage,measures.confidence),metadataPanel(query,ref),findingsBySourcePanel(row,query,ref),
    missingEvidencePanel(measures.coverage,query,ref),processComparePanel(query,ref),screenshotComparePanel(query,ref),
-   ...(typeof codeComparePanel==='function'?[codeComparePanel(query,ref)]:[])];
+   ...(typeof codeComparePanel==='function'?[codeComparePanel(query,ref)]:[]),...(typeof yaraComparePanel==='function'?[yaraComparePanel(query,ref)]:[])];
 }

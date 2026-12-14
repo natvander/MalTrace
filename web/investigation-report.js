@@ -3,7 +3,7 @@
 const rbSections=[
   ['summary','Executive summary'],['sample','Sample information'],['static','Static findings'],['dynamic','Imported behavioral findings'],
   ['process','Process graph'],['network','Network observations'],['compare','Comparison results'],['code','Assembly and C evidence'],
-  ['screens','Sandbox screenshots'],['attack','MITRE ATT&CK'],['intel','Threat intelligence'],['notes','Analyst notes'],
+  ['screens','Sandbox screenshots'],['yara','YARA rule matches'],['attack','MITRE ATT&CK'],['intel','Threat intelligence'],['notes','Analyst notes'],
   ['board','Evidence board'],['recommend','Defensive recommendations'],['method','Methodology'],['limits','Known limitations'],['integrity','Evidence integrity']
 ];
 let rbOrder=rbSections.map(([id])=>id), rbSelection=new Set(rbOrder.filter(id=>id!=='notes')),rbCase=null,rbModel=null;
@@ -75,6 +75,11 @@ function rbBuild(){
         if(cards.some(e=>e.kind==='Screenshot'&&!e.image))section.notes.push('Some bookmarked screenshots are source references only. Session images may expire or be unavailable after restart.');
         break;
       }
+      case 'yara':
+        add(['Report','Rule','Source','Scope','Description','Matched strings (defanged)'],available.flatMap(r=>(r.yara||[]).map(y=>[
+          r.name,y.namespace==='default'?y.rule:y.namespace+':'+y.rule,yaraSources[y.source]+(y.rulesSha256?' · rules '+y.rulesSha256.slice(0,12):''),y.scope,
+          yaraProse(y.description)||'Unavailable',yaraStrings([y])])));
+        section.notes.push('YARA matches are separate evidence and are not part of similarity. A rule that did not match is not evidence of absence.');break;
       case 'attack':
         add(['Report','Technique','Evidence types'],available.flatMap(r=>reportMappings(r.findings).map(m=>[r.name,m.id,m.sources.join(', ')])));break;
       case 'intel':

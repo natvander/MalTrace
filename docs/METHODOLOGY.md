@@ -95,6 +95,14 @@ Reports created before V41, by CAPE runs, or by remote retrieval have no report 
 - Finding IDs must match exactly. Two reports that describe the same behavior under different IDs do not match.
 - If two reports from the same sample are merged on import, only the first report's integrity record is kept.
 
+## YARA rule matches (V50)
+
+YARA matches are listed in their own Compare panel, **YARA rule matches (separate evidence)**, and in the report builder. They never enter the similarity score, the ranking, coverage or confidence, and the compare engine is unchanged (1.0.0).
+
+- Rules are grouped by rule name: **Shared by both**, **Only in** one report. Each side names where the match came from (CAPE report, local scan with the rule file's SHA-256 prefix, scope such as dropped file or payload) and up to three matched strings, defanged.
+- Rule sets differ between CAPE installations and local rule files. "Only in" one report can simply mean the other report was scanned with different rules, so the panel says when a report has no YARA results at all.
+- A rule that did not match is not evidence that a behavior is absent, and a match is not attribution.
+
 ## Code highlighting (V48)
 
 The side-by-side code viewer colors each line from an association that already exists. It never scores, and visual resemblance alone never colors a line.

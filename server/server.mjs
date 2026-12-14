@@ -1,6 +1,7 @@
 import {readScreenshots,screenshotArchiveLimit} from './sandbox-artifacts.mjs';
 import {parseFunctionIndex} from '../web/auto-match.mjs';
 import {openRemote} from './remote-reports.mjs';
+import {checkYaraRules,scanYara,yaraFlavor,yaraRulesLimit} from './yara.mjs';
 import {AppError, openSettings, createHardware, analysisResources, createDependencies, createQueue, createCache, runTool, safeCmdArg, tools, sha256} from './local-services.mjs';
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
@@ -22,6 +23,7 @@ const demoImages=new Map([1,2].map(i=>{
 autoFiles.set('/investigation-navigation.js',readFileSync(new URL('./investigation-navigation.js',webRoot)));
 autoFiles.set('/investigation-summary.js',readFileSync(new URL('./investigation-summary.js',webRoot)));
 autoFiles.set('/investigation-report.js',readFileSync(new URL('./investigation-report.js',webRoot)));
+autoFiles.set('/yara-evidence.js',readFileSync(new URL('./yara-evidence.js',webRoot)));
 // Demo & Validation Suite 2.0: benign fixture assets read once at startup (exact names only, bounded size).
 const demoAssets=new Map(),demoTypes={png:'image/png',json:'application/json; charset=utf-8',exe:'application/octet-stream'};
 for(const [dir,pattern] of [['fixtures/screens',/^[a-z0-9-]+\.png$/],['fixtures/recordings',/^[a-z0-9-]+\.(png|json)$/],['fixtures/pe/bin',/^fixture-[a-z0-9-]+\.exe$/]]){
@@ -302,7 +304,7 @@ async function localAnalysis(req,res,length,kind,options,check,work){
   if(updatingPaths)throw new AppError(409,'Wait for the tool settings update to finish.');
   const slot=queue.reserve(length);
   try{
-    const limit=kind==='Assembly'?decodeSize:maxFile;
+    const limit=kind==='Assembly'?decodeSize:kind==='YARA'?maxFile+yaraRulesLimit:maxFile;
     const signal=AbortSignal.timeout(20000);
     const destroy=()=>req.destroy();
     signal.addEventListener('abort',destroy,{once:true});
@@ -314,9 +316,9 @@ async function localAnalysis(req,res,length,kind,options,check,work){
     if(res.destroyed)return;
     const job=slot.submit(kind,async(signal,progress)=>{
       progress('Checking tool and cache');
-      const id=kind==='Assembly'?'objdump':'ghidra';
+      const id=kind==='Assembly'?'objdump':kind==='YARA'?'yara':'ghidra';
       const tool=await dependencies.check(id,undefined,signal);
-      if(!tool.identity||id==='objdump'&&tool.status!=='Ready')
+      if(!tool.identity||(id==='objdump'||id==='yara')&&tool.status!=='Ready')
         throw new AppError(503,tool.name+' is not configured. See Settings or Setup Guide.');
       const java=id==='ghidra'?await dependencies.check('java',undefined,signal):null;
       signal.throwIfAborted();
@@ -445,6 +447,20 @@ const server=createServer(async(req,res)=>{
       return await localAnalysis(req,res,length,'Decompile',{rva,codeLines},bytes=>{
         if(!validPE(bytes))throw new AppError(415,'The file is incomplete or not a recognized Windows executable.');
       },(tool,bytes,signal)=>decompileFile(tool,bytes,rva,codeLines,signal));
+    }
+    if(req.method==='POST'&&req.url==='/api/yara'){
+      if(req.headers.origin!==origin||req.headers['content-type']!=='application/octet-stream')
+        throw new AppError(403,'Run YARA from the local Static Workbench.');
+      const length=Number(req.headers['content-length']),rulesLength=Number(req.headers['x-maltrace-rules-length']);
+      if(!Number.isSafeInteger(rulesLength)||rulesLength<1||rulesLength>yaraRulesLimit)throw new AppError(413,'Choose a YARA rule file up to 1 MiB.');
+      if(!Number.isSafeInteger(length)||length<=rulesLength||length-rulesLength>maxFile)throw new AppError(413,'Choose a file up to 20 MiB to scan.');
+      let rulesText;
+      return await localAnalysis(req,res,length,'YARA',{rulesLength},bytes=>{rulesText=checkYaraRules(bytes.subarray(0,rulesLength))},
+        async(file,bytes,signal)=>{
+          const tool=await dependencies.check('yara',undefined,signal);
+          const out=await scanYara(file,rulesText,bytes.subarray(rulesLength),{env:objdumpEnv,signal,timeout:60000});
+          return {tool:{name:tool.name,flavor:yaraFlavor(file),version:tool.version},scannedAt:new Date().toISOString(),...out};
+        });
     }
     if(req.method==='POST'&&req.url==='/api/code-index'){
       if(req.headers.origin!==origin||req.headers['content-type']!=='application/octet-stream')

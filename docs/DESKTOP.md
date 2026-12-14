@@ -9,7 +9,7 @@ MalTrace runs as a local web app: one Node.js process on `127.0.0.1` plus a Chro
 | OS | Windows 10 or 11 for `start-maltrace.bat` | The server itself is plain Node.js. Other platforms are not part of release testing. |
 | Node.js | 22.2 or later on `PATH` | The launcher refuses older versions. |
 | Browser | Current Microsoft Edge or Google Chrome | Release tests use headless Edge. Firefox and Safari are not tested. |
-| Optional tools | Ghidra 12.1.3 with a full JDK, objdump, capa | Only for local static analysis. Everything else works without them. |
+| Optional tools | Ghidra 12.1.3 with a full JDK, objdump, capa, YARA or YARA-X (V50) | Only for local static analysis and local YARA scans. Everything else works without them. |
 | Network | None | The app makes no external requests. CAPE and remote profiles are opt-in and restricted (see CONFIGURATION.md). |
 
 ## Starting and stopping

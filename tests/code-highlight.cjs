@@ -29,7 +29,18 @@ const {chromium}=require('playwright');
 
   // 1. Ghidra Code Evidence demo: accuracy of the existing alignment and Ghidra's line mapping.
   let v=await openDemo();
-  assert.equal(await v.getByRole('tab',{name:'Assembly'}).getAttribute('aria-selected'),'true');
+  // V50: Assembly + C is the default; both blocks are shown, Assembly first.
+  assert.equal(await v.getByRole('tab',{name:'Assembly + C'}).getAttribute('aria-selected'),'true');
+  assert.deepEqual(await v.locator('.cv-block-title').allTextContents(),['Assembly','Decompiled C']);
+  assert.deepEqual(await classes(v,'a'),['exact','partial','related','partial','exact','partial','exact','exact']);
+  assert.equal(await v.locator('.cv-pane[data-side="a"] .cv-meta').count(),1,'function and source are shown once');
+  // Show mapped assembly marks the Assembly block without leaving Assembly + C.
+  await lineOf(v,'a','total += value').click();
+  await v.getByRole('button',{name:'Show mapped assembly for A line 2'}).click();
+  assert.equal(await v.getByRole('tab',{name:'Assembly + C'}).getAttribute('aria-selected'),'true');
+  assert.match(await v.locator('.code-mapped').textContent(),/0x140001002.*ADD EAX,ECX/);
+  await v.getByRole('tab',{name:'Assembly',exact:true}).click();
+  assert.equal(await v.locator('.cv-block-title').count(),0,'a single view has no block titles');
   assert.deepEqual(await classes(v,'a'),['exact','partial','related','partial','exact']);
   assert.deepEqual(await classes(v,'b'),['exact','partial','related','partial','exact']);
   assert.match(await lineOf(v,'a','CMP EDX,0x4').getAttribute('title'),/^Related documented evidence: Ghidra maps this instruction to pseudocode line 1.*operands differ/);
@@ -45,7 +56,7 @@ const {chromium}=require('playwright');
   assert.deepEqual(await classes(v,'a'),['partial','exact','exact']);
   assert.ok(await v.locator('.code-c .syn-kw').count()>0,'C keywords are syntax colored');
   await v.getByRole('tab',{name:'Decompiled C'}).press('ArrowLeft');
-  assert.equal(await v.getByRole('tab',{name:'Assembly'}).getAttribute('aria-selected'),'true');
+  assert.equal(await v.getByRole('tab',{name:'Assembly',exact:true}).getAttribute('aria-selected'),'true');
   assert.equal(await p.evaluate(()=>document.activeElement.textContent.trim()),'Assembly');
 
   // 2. Side-by-side navigation: selecting a line selects and reveals its aligned counterpart; previous/next.
@@ -87,20 +98,20 @@ const {chromium}=require('playwright');
 
   // 4. Persistence: off, Decompiled C and the line filter survive a reload and apply to new viewers.
   await v.getByRole('tab',{name:'Decompiled C'}).click();
-  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('maltrace.code.highlight.v1'))),{on:false,filter:'matched',tab:'c'});
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('maltrace.code.highlight.v1'))),{on:false,filter:'matched',tab:'c',v:2});
   await p.reload();v=await openDemo();
   assert.equal(await v.getByRole('button',{name:/Highlighting/}).getAttribute('aria-pressed'),'false');
   assert.equal(await v.getByRole('tab',{name:'Decompiled C'}).getAttribute('aria-selected'),'true');
   await v.getByRole('button',{name:/Highlighting/}).click();
   assert.equal(await v.getByRole('combobox',{name:'Lines to show'}).inputValue(),'matched');
   await v.getByRole('combobox',{name:'Lines to show'}).selectOption('all');
-  await v.getByRole('tab',{name:'Assembly'}).click();
-  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('maltrace.code.highlight.v1'))),{on:true,filter:'all',tab:'assembly'});
+  await v.getByRole('tab',{name:'Assembly',exact:true}).click();
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('maltrace.code.highlight.v1'))),{on:true,filter:'all',tab:'assembly',v:2});
   // Mapped assembly from a C line.
   await v.getByRole('tab',{name:'Decompiled C'}).click();
   await lineOf(v,'a','total += value').click();
   await v.getByRole('button',{name:'Show mapped assembly for A line 2'}).click();
-  assert.equal(await v.getByRole('tab',{name:'Assembly'}).getAttribute('aria-selected'),'true');
+  assert.equal(await v.getByRole('tab',{name:'Assembly',exact:true}).getAttribute('aria-selected'),'true');
   assert.match(await v.locator('.code-mapped').textContent(),/0x140001002.*ADD EAX,ECX/);
   // Fullscreen (Fullscreen API, or the in-page expanded fallback).
   const full=v.getByRole('button',{name:'Expand code viewer'});
@@ -151,7 +162,7 @@ const {chromium}=require('playwright');
   await v.getByRole('tab',{name:'Decompiled C'}).click();
   assert.deepEqual(await classes(v,'a'),['related','related']);
   assert.match(await v.locator('.cv-pane[data-side="b"] .cv-missing').textContent(),/^Reference code unavailable: Code fixture reference supplies no C pseudocode excerpt for this finding\.$/);
-  await v.getByRole('tab',{name:'Assembly'}).click();
+  await v.getByRole('tab',{name:'Assembly',exact:true}).click();
   // Matched-only hides the comment line only.
   await v.getByRole('combobox',{name:'Lines to show'}).selectOption('matched');
   assert.equal(await v.locator('.cv-pane[data-side="a"] .cv-line.cv-hidden').count(),1);
@@ -220,6 +231,13 @@ const {chromium}=require('playwright');
   const bigView=p.locator('#big-host .code-viewer');
   assert.match(await bigView.getByRole('status').first().textContent(),/Lines on both sides: 2700 exact · 300 partial/);
   await noOverflow('Large listing');
+
+  // A pre-V50 record stored "assembly" even when it was only the default: it now opens Assembly + C. Decompiled C is kept.
+  await p.evaluate(()=>localStorage.setItem('maltrace.code.highlight.v1',JSON.stringify({on:true,filter:'all',tab:'assembly'})));
+  await p.reload();v=await openDemo();
+  assert.equal(await v.getByRole('tab',{name:'Assembly + C'}).getAttribute('aria-selected'),'true');
+  await v.getByRole('tab',{name:'Assembly + C'}).press('ArrowRight');
+  assert.equal(await v.getByRole('tab',{name:'Assembly',exact:true}).getAttribute('aria-selected'),'true');
 
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS: code highlighting on/off, persistence, accuracy, side-by-side navigation, tabs, missing code, evidence links, fullscreen, large listing ('+width+'px, '+Math.round(big.ms)+' ms for 2×1500 lines)');

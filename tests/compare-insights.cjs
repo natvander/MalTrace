@@ -23,8 +23,10 @@ const {chromium}=require('playwright');
   const [q,,changed]=fixtures;
   // Code excerpts: the default view (Sample C x Sample A) shows both owners' simulated excerpts side by side.
   const proof=why.locator('details.insight-proof').filter({hasText:'Windows Permissions'});
-  assert.equal(await proof.locator('.code-side').count(),2);
-  assert.deepEqual(await proof.locator('.code-owner').allTextContents(),['Sample C','Sample A']);
+  // V50: Assembly + C by default, so each owner appears once per block.
+  assert.equal(await proof.locator('.code-side').count(),4);
+  assert.deepEqual(await proof.locator('.code-owner').allTextContents(),['Sample C','Sample A','Sample C','Sample A']);
+  assert.match(await proof.locator('.code-c').first().textContent(),/grant_all/);
   assert.match(await proof.textContent(),/Simulated excerpt: written for demonstration, not decompiled/);
   assert.match(await proof.locator('.code-asm').first().textContent(),/call 0x401700/);
   assert.match(await why.textContent(),/only in Sample C · \d+ only in Sample A/);
