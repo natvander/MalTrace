@@ -32,7 +32,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Release: **V44** on branch `claude-v42` (tags `v41`–`v44`). **Demo & Validation Suite 2.0** is on branch `claude-demo2` (based on v44): Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`, richer built-in Sample A–C, and Compare ownership labels plus code excerpts. Neither branch is merged to `main` yet. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. Not yet merged to `main`.
+- Release: **V44 + Demo & Validation Suite 2.0**, merged into `main` on 2026-12-14 (fast-forward from `claude-demo2`; tags `v41`–`v44`). Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. New work branches from `main`.
 - Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
 - Open roadmap items (`ROADMAP.md`):
   - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
@@ -58,6 +58,10 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-merge — merge claude-demo2 into main
+- Changed: `main` fast-forwarded from `617c520` (V39) to `claude-demo2` (`39d8977`), which also carries V40–V44. No conflicts. Updated **Current state**.
+- Tests: node:test suites (local-services, server-hardening, auto-compare-core, sandbox-artifacts, compare-engine, demo-fixtures) on `main` → 31/31 pass. Browser suites not rerun; same commit as the fully verified `claude-demo2`.
 
 ### 2026-12-14 — claude-demo2 — Demo & Validation Suite 2.0
 - Changed:
