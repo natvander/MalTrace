@@ -293,6 +293,8 @@ function renderSandboxWorkspace(){
       s??=sandboxSessionFromStored(r);
       sandboxCurrent=s;sbCacheSession(s);
       if((s.stored||!s.frames.length)&&r.saved&&!s.taskKey){
+        // The requested section is shown at once; the rest of the saved state follows when the evidence is restored.
+        const tab=sbTabAlias[state?.tab]||state?.tab;if(sbTabs.some(([k])=>k===tab))sbState.tab=tab;
         s.restoring=true;sbRestoreEvidence(s,r,state,entry,scroll);
       }else{
         sbApplySnapshot(s,state);

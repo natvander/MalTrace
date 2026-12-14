@@ -61,7 +61,7 @@ const {chromium}=require('playwright');
   await p.getByRole('link',{name:'Investigations',exact:true}).click();
   await p.locator('#history-list li').filter({hasText:'cvss-fixture.exe'}).getByRole('link',{name:'Findings and intelligence'}).click();
   await p.waitForFunction(()=>document.body.dataset.room==='standard');
-  assert.equal(await root.getByRole('tab',{name:/^Findings/}).getAttribute('aria-selected'),'true');
+  await root.locator('#sb-tab-findings[aria-selected="true"]').waitFor();
   const lookup=overview.getByRole('link',{name:'Look up on VirusTotal'});
   assert.equal(await lookup.getAttribute('href'),'https://www.virustotal.com/gui/file/'+hash);
   assert.equal(await lookup.getAttribute('target'),'_blank');assert.match(await lookup.getAttribute('rel'),/noreferrer/);
