@@ -4,6 +4,15 @@ Shared progress board for every coding agent working on MalTrace (Claude Code, C
 
 The project is a git repository pushed to a private GitHub repo. Git history shows *what* changed; this file records *why*, what was tested, and what is left.
 
+## Development priorities (feature freeze since V60)
+
+MalTrace is in a feature freeze (docs/FEATURE_FREEZE.md). Every session follows these rules unless the user explicitly asks otherwise:
+
+- Allowed: bug fixes (with a reproducing test), security hardening, performance work measured before and after, dependency compatibility, comparison methodology research, evidence quality, scientific validation (docs/VALIDATION_ROADMAP.md), usability changes backed by user feedback, documentation.
+- Postponed: desktop migration, major rewrites, new unrelated workspaces, performance modes, decorative features, any LLM integration, feature expansion without a validation need.
+- Comparison scoring changes need a hypothesis, a benchmark against **both** kept baselines (engine 1.0.0 `compareBaseline()` and engine 1.1.0 `compare()`, fingerprints `d0228744` / `a77621d3` / `5233ab05`), a version bump and updated METHODOLOGY.md, COMPARISON_METHODOLOGY.md and BENCHMARK.md. Never edit `compareBaseline()`.
+- Never present synthetic or inferred data as observed; record passed, failed, skipped and unverified tests separately.
+
 ## Git workflow
 
 - Before starting: `git pull` on `main`, then create your own branch named after your agent ID (`git switch -c claude-compare`).

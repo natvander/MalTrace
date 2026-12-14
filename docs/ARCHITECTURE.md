@@ -14,7 +14,7 @@ server.mjs ── local tools (optional): Ghidra headless, GNU objdump, CAPA det
   └── Remote CAPE-compatible servers (optional, Settings → Remote Connections): read-only task/report retrieval
 ```
 
-- The server checks the `Host` and `Sec-Fetch-Site` headers, refuses off-host HTTP and never returns tokens.
+- The server checks the `Host` and `Sec-Fetch-Site` headers, refuses off-host HTTP and never returns tokens. V60 adds `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer` to every response; the threat model and trust boundaries are in SECURITY_AUDIT_V60.md.
 - Virtualization stays outside MalTrace. CAPE owns the VMs, the recorded sessions and the screenshots; MalTrace reads reports and screenshot archives through the CAPE API. The live console is a link to CAPE (embedded only with `MALTRACE_CAPE_EMBED`).
 - Every report, image and metadata field is treated as untrusted input: JSON fields are length- and type-checked, screenshot archives are parsed with size and dimension limits (`sandbox-artifacts.mjs`), and analyst-supplied images are checked for PNG/JPEG magic bytes, size and dimensions in the browser.
 

@@ -97,6 +97,10 @@ Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting e
 - **Benchmark results** (link in the Compare header, `#benchmark`) runs the engine on a labeled synthetic dataset in your browser. It shows precision, recall, F1, false positive rate, Top-1/Top-5 retrieval, a confusion matrix, the score distribution, timing and reproducibility, and exports them as JSON or CSV. These are synthetic results, not real-world accuracy.
 - Details: [METHODOLOGY.md](docs/METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](docs/BENCHMARK.md) (dataset, method and measured results).
 
+## V60: feature freeze and research foundation
+
+MalTrace is a deterministic, evidence-driven malware report analysis and comparison platform; its contribution is explainable, reproducible comparison of malware analysis evidence without LLMs. From V60 the project is in a **feature freeze**: fixes, security, performance, compatibility, methodology research, evidence quality, validation and documentation come first ([FEATURE_FREEZE.md](docs/FEATURE_FREEZE.md)). Read [RESEARCH_FOUNDATION.md](docs/RESEARCH_FOUNDATION.md) for the research question and what is and is not established, [COMPARISON_METHODOLOGY.md](docs/COMPARISON_METHODOLOGY.md) for how comparison works and which parts are third-party, [SECURITY_AUDIT_V60.md](docs/SECURITY_AUDIT_V60.md) for the threat model and findings, and [VALIDATION_ROADMAP.md](docs/VALIDATION_ROADMAP.md) for the planned evaluation.
+
 ## V56–V59 at a glance
 
 - **Compare** opens with a **Match summary**: shared findings, the differences that lower the score most, related ATT&CK techniques, defensive recommendations from the bundled ATT&CK data, and what the evidence supports or cannot establish. Engine **1.1.0** counts the same ATT&CK technique reported at parent and sub-technique level (T1059 vs T1059.001) as a half match; the 1.0.0 engine is kept as the benchmark baseline. **Overlap of smaller report** sits beside similarity. The ranking shows each reference's evidence coverage.

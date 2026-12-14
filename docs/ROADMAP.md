@@ -14,7 +14,11 @@
 
 The Connections graph is a dynamic report view. It does not represent static code branches or function calls.
 
+- Security hardening, feature freeze and research foundation (V60).
+
 ## Open
+
+From V60, new work follows [FEATURE_FREEZE.md](FEATURE_FREEZE.md); the evaluation plan is [VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md).
 
 ### Needs real data
 

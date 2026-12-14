@@ -1,5 +1,23 @@
 # MalTrace verification
 
+## V57: comparison engine 2.0
+
+- Windows 11, Node 24.19.0, headless Edge, separate worktree of commit `f310b61`. node:test 60 passed and 1 skipped (optional native YARA-X) of 61 in each of three runs.
+- `node tools/run-benchmark.mjs` in each of the three runs, three repetitions each: synthetic-v41-1 `d0228744` for engine 1.1.0 and the 1.0.0 baseline (identical rankings); synthetic-v57-drift-1 `a77621d3` (1.1.0) and `5233ab05` (1.0.0). Medians during the browser matrix: 1.1.0 58.4 ms and 63.7 ms, 1.0.0 25.1 ms and 22.9 ms per 990-pair run. After the pairing rewrite in `69f3b15`, on an otherwise idle machine: 1.1.0 41–42 ms, 1.0.0 21–22 ms.
+- 39 browser suites at 1280, 830 and 390 px: 38/39 at each width. `reference-library` failed at every width: the new Match summary loaded the on-demand `attack-library.js` with the Compare landing page. Fixed in `69f3b15` (guidance loads when asked; `match-summary.cjs` now asserts the library is not loaded with Compare); `reference-library`, `match-summary` and `evidence-inspector` passed again at 1280.
+- Found and fixed during V57 development: the virtualized timeline jumped several hundred rows back at 390 px when its row-height estimate changed (V56 verification, `sandbox-workspace` at 390); the Benchmark page's engine table widened the page at 390 px (found by `workspace-audit`).
+- Code similarity review with real Ghidra 12.1.3 (indexes 18–23 s each) on 12 benign binaries: three normalization variants gave identical scores on 5 related and 9 unrelated pairs; no change adopted. Details in METHODOLOGY.md.
+- Not verified: the granularity rule on real reports from different sandboxes; MSVC or real-world binaries for code similarity.
+
+## V56: reliability and performance
+
+- Windows 11, Node 24.19.0, headless Edge, separate worktree of commit `19363e4`. node:test 53 passed and 1 skipped of 54 in each of three runs, including the new `tests/reliability.cjs`. Benchmark unchanged (`d0228744`) in each run, with the `compare()` weight cache.
+- 37 browser suites at 1280, 830 and 390 px: 37/37, 36/37 and 36/37. At 830 `ui-redesign` hit the V55 measurement race again (the test was rewritten to measure the live cell in one step; it has passed since). At 390 `sandbox-workspace` showed a real defect of the new windowed timeline: after scrolling to the end, a changed row-height estimate moved the window ~460 rows back. Fixed in V57 by keeping the first visible row anchored and averaging the measured height; the suite passed twice at 390, 830 and 1280 after the fix.
+- `tests/workspace-audit.cjs` at the three widths: every room and Settings opened clean and with every stored preference corrupted six ways, without page errors, overflow or external requests. 10,000-event synthetic session: import 452–489 ms, 41 timeline rows in the DOM, worst main-thread delay while scrolling the whole timeline 13–18 ms, 2,366–2,519 DOM nodes, JS heap 11–12 MiB. 200-report synthetic library: import 219–267 ms; ranking one report against 199 took 1.8–3.3 ms.
+- `tests/reliability.cjs`: missing Ghidra, objdump and YARA, malformed and cross-origin requests, an undersized file and a remote server that refuses connections all returned bounded 4xx/5xx errors (never 500) without local paths or tokens, quickly, and the server kept serving. No server defect was found.
+- Rendering audit: the frontend has no `innerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function`; all report text reaches the page as text nodes, and the CSP has no `unsafe-eval`.
+- Not verified: browsers other than Chromium/Edge; machines with less memory than this one (the heap figures above are far below the 16 GB target).
+
 ## V55 RC: professional investigation workspace
 
 - Windows 11, Node 24.19.0, headless Edge, run from a separate worktree of commit `57d5976`. node:test 52 passed and 1 skipped (the optional native YARA-X check) out of 53 in each of three runs; synthetic benchmark unchanged (`d0228744`, engine 1.0.0).
