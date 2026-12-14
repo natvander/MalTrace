@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MalTrace is a local, loopback-only dashboard for reviewing Windows malware analysis reports (CAPE sandbox JSON, MITRE ATT&CK public profiles, Ghidra/objdump static output). It has **no npm dependencies and no build step**: a single Node.js (≥ 22.2) server plus plain browser scripts. User-facing docs live in `README.md` and `docs/`: `docs/CONFIGURATION.md` (env vars, settings, report schema), `docs/VERIFICATION.md` (per-version test notes) and `docs/CHANGELOG.md`. `docs/ARCHITECTURE.md` describes modules, trust boundaries and the evidence model; read it before structural changes.
 
+**V60 feature freeze:** new work is limited to the priorities in `docs/FEATURE_FREEZE.md` (also summarized in AGENTS.md). Research context: `docs/RESEARCH_FOUNDATION.md`, `docs/COMPARISON_METHODOLOGY.md`; security: `docs/SECURITY_AUDIT_V60.md`.
+
 **Several agents work on this repo in parallel, each with its own context. Before you change anything, read `AGENTS.md`, claim your task there, work on your own git branch, and log your result there when done.**
 
 ## Layout
@@ -34,7 +36,7 @@ Tests come in two kinds (Playwright is only a dev/test dependency; install it an
 
 ```sh
 # node:test suites (no browser except compare-regressions)
-node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs tests/compare-engine.cjs tests/demo-fixtures.cjs tests/yara.cjs tests/reliability.cjs tests/compare-engine-v57.cjs tests/evidence-inspector-core.cjs tests/library-quality.cjs
+node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs tests/compare-engine.cjs tests/demo-fixtures.cjs tests/yara.cjs tests/reliability.cjs tests/compare-engine-v57.cjs tests/evidence-inspector-core.cjs tests/library-quality.cjs tests/security-v60.cjs
 node tools/run-benchmark.mjs                     # engine 1.1.0 and the 1.0.0 baseline on both synthetic datasets (docs/BENCHMARK.md)
 node tools/validate-library.mjs --check          # V59 source-quality checks of the bundled library (rewrite without --check)
 node --test tests/auto-compare-core.cjs           # single suite

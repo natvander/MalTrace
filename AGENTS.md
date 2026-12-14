@@ -41,19 +41,19 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Local branches (nothing pushed): `claude-compare-v53` (V53, verified) → `claude-analysis-v54` (V54, verified) → `claude-ui-v55` (V55 redesign, verification in progress). Each branch contains the previous one. `main`/`origin/main` are still on `82213a1`; `opencode-stability` holds V52 RC.
-- `TESTCASE(TEMPORARY)/` (on `claude-ui-v55`): benign C sources, build script, YARA rule and guide for Ghidra and feature tests; the built EXE/DLL files stay local (ignored by `.gitignore`), hashes in `bin/SHA256SUMS`.
-- Latest verification: V54 RC, 53/53 node tests ×3 and 201/201 browser runs (33 suites at 1280/830/390, touched suites 3×). See `docs/VERIFICATION.md`.
-- Open roadmap items (`docs/ROADMAP.md`):
-  - Code similarity: runtime code in stripped binaries cannot be excluded by name (MinGW names done in V53).
-  - Compare: evaluate automatic sequence alignment.
-  - Needs real data: validate severity rules and live CAPE/Ghidra on real reports.
+- Local branches (nothing pushed): `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55` → `claude-v56-59` (V56–V60). Each contains the previous one. `main`/`origin/main` are still on `82213a1`. Local tags: `v56`, `v57`, `v58`, `v59`, `v60`.
+- **MalTrace V60**: feature freeze in force (see Development priorities above and docs/FEATURE_FREEZE.md). Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
+- Comparison engines: 1.1.0 (`compare()`) and the 1.0.0 baseline (`compareBaseline()`); fingerprints `d0228744` (synthetic-v41-1, both), `a77621d3` / `5233ab05` (drift, 1.1.0 / 1.0.0).
+- Latest verification (V60, commit `edf1771`): node:test 69 passed + 1 skipped of 70 ×3; 44 browser suites at 1920/1440/1366/1280/830/390 → 264/264; critical suites 2 more times at 1280/830/390 → 78/78. See docs/VERIFICATION.md.
+- `TESTCASE(TEMPORARY)/`: benign C sources and build script for Ghidra tests; built EXE/DLL stay local. Real Ghidra 12.1.3 is at `..\ghidra\ghidra_12.1.3_PUBLIC`, JDK 27, objdump in MSYS2 (`start-maltrace.bat --check`).
+- A MalTrace server that is not part of any test listens on 127.0.0.1:21663 on this machine; avoid that port.
 
 ## Active work
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v56-59 | V56 reliability and performance (virtualized tables, process tree view controls, negative tests), V57 comparison engine 1.1.0 (baseline 1.0.0 kept), V58 unified evidence inspector and navigation, V59 profile quality (aliases, review date, source validator) | `web/compare-engine.js`, `web/auto-match.mjs`, `web/index.html`, `web/compare-ui.js`, `web/compare-insights.js`, `web/dynamic-analysis.js`, `web/sandbox-workspace.js`, `web/encyclopedia.js`, new `web/evidence-inspector.js`, new `web/virtual-table.js`, `tools/build-attack-catalog.py`, new `tools/validate-library.mjs`, `server/server.mjs` (register files), tests, docs | 21600–21699 | in progress | 2026-12-15 |
+
+_No active claims._
 
 ## Blockers / questions
 
@@ -70,6 +70,17 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-v56-59 — V56–V60
+- V56 reliability: windowed API timeline (`web/virtual-table.js`), workspace audit with corrupted storage and large data (`tests/workspace-audit.cjs`), negative server tests (`tests/reliability.cjs`), `compare()` weight cache.
+- V57 engine 1.1.0: ATT&CK parent/sub-technique pairs at half credit, 1.0.0 kept as `compareBaseline()`, drift dataset, Match summary with supported / cannot-establish statements and bundled guidance, overlap of the smaller report, ranking coverage (`web/compare-engine.js`, `web/compare-explain.js`, `web/benchmark-lab.js`, `tools/*benchmark*`). Code-normalization variants evaluated with real Ghidra on 12 benign binaries: no effect, not adopted.
+- V58 unified evidence inspector (`web/evidence-inspector.js`: documented vs text-match links), process graph find and full screen.
+- V59 library quality: `tools/validate-library.mjs` → `web/library-quality.js`, Sources and review, related profiles, technique filter, tactic impact.
+- V60: security audit (F1 YARA include bypass via comments fixed with a linear scanner; F2 HTTP anti-framing/referrer headers), `tests/security-v60.cjs`, feature freeze, research foundation, comparison methodology, validation roadmap; Compare metrics kept in the first screen at 1920 px.
+- Bugs found by verification and fixed: windowed timeline jumped back at 390 px; Benchmark table overflowed at 390 px; Match summary loaded the 0.8 MB ATT&CK library on the landing page; Match summary source line credited guidance before it loaded; library quality freshness check failed on CRLF checkouts; Compare metrics past the first screen at 1920 px (also on V55).
+- Tests: see VERIFICATION.md V56, V57, V58–V59 and V60 (final: 264/264 browser runs at six widths, 78/78 repeats, node 69+1 skipped ×3).
+- Not verified: live CAPE/CAPA, remote HTTPS, YARA/YARA-X include behavior, non-Chromium browsers, real-world accuracy (all benchmarks synthetic).
+- Nothing pushed (local branch `claude-v56-59`, tags `v56`–`v60`).
 
 ### 2026-12-15 — claude-ui-v55 — V55 visual redesign
 - Changed: charcoal glass, one table style, file pickers with drag-and-drop, four-part Settings behind the gear icon, Encyclopedia readability (see CHANGELOG V55).

@@ -1,5 +1,28 @@
 # MalTrace verification
 
+## V60: security hardening, feature freeze, research foundation
+
+- Separate worktree of commit `edf1771` (V60 code; documentation commits after it change no code), Windows 11, Node 24.19.0, headless Edge 159.
+- node:test: 69 passed, 1 skipped (optional native YARA-X, needs `MT_REAL_YARA_X`), 0 failed of 70 in each of three runs, including the new `tests/security-v60.cjs`.
+- Benchmark in each of three runs, three repetitions each: fingerprints `d0228744` (synthetic-v41-1, engines 1.1.0 and 1.0.0), `a77621d3` (drift, 1.1.0) and `5233ab05` (drift, 1.0.0), unchanged since V57. Medians per 990-pair run while the browser matrix ran: 1.0.0 23.1–37.5 ms, 1.1.0 51.0–75.8 ms (on an idle machine earlier: 21–22 ms and 41–42 ms).
+- 44 browser suites (the node suites are also run directly) at **1920, 1440, 1366, 1280, 830 and 390 px**: 44/44 at every width, 264/264, three widths at a time.
+- `workspace-audit` at the six widths: 10,000-event session import 390–561 ms, 29–38 timeline rows in the DOM, worst scroll delay 13–29 ms, JS heap 12 MiB; 200-report library import 225–402 ms, ranking one report against 199 in 3.3–6.5 ms.
+- Critical workflows repeated two more times at 1280, 830 and 390 px, three runs in all: match-summary, evidence-inspector, library-v59, compare-workspace, workspace-audit, compare-explain, sandbox-workspace, dynamic-analysis, reference-library, benchmark, compare, demo-center and investigation (report export) — 78/78.
+- Security: see SECURITY_AUDIT_V60.md. Two findings fixed (F1 YARA include check, F2 HTTP framing/referrer headers); both covered by `security-v60.cjs`.
+- Not verified: live CAPE and CAPA, real remote HTTPS servers, native YARA/YARA-X include behavior, browsers other than Chromium/Edge, machines other than this one.
+
+## V58 and V59: unified evidence and library quality
+
+- One verification run covered both releases: a separate worktree of commit `db31a03` (V59, containing V58), Windows 11, Node 24.19.0, headless Edge.
+- node:test: 66 passed, 1 skipped (optional native YARA-X), 1 failed of 68 in each of three runs. The failure: `library-quality.cjs` compared `web/library-quality.js` byte for byte, and the worktree checkout had CRLF line endings. Fixed in `21e071c` (both the test and `validate-library.mjs --check` ignore line endings); 3/3 passed in that checkout afterwards.
+- Benchmark in each of the three runs: `d0228744` (synthetic-v41-1, both engines), `a77621d3` and `5233ab05` (drift); medians 43.5–52.2 ms for 1.1.0 and 21.5–23.4 ms for 1.0.0 per 990 pairs while the browser matrix was running.
+- 43 browser suites (the node suites are also run directly) at six widths: 1280 43/43, 830 43/43, 1440 43/43, 1366 43/43, 390 42/43, 1920 40/43. Failures and their resolution:
+  - `match-summary` at 390 and 1920: the guidance source line was added before the ATT&CK library had loaded and already credited its detections, so the test read the panel too early. A real wording defect; fixed in `b392294` (the line names only what is shown) and passed 2/2 at 390 and 1280.
+  - `compare-workspace` at 1920: the Compare metrics started at 842 px, past the 840 px first-screen limit, because the heading and top padding grew with the viewport width. The same suite also failed at 1920 on the V55 baseline, which had never been tested at that width. Fixed in `edf1771`; passed at all six widths.
+  - `encyclopedia-v40` at 1920: page navigation timed out while three widths ran in parallel; it passed twice when run alone.
+- V58 checks (`evidence-inspector.cjs`, `evidence-inspector-core.cjs`) and V59 checks (`library-v59.cjs`, `library-quality.cjs`) passed at every width except as listed above.
+- Not verified: the evidence inspector on real CAPE reports with signature call links; an analyst review of the library (the V59 check is automated only).
+
 ## V57: comparison engine 2.0
 
 - Windows 11, Node 24.19.0, headless Edge, separate worktree of commit `f310b61`. node:test 60 passed and 1 skipped (optional native YARA-X) of 61 in each of three runs.
