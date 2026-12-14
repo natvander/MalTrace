@@ -61,6 +61,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-investigation — Investigation V45 case and evidence board
+- Changed: versioned browser-local cases, ordered source bookmarks and autosave in `web/investigations.js`, integrated with Compare, code viewers, Analysis and Sandbox.
+- Tests: `investigation.cjs` passed at 1280/830/390; `compare-workspace.cjs`, `code-highlight.cjs`, `process-graph.cjs` passed at 1280.
+- Not verified: live CAPE screenshots and real Ghidra output. Temporary originals may no longer be available; the saved card does not re-create them.
+
 ### 2026-12-14 — claude-codehl — V48 code comparison highlighting
 - Changed:
   - New `web/code-highlight.js`: side-by-side Assembly / Decompiled C viewer.

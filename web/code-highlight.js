@@ -209,7 +209,12 @@ function codeHlViewer(spec){
    if(codeHlPrefs.on)p.append(document.createTextNode(' · '+codeHlLabels[L.cls]+(L.why?'. '+L.why:'')));
    detail.append(p);
    detail.append(el('p','muted',O?'Counterpart: '+spec.sides[ot].owner+' line '+O.n+(O.addr?' · '+O.addr:'')+(codeHlPrefs.on?' ('+codeHlLabels[O.cls].toLowerCase()+')':'')+', scrolled into view.':'No line-level counterpart in '+spec.sides[ot].owner+'.'));
-   const extra=spec.onLine?.(side,L,state.tab,api);if(extra)detail.append(extra);
+    const extra=spec.onLine?.(side,L,state.tab,api);if(extra)detail.append(extra);
+    if(L.text.trim())detail.append(invBookmark({kind:state.tab==='c'?'Decompiled C':'Assembly',
+      title:[spec.sides[me].owner,spec.sides[me].fn,'line '+L.n].filter(Boolean).join(' · '),
+      reference:[L.addr,spec.sides[me].fn].filter(Boolean).join(' · '),locator:[state.tab,L.n,L.addr].join(':'),
+      detail:L.text,source:spec.sides[me].source,classification:spec.sides[me].note?'Synthetic':codeHlLabels[L.cls],
+      route:spec.finding?'#compare-title':'#code-evidence',side,finding:spec.finding,peer:invLocation(spec.peer)},spec.query));
  }
  function step(d){
    if(!matches.length)return;
@@ -234,12 +239,23 @@ function codeHlViewer(spec){
    if(first){codeHlReveal(scrollers[si],first);first.tabIndex=-1;first.focus({preventScroll:true})}
    return !!first;
  }
- const api={root,apply,setTab,select,markAddresses,detail};
+  const api={root,apply,setTab,select,markAddresses,detail,locate(entry){
+    const tab=entry.kind==='Assembly'?'assembly':'c';
+    const side=entry.side||'a', rows=spec.tabs[tab]?.rows||[];
+    if(entry.finding&&spec.finding!==entry.finding)return false;
+    const index=rows.findIndex(row=>row[side]&&[tab,row[side].n,row[side].addr].join(':')===entry.locator&&row[side].text===entry.detail);
+    if(index<0)return false;
+    setTab(tab);select(index,side);root.scrollIntoView({block:'center'});return true;
+  }};
  // Compare re-renders often: forget viewers that left the page (new ones are attached right after this returns).
  if(codeHlViewers.size>40)for(const x of [...codeHlViewers])if(!x.root.isConnected)codeHlViewers.delete(x);
  codeHlViewers.add(api);
  render();updateFull();
- return root;
+  return root;
+}
+function codeHlLocateInvestigation(entry){
+  for(const viewer of [...codeHlViewers].reverse())if(viewer.root.isConnected&&viewer.root.getClientRects().length&&viewer.locate(entry))return true;
+  return false;
 }
 
 /* Ghidra Code Evidence: two functions the analyst chose by RVA, aligned by compareCode() in compare-ui.js. */
@@ -352,6 +368,6 @@ function codeHlFindingSpec(q,qf,r,rf,profile){
  else row('ATT&CK association','None documented for this finding.');
  const prov=(rep,fi,i)=>owners[i]+': '+codeHlSource(rep)+(rep.provenance?' · '+rep.provenance:'')+(fi?.code?' · '+fi.code.origin:'');
  row('Report provenance',...(profile?[prov(q,qf,0),el('br'),profile.owner+': MITRE ATT&CK public profile']:[prov(q,qf,0),el('br'),prov(r,rf,1)]));
- return {label:'Code comparison for '+label,sides,tabs,context:ctx};
+  return {label:'Code comparison for '+label,sides,tabs,context:ctx,query:q,peer:profile?null:r,finding:key(f)};
 }
 const codeHlFindingViewer=(q,qf,r,rf,profile)=>codeHlViewer(codeHlFindingSpec(q,qf,r,rf,profile));

@@ -106,7 +106,7 @@ function evidenceInspectorPanel(query,row){
    pick.append(new Option(((v.a&&v.b)?'Shared · ':v.a?'Sample only · ':'Reference only · ')+(v.a||v.b).label,k));
  const out=el('div','inspector-grid'),codeBox=el('div','inspector-code');
  // V48: code excerpts of either report in one side-by-side viewer with evidence highlighting.
- const show=k=>{const v=all.get(k);if(!v)return;pick.value=k;out.replaceChildren(inspectSide(query,v.a,(v.a||v.b)),inspectSide(row.r,v.b,(v.a||v.b)));
+  const show=k=>{const v=all.get(k);if(!v)return;pick.value=k;out.replaceChildren(inspectSide(query,v.a,(v.a||v.b),query,row.r),inspectSide(row.r,v.b,(v.a||v.b),query,row.r));
    codeBox.replaceChildren();if((v.a?.code||v.b?.code)&&typeof codeHlFindingViewer==='function')codeBox.append(codeHlFindingViewer(query,v.a,row.r,v.b))};
  pick.onchange=()=>show(pick.value);
  inspectFinding=k=>{show(k);box.scrollIntoView({block:'start'});pick.focus({preventScroll:true})};
@@ -114,7 +114,7 @@ function evidenceInspectorPanel(query,row){
  else{box.append(pick,out,codeBox);show(pick.options[0].value)}
  return box;
 }
-function inspectSide(r,f,ref){
+function inspectSide(r,f,ref,query,peer){
  const card=el('article','inspector-card');
  card.append(el('h4','',xName(r)));
  const cls=evidenceClass(r,f);const line=el('p');line.append(xClassTag(cls),document.createTextNode(' '+cls.why));card.append(line);
@@ -148,7 +148,10 @@ function inspectSide(r,f,ref){
  const refs=el('ul');
  for(const x of f.references||[]){const li=el('li');if(/^https:\/\//.test(x)){const link=el('a','',x);link.href=x;link.target='_blank';link.rel='noopener noreferrer';li.append(link)}else li.append(el('code','',x));refs.append(li)}
  if(f.id.startsWith('attack-')){const id=f.id.slice(7).toUpperCase(),li=el('li'),link=el('a','',id+' on MITRE ATT&CK ('+xRefVersion()+' bundled)');link.href='https://attack.mitre.org/techniques/'+id.replace('.','/')+'/';link.target='_blank';link.rel='noopener noreferrer';li.append(link);refs.append(li)}
- card.append(refs.children.length?refs:el('p','muted','No references recorded.'));
+  card.append(refs.children.length?refs:el('p','muted','No references recorded.'));
+  card.append(invBookmark({kind:f.id.startsWith('attack-')?'ATT&CK':'Finding',title:f.label,detail:f.evidence,
+    reference:f.references?.join(' · ')||key(f),classification:cls.label,source:r.name+' · '+(r.provenance||'reported'),
+    route:'#compare-title',locator:key(f),report:invLocation(query),peer:invLocation(peer)},r));
  return card;
 }
 
@@ -186,7 +189,10 @@ function comparisonRecord(query,row,pool,mode,method,measures){
    limitations:[...compareMethodology.caveats,compareMethodology.notScored,'Severity, CVSS and analyst ratings are not part of this comparison.']};
 }
 function exportComparisonPanel(query,row,pool,mode,method,measures){
- const box=el('section','compare-block');box.append(cmpHeading('Export this comparison'));
+  const box=el('section','compare-block');box.append(cmpHeading('Export this comparison'));
+  box.append(invBookmark({kind:'Comparison',title:query.name+' × '+row.r.name,route:'#compare-title',
+    locator:'comparison',peer:invLocation(row.r),reference:'Compare engine '+compareEngineVersion,
+    classification:'Calculated similarity',detail:row.score===null?'Not comparable':row.common.length+' shared findings · '+(method==='count'?row.score+' shared':pct(row.score)+' weighted overlap')},query));
  const b=el('button','button');b.type='button';b.append(xIcon('download-simple'),document.createTextNode(' Export comparison (JSON)'));
  b.onclick=()=>download(comparisonRecord(query,row,pool,mode,method,measures),'maltrace-comparison.json');
  box.append(el('p','muted','Includes the methodology, engine and reference versions, report hashes, every finding with its evidence class and excerpt, missing evidence and limitations.'),b);

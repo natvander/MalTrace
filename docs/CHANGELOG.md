@@ -1,5 +1,9 @@
 # Changelog
 
+## Investigation milestones (on top of V48)
+
+- V45: Added browser-local investigation cases and a provenance-aware evidence board.
+
 ## V48: code comparison highlighting
 
 - **Side-by-side code viewer** (`web/code-highlight.js`):

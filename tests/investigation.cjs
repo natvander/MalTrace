@@ -1,0 +1,83 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const {mkdtemp,rm}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+const {join,resolve}=require('node:path');
+const {chromium}=require('playwright');
+
+(async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'maltrace-investigation-'));
+  const port=process.env.MT_TEST_PORT||'21245', base='http://127.0.0.1:'+port;
+  const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,
+    MALTRACE_PORT:port,MALTRACE_DATA_DIR:dir,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:'',
+    MALTRACE_OBJDUMP:join(dir,'missing.exe')},stdio:['ignore','pipe','inherit']});
+  const closed=once(server,'close');let browser;
+  try{
+    await Promise.race([once(server.stdout,'data'),closed.then(()=>{throw Error('Server exited')})]);
+    browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
+    const width=Number(process.env.MT_TEST_WIDTH||1280), p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+    p.setDefaultTimeout(6500);
+    const errors=[],outside=[];
+    p.on('pageerror',error=>errors.push(error.message));
+    await p.route('**/*',route=>{if(route.request().url().startsWith(base+'/'))return route.continue();
+      outside.push(route.request().url());return route.abort()});
+    const button=name=>p.getByRole('button',{name,exact:true});
+    await p.goto(base);
+    await p.getByRole('heading',{name:'Compare Findings'}).waitFor();
+    await button('Investigations').click();
+    const dialog=p.getByRole('dialog',{name:'Investigations'});
+    await dialog.getByLabel('New case name').fill('Synthetic review');
+    await button('Create case').click();
+    await dialog.getByLabel('Case name',{exact:true}).fill('Renamed review');
+    await dialog.getByLabel('Case status').selectOption('Investigating');
+    await dialog.getByLabel('Analyst notes').fill('Benign QA fixture');
+    await dialog.getByLabel('Case tags').fill('local, training');
+    await dialog.getByLabel('Report to link').selectOption({label:'Sample A · demo'});
+    await button('Link report').click();
+    await dialog.getByLabel('Report to link').selectOption({label:'Sample B · demo'});
+    await button('Link report').click();
+    await button('Close investigations').click();
+    await p.goto(base+'/#code-evidence');
+    await button('Open code comparison demo').click();
+    const viewer=p.locator('#code-compare-result .code-viewer');
+    await viewer.locator('.cv-line[data-hl]').first().click();
+    await button('Add assembly to case').click();
+    await p.locator('#inv-announcement').getByText(/Evidence added/).waitFor({state:'attached'});
+    await viewer.getByRole('tab',{name:'Decompiled C'}).click();
+    await viewer.locator('.cv-line[data-hl]').first().click();
+    await button('Add decompiled c to case').click();
+    await button('Investigations').click();
+    const cards=dialog.locator('.inv-card');
+    assert.equal(await cards.count(),2);
+    await cards.first().getByLabel('Evidence note').fill('Exact text only');
+    await cards.first().getByLabel('Evidence tags').fill('textual');
+    await cards.first().getByLabel('Include in report').uncheck();
+    await cards.last().getByRole('button',{name:'Move up'}).click();
+    assert.match(await cards.first().innerText(),/Decompiled C/);
+    await dialog.getByLabel('Evidence category').selectOption('Assembly');
+    assert.equal(await cards.count(),1);
+    await dialog.getByLabel('Search evidence board').fill('Exact text only');
+    assert.equal(await cards.count(),1);
+    await dialog.getByLabel('Search evidence board').clear();
+    await dialog.getByLabel('Evidence category').selectOption('');
+    await button('Archive case').click();
+    assert.equal(await dialog.getByLabel('Case name',{exact:true}).getAttribute('readonly'),'');
+    await button('Reopen case').click();
+    assert.equal(await dialog.getByLabel('Case status').inputValue(),'Open');
+    await p.reload();
+    await button('Investigations').click();
+    assert.equal(await dialog.getByLabel('Case name',{exact:true}).inputValue(),'Renamed review');
+    assert.equal(await dialog.getByLabel('Analyst notes').inputValue(),'Benign QA fixture');
+    assert.equal(await dialog.locator('#inv-report-list li').count(),2);
+    assert.equal(await cards.count(),2);
+    assert.equal(await cards.last().getByLabel('Include in report').isChecked(),false);
+    await cards.last().getByRole('button',{name:'Go to source'}).click();
+    assert.equal(new URL(p.url()).hash,'#code-evidence');
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+    console.log('PASS: case autosave, report links, archive/reopen, code bookmarks, source navigation and board filters ('+width+'px).');
+  }finally{await browser?.close();server.kill();await closed;await rm(dir,{recursive:true,force:true})}
+})().catch(error=>{console.error(error);process.exitCode=1});
