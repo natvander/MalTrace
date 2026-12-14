@@ -97,11 +97,23 @@ Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting e
 - **Benchmark results** (link in the Compare header, `#benchmark`) runs the engine on a labeled synthetic dataset in your browser. It shows precision, recall, F1, false positive rate, Top-1/Top-5 retrieval, a confusion matrix, the score distribution, timing and reproducibility, and exports them as JSON or CSV. These are synthetic results, not real-world accuracy.
 - Details: [METHODOLOGY.md](docs/METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](docs/BENCHMARK.md) (dataset, method and measured results).
 
+## V54 at a glance
+
+The navigation has five sections: **Compare** (the landing page), **Analysis**, **Encyclopedia**, **Investigations** and **Settings**. The header keeps **Global search**, **Cases** and the **Setup Guide**.
+
+- **Analysis** is one page with two tabs. **Dynamic** (green) combines the former Standard view and the Sandbox workspace; **Static** (red) is the former Expert Workbench.
+- **Dynamic analysis** starts or opens a session (a live CAPE run, a demo, an imported CAPE report, a saved report or the benign recording) and investigates it in one workspace: a session overview with the file overview and hash-lookup links, a **Live session** or **Recorded session** label, the sandbox display and screenshots, the process tree, the evidence inspector, and sections for the **API timeline**, **Replay**, **Evidence graph**, **Network and indicators**, **Files and registry**, **Findings**, **Vulnerabilities**, **Compare** (related reports and malware family references) and the **Investigation summary** (with defensive recommendations). Drag the dividers between the process tree, display and inspector, or focus one and use the arrow keys (Home resets); widths are kept in this browser. The report of the latest run or demo follows the workspace.
+- **API timeline** is a table (Timestamp, Process, PID, API call, Category, Result) with search, sorting by any column, category and result filters, a sticky header and category colors. Each row has a bookmark icon; select rows to **Bookmark selected** events into the active case. Every bookmark keeps its source field, report and provenance.
+- **Threat intelligence** for a report lives in the section it belongs to (file reputation in the file overview, ATT&CK in Findings, observed indicators in Network and indicators, CVE and CVSS in Vulnerabilities, related malware in Compare, recommendations in the summary). The cross-report **Threat intelligence workspace** opens from Investigations.
+- **Investigations** holds cases (Open cases, Build investigation report), the saved report list with **Open in Compare**, **Open in Analysis** and **Findings and intelligence**, and My library.
+
 ## V40 at a glance
 
-The navigation has six sections: **Compare** (the landing page), **Analysis**, **Sandbox**, **Encyclopedia**, **History** and **Settings**. Every workspace is always available; a missing optional tool is reported where it is needed.
+V40 introduced the sections below; V54 regrouped them as described above.
 
-- **Analysis** has two presentations of the same evidence. **Standard** (green) summarizes reports and runs CAPE jobs. **Expert** (red) is the static workbench: PE layout, hashes, entropy, imports and exports, hex, strings, assembly, decompiled pseudocode, function navigation, CAPA capability findings and evidence bookmarks. The **Threat intelligence** panel below both presentations organizes bundled ATT&CK data, CVE/CVSS records supplied with a report, indicators observed in the report, and manual hash-lookup links. MalTrace never submits files or hashes on its own.
+The navigation had six sections: **Compare** (the landing page), **Analysis**, **Sandbox**, **Encyclopedia**, **History** and **Settings**. Every workspace is always available; a missing optional tool is reported where it is needed.
+
+- **Analysis** has two presentations of the same evidence. **Standard** (green) summarizes reports and runs CAPE jobs. **Expert** (red, now **Static**) is the static workbench: PE layout, hashes, entropy, imports and exports, hex, strings, assembly, decompiled pseudocode, function navigation, CAPA capability findings and evidence bookmarks. The **Threat intelligence** panel below both presentations organizes bundled ATT&CK data, CVE/CVSS records supplied with a report, indicators observed in the report, and manual hash-lookup links. MalTrace never submits files or hashes on its own.
 - **Sandbox** is the investigation workspace for a CAPE report: a large session display (screenshot frame player, fullscreen, or a recorded session video you open locally), a collapsible process tree and graph, an evidence inspector with the source JSON field, a severity assessment, and tabs for the timeline, connections, DNS and HTTP, files, registry, API events, screenshots and metadata. Open a session from **Analysis → Open in Sandbox workspace**, from **History**, or by importing CAPE JSON in Sandbox. **Open synthetic demo session** uses the invented Aurora Case data.
 - **Screenshots** show their provenance (captured by CAPE, analyst-supplied file, or illustrative demo image), their capture time, process and timeline event only when the report documents them, and can be compared side by side, viewed fullscreen and included in session exports (metadata and SHA-256, not image bytes). Missing screenshots show **Evidence unavailable**.
 - **Compare** keeps similarity, evidence coverage, comparison confidence and severity as separate measures, and adds file metadata, static vs. behavioral findings, missing evidence, process graph and side-by-side screenshot comparisons.
@@ -165,7 +177,7 @@ A JSON import now keeps a valid comparison open, including two public profiles a
 
 CAPE reports containing only process records or timestamped API calls are accepted as context. Without findings to compare, their similarity stays **Not comparable**. Call indices at equal timestamps follow their numeric source order; the display order does not establish causation. Reimporting overlapping evidence lines for one sample hash no longer appends duplicates. The 200-report limit excludes built-in demos.
 
-In Expert Workbench, editing the selected RVA clears the old pseudocode. A reply for an earlier selection cannot replace the current result. This fixes display state; the Ghidra launcher and its analysis timeout are unchanged.
+In Analysis → Static, editing the selected RVA clears the old pseudocode. A reply for an earlier selection cannot replace the current result. This fixes display state; the Ghidra launcher and its analysis timeout are unchanged.
 
 To upgrade, stop the v35 server, start this folder's server and reload the same local address in the same browser profile. Both versions use the same saved-report format and storage key. You can make a backup first using **Compare → My library → Export library**.
 
@@ -223,7 +235,7 @@ The public catalog is an offline snapshot of [MITRE ATT&CK® Enterprise](https:/
 
 The data comes from the official Enterprise and ICS v20.1 STIX snapshots. To regenerate it, obtain those two JSON bundles and run `python tools/build-attack-catalog.py path/to/enterprise-attack-20.1.json path/to/ics-attack-20.1.json`. The generator writes `web/attack-catalog.js`, `web/attack-reports.js` (with both input SHA-256 digests and the release date) and the on-demand `web/attack-library.js`. Curated selections and summaries are in `tools/profile-editorial.txt`; `--total` (default 120) adds the best-documented remaining malware families (at least 20 technique mappings). License and attribution are in `MITRE-ATTACK-LICENSE.txt`.
 
-## Expert Workbench
+## Static analysis (former Expert Workbench)
 
 - **Open executable** loads PE32 or PE32+ bytes for read-only inspection in the browser. It does not submit or execute the file. Up to 20 MiB. Select any valid section offset or the entry-point offset to inspect its bytes.
 - **PE layout** shows the architecture, entry-point RVA, image base, sections and permissions, and a bounded view of the standard import table. Imports are capabilities the loader may make available; they are not evidence of calls at runtime. Delay-loaded and dynamically resolved imports are outside this view.
@@ -251,7 +263,7 @@ The built-in Assembly view uses **GNU objdump**. It reads a bounded window from 
 
 **Linux:** MalTrace checks `/usr/bin/objdump` by default. Install your distribution's GNU binutils package if needed, or set `MALTRACE_OBJDUMP` to a trusted absolute path for GNU objdump with x86/x64 support.
 
-Open **Expert Workbench → Open executable**, select an ordinary Windows EXE you control, then choose **View entry point assembly** or the **Assembly** tab. Filter by address, instruction text, or bytes. Select a file offset to inspect the corresponding bytes in Hex view.
+Open **Analysis → Static → Open executable**, select an ordinary Windows EXE you control, then choose **View entry point assembly** or the **Assembly** tab. Filter by address, instruction text, or bytes. Select a file offset to inspect the corresponding bytes in Hex view.
 
 The Assembly view reads a limited byte window with Intel syntax. An arbitrary RVA might start in the middle of an instruction, and data embedded in a code section can look like instructions. The addresses are preferred image addresses, not measured runtime addresses. For deeper cross-reference analysis, use Ghidra separately. For runtime behavior, use **Analyze an EXE** with a configured CAPE lab; Assembly is not a live debugger or an instruction runner.
 
@@ -268,7 +280,7 @@ start-maltrace.bat
 
 Replace the example path with your actual path. If the Windows startup script cannot find a compatible full JDK, set `JAVA_HOME` to the JDK directory in the same CMD window before starting MalTrace. On Linux, use an absolute path to `support/analyzeHeadless` in the same environment used to start Node. On Windows, keep the launcher and temporary folder paths free of CMD special characters. If the tab says **Ghidra launcher configured**, the launcher file was located, but a successful run is required to verify the JDK and Ghidra installation.
 
-Open **Expert Workbench → Open executable → Decompile → Decompile function**. The form defaults to the entry point when that address maps to executable bytes. Use a hex RVA, not a raw file offset or absolute virtual address. You can also select **Open this address in Decompile** from Assembly. If Ghidra did not identify a function at the requested address, choose the entry point or another known function address.
+Open **Analysis → Static → Open executable → Decompile → Decompile function**. The form defaults to the entry point when that address maps to executable bytes. Use a hex RVA, not a raw file offset or absolute virtual address. You can also select **Open this address in Decompile** from Assembly. If Ghidra did not identify a function at the requested address, choose the entry point or another known function address.
 
 MalTrace sends the selected file only to its local server, analyzes it statically in a temporary Ghidra project, then attempts to remove that project. It never executes the selected file in this flow. Pseudocode is approximate. See VERIFICATION.md for platform and fixture coverage. See VERIFICATION.md for coverage and a Windows checklist. A live debugger is not included.
 
@@ -276,7 +288,7 @@ MalTrace gives Ghidra and objdump an allowlisted environment that excludes the C
 
 ## Workspace appearance
 
-Analysis Standard and Sandbox use a green glow, Analysis Expert uses red, and Compare and History use blue. Use the navigation bar to switch between them. Animation respects reduced-motion settings and pauses automatically in background tabs and when memory is low.
+Analysis · Dynamic uses a green glow, Analysis · Static uses red, and Compare and Investigations use blue. Use the navigation bar to switch between them. Animation respects reduced-motion settings and pauses automatically in background tabs and when memory is low.
 
 Interface icons: [Phosphor Icons](https://phosphoricons.com/), Regular, core 2.1.1. The selected SVGs are bundled for offline use. See docs/PHOSPHOR-LICENSE.txt.
 
@@ -311,12 +323,12 @@ The library retains a bounded subset of report evidence and path references. Onl
 
 ## Preview bytes outside executable sections
 
-In **Expert Workbench → PE layout**, select a section RVA to open Assembly, or select a file offset to open Hex view. For a file-backed section without execute permission (such as .rdata), explicitly enable **Allow data preview in non-executable sections** and select **Decode instructions**. The output is labeled as a data preview; it does not establish that the bytes are code. The action to open the address in Decompile is not available for a data preview. The Ghidra integration keeps its executable-section requirement.
+In **Analysis → Static → PE layout**, select a section RVA to open Assembly, or select a file offset to open Hex view. For a file-backed section without execute permission (such as .rdata), explicitly enable **Allow data preview in non-executable sections** and select **Decode instructions**. The output is labeled as a data preview; it does not establish that the bytes are code. The action to open the address in Decompile is not available for a data preview. The Ghidra integration keeps its executable-section requirement.
 
 
 ### Retest the complex EXE
 
-Use **Expert Workbench → Open executable → Decompile** with the original
+Use **Analysis → Static → Open executable → Decompile** with the original
 `MalTrace-Complex-Test.exe`. Start at RVA **0x74640** (entry point), then try
 **0x110080** (application `main.main`). The entry point is Go runtime startup.
 These are RVAs, not preferred addresses or raw file offsets.

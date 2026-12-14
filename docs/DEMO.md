@@ -53,7 +53,7 @@ Open **Compare → Demo Center** (`#demo-center`). The demonstrations are groupe
 | First comparison | `comparison/scenarios.json` (baseline, close variant) | The close variant ranks first. The explanation lists shared and differing findings. Everything is labeled Synthetic. |
 | Benign control | `reports/benign.json`, benign controls A and B | Severity stays Low however similar the two reports are. |
 | Invalid and incomplete inputs | `errors/*.json` | Four files are rejected, each with a reason (invalid JSON, unsupported version, duplicate finding ID, unsupported format). Three edge cases are accepted. |
-| Benign PE x64 debug / x86 release | `fixtures/pe/bin/fixture-x64-debug.exe`, `fixture-x86-release.exe` | The Expert Workbench shows the PE layout (machine x64 or i386, `.text`), strings, objdump assembly and, if Ghidra is configured, function navigation and decompilation. |
+| Benign PE x64 debug / x86 release | `fixtures/pe/bin/fixture-x64-debug.exe`, `fixture-x86-release.exe` | Analysis · Static (former Expert Workbench) shows the PE layout (machine x64 or i386, `.text`), strings, objdump assembly and, if Ghidra is configured, function navigation and decompilation. |
 | Recorded benign session | `fixtures/recordings/benign-session.json` | Labeled **Recorded benign session** (not CAPE, not malware). Two real dialog screenshots synchronize with the recorder events. **Verify image hash** matches the hash stored in the recording. |
 | Synthetic educational replay | `replay/replay-synthetic.json` + illustrations | The banner says "This is not a live session". Frames are labeled Illustrative. Play, Pause, speed, scrubbing and filters all work. |
 | Missing and invalid screenshots | `errors/broken-references-session.json` + `invalid-image.png` | The invalid file shows "Evidence unavailable: this image could not be loaded." A process whose parent is missing is shown at the top level, with no parent invented. |
@@ -133,7 +133,7 @@ Most false positives are benign-control pairs: two benign programs look alike, a
    - *Missing evidence*: unavailable data is not a mismatch.
    - *Contradictory runs*: runs stay separate.
    - *Invalid and incomplete inputs*: clear rejections.
-5. **Static analysis (2 min).** *Benign PE: x64 debug build* opens the Expert Workbench. Show the PE layout, the strings, objdump assembly and, if configured, the Ghidra function list and decompiled `main`.
+5. **Static analysis (2 min).** *Benign PE: x64 debug build* opens Analysis · Static. Show the PE layout, the strings, objdump assembly and, if configured, the Ghidra function list and decompiled `main`.
 6. **Behavior and replay (3 min).**
    - *Recorded benign session*: real screenshots with hash verification, then *Open comparison* for side-by-side screenshots and **Print or save as PDF**.
    - *Synthetic educational replay*: point out the "not a live session" banner and the illustration labels.
