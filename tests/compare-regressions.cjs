@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const port=process.env.MT_TEST_PORT||'18790',base='http://127.0.0.1:'+port;
 let srv,browser,ctx,p,issues;
 before(async()=>{
- srv=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:''},stdio:['ignore','pipe','inherit']});
+ srv=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:''},stdio:['ignore','pipe','inherit']});
  await Promise.race([once(srv.stdout,'data'),once(srv,'exit').then(()=>{throw Error('Could not start test server')})]);
  browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
 });

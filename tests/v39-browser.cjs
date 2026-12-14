@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
 
 (async()=>{
   const directory=await mkdtemp(join(tmpdir(),'maltrace-final-'));
-  const {remoteUrl}=await import('../remote-reports.mjs');
+  const {remoteUrl}=await import('../server/remote-reports.mjs');
   for(const bad of ['http://127.0.0.1/apiv2/','http://192.168.1.1/apiv2/','https://192.0.2.1/apiv2/','https://010.0.0.1/apiv2/','https://192.168.1.1/apiv2/?token=x'])
     assert.throws(()=>remoteUrl(bad),{status:400});
   assert.equal(remoteUrl('https://192.168.1.1/apiv2'),'https://192.168.1.1/apiv2/');
@@ -41,7 +41,7 @@ const {chromium}=require('playwright');
   const url='http://127.0.0.1:'+mock.address().port+'/apiv2/';
   const port=process.env.MT_TEST_PORT||'20824',base='http://127.0.0.1:'+port;
   const launchAt=performance.now();
-  const app=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
+  const app=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
     MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_DATA_DIR:directory,MALTRACE_REMOTE_LOOPBACK:'1',
     MALTRACE_GHIDRA_HEADLESS:'',MALTRACE_OBJDUMP:join(directory,process.platform==='win32'?'missing.exe':'missing')},
     stdio:['ignore','pipe','inherit']});

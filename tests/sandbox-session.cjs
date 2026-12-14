@@ -11,7 +11,7 @@ const token='fixed_test_token_not_a_credential';
 const fakeExe=Buffer.alloc(512);
 fakeExe.write('MZ');fakeExe.writeUInt32LE(128,60);fakeExe.write('PE\0\0',128);
 const sha256=createHash('sha256').update(fakeExe).digest('hex');
-const pf=readFileSync(resolve(__dirname,'../demo/sandbox-frame-1.png'));
+const pf=readFileSync(resolve(__dirname,'../web/demo/sandbox-frame-1.png'));
 const archive=zip([['0002.png',pf,8],['0001.png',pf],...Array.from({length:3},(_,i)=>['000'+(i+3)+'.png',pf])]);
 const json=(res,obj,status=200)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(obj));
 let submission='',lookups=0,screenshotRequests=0,nextId=41,badReport=false;
@@ -46,7 +46,7 @@ const cape=createServer(async(req,res)=>{
  cape.listen(0,'127.0.0.1');await once(cape,'listening');
  const capeOrigin='http://127.0.0.1:'+cape.address().port;
  const port=process.env.MT_TEST_PORT||'20079',base='http://127.0.0.1:'+port;
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
    MALTRACE_CAPE_URL:capeOrigin+'/apiv2/',MALTRACE_CAPE_TOKEN:token,MALTRACE_CAPE_LIVE:'1',MALTRACE_CAPE_EMBED:'1'},stdio:['ignore','pipe','inherit']});
  let browser;
  try{

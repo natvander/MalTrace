@@ -1,5 +1,5 @@
 import {readScreenshots,screenshotArchiveLimit} from './sandbox-artifacts.mjs';
-import {parseFunctionIndex} from './auto-match.mjs';
+import {parseFunctionIndex} from '../web/auto-match.mjs';
 import {openRemote} from './remote-reports.mjs';
 import {AppError, openSettings, createHardware, analysisResources, createDependencies, createQueue, createCache, runTool, safeCmdArg, tools, sha256} from './local-services.mjs';
 import { createServer } from 'node:http';
@@ -11,27 +11,29 @@ import { delimiter, dirname, join } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+// Layout: browser files in web/, server modules in server/, Ghidra scripts and fixtures at the project root.
+const appRoot=new URL('../',import.meta.url),webRoot=new URL('../web/',import.meta.url);
 const autoFiles=new Map(['/auto-match.mjs','/auto-compare.mjs','/sandbox-ui.mjs','/compare-workspace.js','/settings-ui.mjs',
-  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js','/code-index-library.js'].map(path=>[path,readFileSync(new URL('.'+path,import.meta.url))]));
+  '/remote-ui.mjs','/report-schema.js','/compare-engine.js','/compare-explain.js','/benchmark-lab.js','/benchmark-dataset.js','/evidence-graph.js','/replay.js','/intel-workspace.js','/demo-fixtures.js','/demo-center.js','/sandbox-workspace.js','/compare-evidence.js','/static-workbench.js','/threat-intel.js','/code-index-library.js'].map(path=>[path,readFileSync(new URL('.'+path,webRoot))]));
 const demoImages=new Map([1,2].map(i=>{
  const path='/demo/sandbox-frame-'+i+'.png';
- return [path,readFileSync(new URL('.'+path,import.meta.url))];
+ return [path,readFileSync(new URL('.'+path,webRoot))];
 }));
 // Demo & Validation Suite 2.0: benign fixture assets read once at startup (exact names only, bounded size).
 const demoAssets=new Map(),demoTypes={png:'image/png',json:'application/json; charset=utf-8',exe:'application/octet-stream'};
 for(const [dir,pattern] of [['fixtures/screens',/^[a-z0-9-]+\.png$/],['fixtures/recordings',/^[a-z0-9-]+\.(png|json)$/],['fixtures/pe/bin',/^fixture-[a-z0-9-]+\.exe$/]]){
-  let names=[];try{names=readdirSync(new URL('./'+dir+'/',import.meta.url))}catch{}
+  let names=[];try{names=readdirSync(new URL('./'+dir+'/',appRoot))}catch{}
   for(const name of names.filter(n=>pattern.test(n)).slice(0,40)){
-    const url=new URL('./'+dir+'/'+name,import.meta.url);if(statSync(url).size>4*1024*1024)continue;
+    const url=new URL('./'+dir+'/'+name,appRoot);if(statSync(url).size>4*1024*1024)continue;
     demoAssets.set('/'+dir+'/'+name,{type:demoTypes[name.split('.').pop()],data:readFileSync(url)});
   }
 }
-const htmlTemplate=readFileSync(new URL('./index.html',import.meta.url));
-const encyclopediaUI=readFileSync(new URL('./encyclopedia.js',import.meta.url));
-const attackReports=readFileSync(new URL('./attack-reports.js',import.meta.url));
-const attackCatalog=readFileSync(new URL('./attack-catalog.js',import.meta.url));
-const compareInsights=readFileSync(new URL('./compare-insights.js',import.meta.url));
-const compareUI=readFileSync(new URL('./compare-ui.js',import.meta.url));
+const htmlTemplate=readFileSync(new URL('./index.html',webRoot));
+const encyclopediaUI=readFileSync(new URL('./encyclopedia.js',webRoot));
+const attackReports=readFileSync(new URL('./attack-reports.js',webRoot));
+const attackCatalog=readFileSync(new URL('./attack-catalog.js',webRoot));
+const compareInsights=readFileSync(new URL('./compare-insights.js',webRoot));
+const compareUI=readFileSync(new URL('./compare-ui.js',webRoot));
 const port=Number(process.env.MALTRACE_PORT || 8765);
 const host='127.0.0.1', origin='http://'+host+':'+port;
 const token=process.env.MALTRACE_CAPE_TOKEN;
@@ -65,7 +67,7 @@ const getHardware=createHardware();
 const queue=createQueue(settings.values,analysisResources);
 const cache=createCache(stateDirectory,settings.values);
 const toolApproval=randomUUID();
-const scriptIdentity=sha256(Buffer.concat(['MalTraceDecompile.java','MalTraceIndex.java'].map(name=>readFileSync(new URL('./ghidra/'+name,import.meta.url)))));
+const scriptIdentity=sha256(Buffer.concat(['MalTraceDecompile.java','MalTraceIndex.java'].map(name=>readFileSync(new URL('./ghidra/'+name,appRoot)))));
 const decodeSize=768;
 async function removeWorkspace(dir){
   try{await rm(dir,{recursive:true,force:true,maxRetries:4,retryDelay:150})}
@@ -103,7 +105,7 @@ const liveEnabled=Boolean(cape&&liveOptIn&&cape.origin!==origin);
 const embedEnabled=liveEnabled&&embedOptIn;
 const html=embedEnabled?Buffer.from(htmlTemplate.toString('utf8').replace("frame-src 'none'","frame-src "+cape.origin)):htmlTemplate;
 let galleryCache=null;
-const scriptSource=fileURLToPath(new URL('./ghidra/MalTraceDecompile.java',import.meta.url));
+const scriptSource=fileURLToPath(new URL('./ghidra/MalTraceDecompile.java',appRoot));
 const analysisSeconds=120;
 const ghidraProcessSeconds=185;
 function invokeGhidra(tool,args,dir,signal){
@@ -170,7 +172,7 @@ async function indexFile(tool,bytes,signal){
  try{
    const input=join(dir,'sample.exe'), output=join(dir,'index.txt'),script='MalTraceIndex.java';
    await writeFile(input,bytes,{mode:0o600,flag:'wx'});
-   await writeFile(join(dir,script),readFileSync(new URL('./ghidra/'+script,import.meta.url)),{mode:0o600,flag:'wx'});
+   await writeFile(join(dir,script),readFileSync(new URL('./ghidra/'+script,appRoot)),{mode:0o600,flag:'wx'});
     try{await invokeGhidra(tool,[dir,'maltrace','-import',input,'-scriptPath',dir,'-postScript',script,output,
       '-analysisTimeoutPerFile',String(analysisSeconds),'-max-cpu','2','-deleteProject'],dir,signal)}
    catch(err){

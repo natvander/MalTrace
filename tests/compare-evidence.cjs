@@ -7,7 +7,7 @@ const {resolve}=require('node:path');
 const {chromium}=require('playwright');
 (async()=>{
  const port=process.env.MT_TEST_PORT||'21050',base='http://127.0.0.1:'+port;
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,
    MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:'',MALTRACE_OBJDUMP:''},stdio:['ignore','pipe','inherit']});
  const closed=once(server,'close');let browser;
  try{

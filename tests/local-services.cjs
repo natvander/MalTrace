@@ -4,7 +4,7 @@ const {mkdtemp,readFile,readdir,rm,writeFile}=require('node:fs/promises');
 const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {setTimeout:delay}=require('node:timers/promises');
-const services=import('../local-services.mjs');
+const services=import('../server/local-services.mjs');
 
 async function workspace(t){
   const path=await mkdtemp(join(tmpdir(),'maltrace-v39-test-'));
@@ -109,7 +109,7 @@ test('cache obeys a lower disk budget before the first lookup after restart',asy
   assert.ok((await reopened.summary()).bytes<=8*MiB);
 });
 test('remote profile names cannot persist known tokens and Forget always clears credentials',async t=>{
-  const {openRemote}=await import('../remote-reports.mjs');
+  const {openRemote}=await import('../server/remote-reports.mjs');
   const root=await workspace(t), remote=await openRemote(root,()=>{});
   const token='synthetic_qa_credential_fixture',url='https://192.168.1.20/apiv2/';
   await assert.rejects(remote.edit({name:token,url,token}),{status:400});
@@ -140,7 +140,7 @@ test('HTTP static analysis can be cancelled from the queue and removes its worki
     MALTRACE_DATA_DIR:join(root,'data'),MALTRACE_GHIDRA_HEADLESS:wrapper,TMP:work,TEMP:work,TMPDIR:work, JAVA_HOME:join(root,'no-jdk')};
   for(const key of Object.keys(env))if(key.toUpperCase()==='PATH')delete env[key];
   env.PATH=[dirname(process.execPath),process.env.PATH].filter(Boolean).join(delimiter);
-  const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env,stdio:['ignore','pipe','inherit']});
+  const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env,stdio:['ignore','pipe','inherit']});
   const closed=once(server,'close');
   try{
     await Promise.race([once(server.stdout,'data'),closed.then(()=>{throw Error('Server exited early')})]);

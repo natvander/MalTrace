@@ -114,7 +114,7 @@ function renderIntel(subject){
 
  // Sources
  const src=block('Sources and dates');
- src.append(el('p','muted','MITRE ATT&CK Enterprise '+attackReportSources.Enterprise.version+' and ICS '+attackReportSources.ICS.version+' (bundled; see MITRE-ATTACK-LICENSE.txt). Profile dates are the ATT&CK entry dates.'));
+ src.append(el('p','muted','MITRE ATT&CK Enterprise '+attackReportSources.Enterprise.version+' and ICS '+attackReportSources.ICS.version+' (bundled; see docs/MITRE-ATTACK-LICENSE.txt). Profile dates are the ATT&CK entry dates.'));
  if(r?.analysis?.importedAt)src.append(el('p','muted','Report imported '+r.analysis.importedAt+'.'));
 }
 renderIntel(null);

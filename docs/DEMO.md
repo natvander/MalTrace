@@ -122,7 +122,7 @@ Most false positives are benign-control pairs: two benign programs look alike, a
 ## Presentation workflow (lecture or Black Hat Arsenal, about 15 minutes)
 
 1. **Setup (before the talk).**
-   - Run `node server.mjs` (or `start-maltrace.bat`) and open `http://127.0.0.1:8765/#demo-center`.
+   - Run `node server/server.mjs` (or `start-maltrace.bat`) and open `http://127.0.0.1:8765/#demo-center`.
    - Optional: configure objdump and Ghidra in Settings for the static demos.
    - Use a fresh browser profile (or a private window) so the library starts empty.
 2. **Ground rules (1 min).** Show the Demo Center introduction. Everything is synthetic, benign or a recording of benign programs, and nothing contacts the network.

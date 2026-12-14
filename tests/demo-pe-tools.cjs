@@ -15,7 +15,7 @@ const {tmpdir}=require('node:os');
  const ghidra=process.env.MT_GHIDRA==='1'?process.env.MALTRACE_GHIDRA_HEADLESS:'';
  const port=process.env.MT_TEST_PORT||'21320',origin='http://127.0.0.1:'+port,data=mkdtempSync(join(tmpdir(),'maltrace-pe-'));
  const env={...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_DATA_DIR:data,MALTRACE_OBJDUMP:existsSync(objdump)?objdump:'',MALTRACE_GHIDRA_HEADLESS:ghidra||''};
- const server=spawn(process.execPath,[join(root,'server.mjs')],{env,stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,[join(root,'server','server.mjs')],{env,stdio:['ignore','pipe','inherit']});
  const closed=once(server,'close');const done=[];
  try{
   await Promise.race([once(server.stdout,'data'),closed.then(([c])=>{throw Error('Server exited: '+c)})]);

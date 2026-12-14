@@ -6,11 +6,11 @@ const {once}=require('node:events');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const {chromium}=require('playwright');
-const engine=require('../compare-engine.js');
-const dataset=require('../benchmark-dataset.js');
+const engine=require('../web/compare-engine.js');
+const dataset=require('../web/benchmark-dataset.js');
 (async()=>{
  const port=process.env.MT_TEST_PORT||'21120',base='http://127.0.0.1:'+port;
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:''},stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:''},stdio:['ignore','pipe','inherit']});
  const closed=once(server,'close');let browser;
  try{
   await Promise.race([once(server.stdout,'data'),closed.then(([code])=>{throw Error('Server exited: '+code)})]);

@@ -10,7 +10,7 @@ MalTrace is a local workspace for reviewing Windows malware analysis reports. It
 
 Run `start-maltrace.bat --check` in CMD to verify Node.js and see which optional tool paths the launcher would use. It checks files and JDK release metadata without starting the server, contacting CAPE, or running Ghidra, Java, or objdump. A successful check does not prove that the optional tools can run. Ghidra and objdump are not required for demo and report import mode.
 
-The launcher looks for Ghidra 12.1.3 in the adjacent `ghidra` folder, then checks older package layouts and `%USERPROFILE%\OneDrive\Documents\reverse eng\ghidra`. It detects a full JDK and checks Ghidra's supported Java version range when available. For objdump it checks PATH and the standard MSYS2 UCRT64 location. Trusted path overrides and persistent Settings are described in [Configuration](CONFIGURATION.md).
+The launcher looks for Ghidra 12.1.3 in the adjacent `ghidra` folder, then checks older package layouts and `%USERPROFILE%\OneDrive\Documents\reverse eng\ghidra`. It detects a full JDK and checks Ghidra's supported Java version range when available. For objdump it checks PATH and the standard MSYS2 UCRT64 location. Trusted path overrides and persistent Settings are described in [Configuration](docs/CONFIGURATION.md).
 
 In CMD, `set "NAME=value"` changes the current CMD session and is inherited by programs started from it. Run the launcher from that same window to use those settings; double-clicking from Explorer does not inherit a separate CMD window's `set` values. The launcher's own changes apply only inside the batch and to its child processes, not to the calling CMD or future windows. `setx` is not needed: it persists settings for future processes and does not update the current CMD session.
 
@@ -19,6 +19,20 @@ MalTrace opens directly in **Compare** with a built-in example. Use **Import JSO
 **Overview** keeps the scores and the reason for the match in view. Expand **Supporting evidence** or choose **Detailed** to see the deeper evidence. Filters and demos, Automatic Code Compare, Code Evidence, and library tools open on demand. The library stays in this browser and is available from previous releases when you use the same browser profile and local address.
 
 **Setup Guide** remains available from the header and no longer interrupts startup. Choose **Analysis → Open demo report** to see a simulated sandbox run, or switch Analysis to **Expert** for static inspection. The tools are installed separately.
+
+## Folder layout
+
+| Folder | Contents |
+|---|---|
+| (root) | `start-maltrace.bat` (start here), this README, `CLAUDE.md` and `AGENTS.md` (for coding agents) |
+| `server/` | The local Node.js server (`server.mjs`) and its modules |
+| `web/` | The dashboard page (`index.html`) and every browser script |
+| `docs/` | Configuration, architecture, methodology, benchmark, demo guide, roadmap, verification notes, changelog and licenses |
+| `examples/` | Sample report JSON files to import |
+| `demo-testing/` | Benign executables and a step-by-step manual test guide |
+| `fixtures/` | Test and demo fixtures (benign PE files, synthetic reports, recordings) |
+| `ghidra/` | Ghidra scripts used for decompiling and function indexing |
+| `tests/`, `tools/` | Automated tests, and generators and benchmark runners |
 
 ## Demo Center and fixtures
 
@@ -29,7 +43,7 @@ Open **Compare → Demo Center** (`#demo-center`) for guided demonstrations. The
 - a genuine recording of benign programs;
 - inert intelligence (reserved `.example` domains, documentation IP ranges, fictitious `CVE-2099-*` IDs).
 
-Nothing runs malware or contacts the network. **DEMO.md** describes every fixture, its expected results, a presentation workflow and known limitations. `fixtures/pe/BUILD.md` explains how to rebuild the executables.
+Nothing runs malware or contacts the network. **docs/DEMO.md** describes every fixture, its expected results, a presentation workflow and known limitations. `fixtures/pe/BUILD.md` explains how to rebuild the executables.
 
 ## V44: threat intelligence and IOC correlation
 
@@ -66,7 +80,7 @@ Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting e
 - **Supporting evidence** adds a side-by-side table with availability for each evidence type, and an **Evidence inspector**. Select a finding to see what each report records for it: the excerpt, its source and timestamp, and an evidence class (observed, documented, inferred, synthetic or unavailable). The inspector also lists matching process records and timed events, code addresses, documented screenshots and references. It never invents a missing excerpt. **Export comparison (JSON)** includes the methodology, versions, hashes, evidence and limitations.
 - **Integrity:** every imported file records its SHA-256, file name, engine version and ATT&CK version. The original bytes are kept in this browser. **History → Download original** re-checks the hash before downloading.
 - **Benchmark results** (link in the Compare header, `#benchmark`) runs the engine on a labeled synthetic dataset in your browser. It shows precision, recall, F1, false positive rate, Top-1/Top-5 retrieval, a confusion matrix, the score distribution, timing and reproducibility, and exports them as JSON or CSV. These are synthetic results, not real-world accuracy.
-- Details: [METHODOLOGY.md](METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](BENCHMARK.md) (dataset, method and measured results).
+- Details: [METHODOLOGY.md](docs/METHODOLOGY.md) (how scores are computed) and [BENCHMARK.md](docs/BENCHMARK.md) (dataset, method and measured results).
 
 ## V40 at a glance
 
@@ -93,7 +107,7 @@ In **Settings → Processing Location**, choose **Remote CAPE-compatible server*
 
 ## Export unified reports
 
-Compare accepts legacy `maltrace/v1`, capa, and CAPE JSON. New exports keep the `maltrace/v1` envelope and add `schemaVersion: 2`, sample and analysis metadata, evidence classifications and references, ATT&CK mappings, and a MalTrace assessment. Select **My library → Print or save selected report as PDF** to open the browser print dialog. In **Expert Workbench**, **Save PE inspection report** creates a static report with the SHA-256 calculated locally. Runtime evidence remains unavailable for that report. See [Configuration](CONFIGURATION.md) for schema and connection details and [CHANGELOG](CHANGELOG.md) for the release summary.
+Compare accepts legacy `maltrace/v1`, capa, and CAPE JSON. New exports keep the `maltrace/v1` envelope and add `schemaVersion: 2`, sample and analysis metadata, evidence classifications and references, ATT&CK mappings, and a MalTrace assessment. Select **My library → Print or save selected report as PDF** to open the browser print dialog. In **Expert Workbench**, **Save PE inspection report** creates a static report with the SHA-256 calculated locally. Runtime evidence remains unavailable for that report. See [Configuration](docs/CONFIGURATION.md) for schema and connection details and [CHANGELOG](docs/CHANGELOG.md) for the release summary.
 
 ## CAPE screenshot gallery and Live VM (v37)
 
@@ -115,7 +129,7 @@ In the CMD window on the MalTrace laptop, configure your existing CAPE API URL a
 
 ```cmd
 set "MALTRACE_CAPE_LIVE=1"
-node server.mjs
+node server/server.mjs
 ```
 
 Check **Enable interactive CAPE console for this run**, then select **Analyze an EXE**. When CAPE reports that the task is running, **Open CAPE console** takes you to the console page for that task on the same CAPE origin. If required, sign into CAPE with an account authorized to access the task. MalTrace makes an interactive request only when the box is checked. Routine analysis and the screenshot gallery do not require interactive mode.
@@ -124,7 +138,7 @@ If your lab administrator already permits the console to be framed by `http://12
 
 ## Automatic Code Compare (v36)
 
-1. Start `node server.mjs`, open the local URL, and select **Compare → Automatic Code Compare → Open automatic compare demo**. The synthetic reference with similar code ranks first. The runtime-only reference is unscored, and the unrelated reference scores 0%.
+1. Start `node server/server.mjs`, open the local URL, and select **Compare → Automatic Code Compare → Open automatic compare demo**. The synthetic reference with similar code ranks first. The runtime-only reference is unscored, and the unrelated reference scores 0%.
 2. For real input, configure Ghidra via Setup Guide, then choose up to eight **Reference executables** and one **Sample executable**. Use known benign PE files for the first test. Indexes live in the current tab. Once references are indexed, selecting another sample automatically shows the ranked results and strongest matching assembly. Each file is sent to the loopback server for one static pass; files are not executed. The first index may take several minutes.
 3. Import a CAPA, CAPE or MalTrace JSON report containing the sample's exact SHA-256 to attach documented ATT&CK evidence. If a static finding explicitly cites an indexed function entry (for example, append ` · Function RVA: 0x1840` to a MalTrace finding's evidence), the panel shows the indexed function. Otherwise the evidence is shown at report level. Public ATT&CK profiles do not supply reference assembly.
 
@@ -249,7 +263,7 @@ MalTrace gives Ghidra and objdump an allowlisted environment that excludes the C
 
 Analysis Standard and Sandbox use a green glow, Analysis Expert uses red, and Compare and History use blue. Use the navigation bar to switch between them. Animation respects reduced-motion settings and pauses automatically in background tabs and when memory is low.
 
-Interface icons: [Phosphor Icons](https://phosphoricons.com/), Regular, core 2.1.1. The selected SVGs are bundled for offline use. See PHOSPHOR-LICENSE.txt.
+Interface icons: [Phosphor Icons](https://phosphoricons.com/), Regular, core 2.1.1. The selected SVGs are bundled for offline use. See docs/PHOSPHOR-LICENSE.txt.
 
 ## Reading an analysis report
 
@@ -263,7 +277,7 @@ Full report explorer browses every JSON field MalTrace received, including field
 
 ## Complex demo
 
-Choose Analyze → Open complex demo to load Aurora Case without CAPE or an executable. The packaged aurora-cape-demo.json contains the same synthetic report. Use Connections for the branching process tree, Expert details for evidence lists, and Full report explorer for all fields. The case uses reserved example addresses and .invalid names. No actual run or verdict is implied.
+Choose Analyze → Open complex demo to load Aurora Case without CAPE or an executable. The packaged examples/aurora-cape-demo.json contains the same synthetic report. Use Connections for the branching process tree, Expert details for evidence lists, and Full report explorer for all fields. The case uses reserved example addresses and .invalid names. No actual run or verdict is implied.
 
 Connections opens with a left-to-right process graph derived from reported parent PIDs. Select a node to inspect its parent and jump to the original JSON record. The Process list remains available as a text view. Run-level observations remain separate.
 

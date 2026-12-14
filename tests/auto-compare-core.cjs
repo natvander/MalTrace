@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const ready=import('../auto-match.mjs');
+const ready=import('../web/auto-match.mjs');
 const row=(i,text)=>({address:(4096+i).toString(16),text});
 const seq=s=>s.split('|').map((t,i)=>row(i,t));
 const a=seq('PUSH RBP|MOV RBP,RSP|MOV EAX,0x04|ADD EAX,0x02|CMP EAX,0x09|POP RBP|RET');

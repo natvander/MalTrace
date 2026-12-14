@@ -9,7 +9,7 @@ const packet={dst:'192.0.2.42',dport:443};
 const call=(ok)=>({api:'connect',status:ok,last_error:ok?0:10061,return_value:ok?'0x00000000':'0xffffffff',timestamp:'2026-01-01 10:00:00.015',arguments:{ip_address:'192.0.2.42',port:443}});
 const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior:{summary:{created_services:['QA Service']},processes:[{process_name:name,process_id:101,calls}]},network,...(impact?{signatures:[{name:'simulated_impact',description:'Claims critical encryption without verified evidence'}]}:{})});
 (async()=>{
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:''},stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:''},stdio:['ignore','pipe','inherit']});
  let browser;
  try{
   await new Promise((ok,no)=>{server.stdout.once('data',ok);server.once('exit',code=>no(Error('Server exited: '+code)))});

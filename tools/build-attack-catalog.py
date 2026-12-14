@@ -172,12 +172,12 @@ def main():
     def js(name, obj):
         return f'const {name} = {json.dumps(obj, ensure_ascii=True, separators=(",", ":"))};\n'
 
-    license_notice = ('// MITRE ATT&CK® STIX data. See MITRE-ATTACK-LICENSE.txt.\n'
+    license_notice = ('// MITRE ATT&CK® STIX data. See docs/MITRE-ATTACK-LICENSE.txt.\n'
                       '// © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.\n')
-    (ROOT / 'attack-catalog.js').write_text(license_notice +
+    (ROOT / 'web' / 'attack-catalog.js').write_text(license_notice +
         js('attackCatalogVersion', ent_meta['version']) + js('attackTechniqueCatalog', dict(sorted(names.items()))) +
         js('attackPublicProfiles', profiles), encoding='utf-8')
-    (ROOT / 'attack-reports.js').write_text(license_notice +
+    (ROOT / 'web' / 'attack-reports.js').write_text(license_notice +
         js('attackReportSources', {'Enterprise': ent_meta, 'ICS': ics_meta}) + js('attackProfileReports', reports), encoding='utf-8')
 
 if __name__ == '__main__':

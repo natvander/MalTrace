@@ -6,7 +6,7 @@ const {readFileSync,existsSync,readdirSync}=require('node:fs');
 const {join,resolve}=require('node:path');
 const {createHash}=require('node:crypto');
 const {execFileSync,spawnSync}=require('node:child_process');
-const root=resolve(__dirname,'..'),fx=require('../demo-fixtures.js'),engine=require('../compare-engine.js');
+const root=resolve(__dirname,'..'),fx=require('../web/demo-fixtures.js'),engine=require('../web/compare-engine.js');
 const files=fx.demoFixtureFiles();
 const walk=(o,fn,path='')=>{if(Array.isArray(o))o.forEach((v,i)=>walk(v,fn,path+'['+i+']'));else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))walk(v,fn,path+'.'+k);else fn(o,path)};
 

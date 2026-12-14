@@ -1,6 +1,6 @@
 # MalTrace configuration
 
-Start with `start-maltrace.bat` on Windows or `node server.mjs`. The dashboard defaults to `http://127.0.0.1:8765/`. `MALTRACE_PORT` changes the loopback port. Browser preferences and the report library are scoped to the browser profile and dashboard address. Keep the same address to retain your library after moving the application folder.
+Start with `start-maltrace.bat` on Windows or `node server/server.mjs`. The dashboard defaults to `http://127.0.0.1:8765/`. `MALTRACE_PORT` changes the loopback port. Browser preferences and the report library are scoped to the browser profile and dashboard address. Keep the same address to retain your library after moving the application folder.
 
 | Setting | Where to change it |
 |---|---|

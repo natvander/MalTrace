@@ -3,8 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {resolve}=require('node:path');
-const e=require('../compare-engine.js');
-const dataset=require('../benchmark-dataset.js');
+const e=require('../web/compare-engine.js');
+const dataset=require('../web/benchmark-dataset.js');
 
 const f=(source,id)=>({source,id,label:id,evidence:'Synthetic test evidence '+id});
 const rep=(name,list,extra={})=>({name,findings:list.map(([s,id])=>f(s,id)),...extra});
@@ -87,7 +87,7 @@ test('benchmark is reproducible and internally consistent on the synthetic datas
  assert.ok(r.top5.hits>=r.top1.hits);
 });
 test('dataset generator is deterministic',()=>{
- const root=resolve(__dirname,'..'),read=()=>require('node:fs').readFileSync(resolve(root,'benchmark-dataset.js'),'utf8').replace(/\r\n/g,'\n'),before=read();
+ const root=resolve(__dirname,'..'),read=()=>require('node:fs').readFileSync(resolve(root,'web','benchmark-dataset.js'),'utf8').replace(/\r\n/g,'\n'),before=read();
  execFileSync(process.execPath,[resolve(root,'tools/build-benchmark-dataset.mjs')]);
  assert.equal(read(),before,'line endings aside, regeneration must be byte-identical');
  assert.ok(dataset.reports.every(x=>x.report.synthetic===true));

@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
 (async()=>{
  const port=process.env.MT_TEST_PORT||'18770';
  const base='http://127.0.0.1:'+port;
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{
    env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:''},
    stdio:['ignore','pipe','inherit']
  });

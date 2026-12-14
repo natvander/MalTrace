@@ -8,8 +8,8 @@ if not "%~2"=="" goto usage
 set "pushedDir="
 pushd "%~dp0" || goto missingDirectory
 set "pushedDir=1"
-if not exist "server.mjs" goto missingServer
-if exist "server.mjs\" goto missingServer
+if not exist "server\server.mjs" goto missingServer
+if exist "server\server.mjs\" goto missingServer
 
 rem Search PATH, not the current directory or CMD's other executable extensions.
 set "nodeExe="
@@ -86,7 +86,7 @@ if defined checkOnly (
 
 echo Starting MalTrace. Open the local URL printed by the server. Press Ctrl+C to stop.
 set "ERRORLEVEL="
-"!nodeExe!" server.mjs
+"!nodeExe!" server\server.mjs
 set "rc=!errorlevel!"
 if "!rc!"=="0" goto finish
 >&2 echo ERROR: MalTrace server exited with code !rc!. See the Node.js output above.
@@ -96,7 +96,7 @@ goto fail
 >&2 echo ERROR: Could not open the MalTrace folder: "%~dp0"
 goto startupError
 :missingServer
->&2 echo ERROR: server.mjs is missing. Extract the full MalTrace ZIP before starting.
+>&2 echo ERROR: server\server.mjs is missing. Extract the full MalTrace ZIP before starting.
 goto startupError
 :missingNode
 >&2 echo ERROR: node.exe was not found on PATH. Install Node.js 22.2 or newer and reopen CMD.

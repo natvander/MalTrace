@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {deflateRawSync,crc32}=require('node:zlib');
-const ready=import('../sandbox-artifacts.mjs');
+const ready=import('../server/sandbox-artifacts.mjs');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+WfioAAAAASUVORK5CYII=','base64');
 function zip(files){
  const local=[],central=[];let offset=0,total=0;

@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const {chromium}=require('playwright');
 (async()=>{
  const port=process.env.MT_TEST_PORT||'18780',url='http://127.0.0.1:'+port,width=Number(process.env.MT_TEST_WIDTH||1280);
- const server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:''},stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env:{...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:''},stdio:['ignore','pipe','inherit']});
  let browser;
  try{
   await new Promise((ok,fail)=>{server.stdout.once('data',ok);server.once('error',fail);server.once('exit',c=>fail(Error('Server exit '+c)))});

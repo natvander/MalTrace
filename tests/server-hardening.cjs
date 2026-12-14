@@ -9,7 +9,7 @@ const {delimiter,dirname,join,resolve}=require('node:path');
 const test=require('node:test');
 const {setTimeout:delay}=require('node:timers/promises');
 
-const entry=resolve(__dirname,'../server.mjs');
+const entry=resolve(__dirname,'../server/server.mjs');
 const token='synthetic_cape_test_token_only';
 const local='127.0.0.1';
 const win=process.platform==='win32';

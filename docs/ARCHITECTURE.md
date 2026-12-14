@@ -1,6 +1,6 @@
 # MalTrace architecture (V44)
 
-MalTrace is a local, single-user web application. A Node.js server (`server.mjs`) listens only on `127.0.0.1` and serves one HTML page plus plain browser scripts. There is no build step and no npm dependency at run time.
+MalTrace is a local, single-user web application. A Node.js server (`server/server.mjs`) listens only on `127.0.0.1` and serves one HTML page plus plain browser scripts from `web/` (served at `/<name>`, without the folder prefix). Server-only modules live in `server/`; modules shared with the browser (`auto-match.mjs`, `compare-engine.js`, `demo-fixtures.js`) live in `web/`. Docs are in `docs/`. There is no build step and no npm dependency at run time.
 
 ## Processes and trust boundaries
 

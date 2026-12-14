@@ -15,6 +15,13 @@
   - Without both indexes it says "Code index unavailable", which is not evidence that the code differs.
 - **Connections:** the process graph no longer stops at 60 process records. **Show next N processes** pages through the rest, and the partial-view notice stays until every record is shown.
 - `ROADMAP.md` refreshed: the V40 Function Explorer and Automatic Code Compare are marked done.
+- **Repository layout:** files are grouped into folders. `start-maltrace.bat`, `README.md`, `CLAUDE.md` and `AGENTS.md` stay at the root.
+  - `server/`: `server.mjs` and the server-only modules.
+  - `web/`: `index.html`, every browser script and `web/demo/`. URLs are unchanged, so scripts are still served at `/<name>`.
+  - `docs/`: all documentation, the changelog and the licenses.
+  - `examples/`: now also holds `aurora-cape-demo.json`.
+  - The launcher, tests, tools and the ATT&CK generator use the new paths. The empty `.dist/` folder was removed.
+  - No file was deleted: every moved file is still used by the server, the page, a test, a tool or the docs.
 
 ## Demo & Validation Suite 2.0 (on V44)
 

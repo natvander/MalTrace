@@ -26,17 +26,18 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 - **Ports:** each agent uses its own server and test ports. Pick from the block assigned to your row (for example agent 1 uses 21000–21099, agent 2 uses 21100–21199) via `MALTRACE_PORT` and `MT_TEST_PORT`. Several test files hard-code default ports, so always set `MT_TEST_PORT` explicitly.
 - **State:** set `MALTRACE_DATA_DIR` to your own temporary directory. Never point at the default `~/.maltrace-v39` while another agent or the user's server is running.
-- **Hot files:** `index.html` (one ~330 KB file), `server.mjs` and `compare-ui.js` are edited by most features. Only one agent at a time should claim each of them. Use small, exact edits, never full rewrites.
-- **Generated files:** `attack-catalog.js` and `attack-reports.js` come from `tools/build-attack-catalog.py`. Don't hand-edit them.
-- **Release docs:** only the agent finishing a release updates `CHANGELOG.md` / `VERIFICATION.md`. Other agents record their results in the log below.
+- **Hot files:** `web/index.html` (one ~330 KB file), `server/server.mjs` and `web/compare-ui.js` are edited by most features. Only one agent at a time should claim each of them. Use small, exact edits, never full rewrites.
+- **Generated files:** `web/attack-catalog.js` and `web/attack-reports.js` come from `tools/build-attack-catalog.py`, `web/benchmark-dataset.js` from `tools/build-benchmark-dataset.mjs`, and `fixtures/demo/` from `tools/build-demo-fixtures.mjs`. Don't hand-edit them.
+- **Release docs:** only the agent finishing a release updates `docs/CHANGELOG.md` / `docs/VERIFICATION.md`. Other agents record their results in the log below.
 
 ## Current state
 
-- Release on `main`: **V44 + Demo & Validation Suite 2.0**, merged 2026-12-14. **V45** (reusable code indexes, process-graph paging, `demo-testing/`) is on branch `claude-codeindex`, not merged yet. Tags `v41`–`v44`. Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `DEMO.md`. See `CHANGELOG.md`, `ARCHITECTURE.md`, `METHODOLOGY.md`, `BENCHMARK.md`. Landing page: Compare. New work branches from `main`.
-- Last full verification (V40, `VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
-- Open roadmap items (`ROADMAP.md`):
-  - Expert Workbench: Analyze Binary and a searchable Function Explorer; open assembly/pseudocode from a function row.
-  - Compare: binary-derived static comparison using reusable indexes; evaluate automatic sequence alignment; validate severity rules on real CAPE reports.
+- Release on `main`: **V44 + Demo & Validation Suite 2.0**, merged 2026-12-14. **V45** (reusable code indexes, process-graph paging, `demo-testing/`) is on branch `claude-codeindex`, not merged yet. Tags `v41`–`v44`. Demo Center (`#demo-center`), fixtures in `fixtures/`, guide in `docs/DEMO.md`. See `docs/` (CHANGELOG, ARCHITECTURE, METHODOLOGY, BENCHMARK). Landing page: Compare. New work branches from `main`.
+- Last full verification (V40, `docs/VERIFICATION.md`): 18 suites passed at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS or real Ghidra/CAPA run.
+- Open roadmap items (`docs/ROADMAP.md`):
+  - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
+  - Compare: evaluate automatic sequence alignment.
+  - Needs real data: validate severity rules and live CAPE/Ghidra on real reports.
 
 ## Active work
 
@@ -58,6 +59,15 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-14 — claude-tidy — repository layout
+- Changed: files are grouped into `server/` (server.mjs and its modules), `web/` (index.html, browser scripts, `web/demo/`), `docs/` (all docs, changelog, licenses) and `examples/` (now also holds `aurora-cape-demo.json`). `start-maltrace.bat`, README, CLAUDE.md and AGENTS.md stay at the root. The empty `.dist/` folder was removed; no used file was deleted. Paths were updated in the server (`appRoot`/`webRoot`), the launcher, every test, the tools, the ATT&CK generator and the docs. URLs are unchanged.
+- Tests:
+  - node:test 42/42; benchmark unchanged.
+  - All 25 browser suites at 1280 → 25/25.
+  - `start-maltrace.bat --check` resolves Node, Ghidra, JDK and objdump.
+  - A live server served all script and asset URLs with HTTP 200.
+- Not verified: the 830/390 runs were stopped early to start the UI redesign. The redesign branch reruns every width.
 
 ### 2026-12-14 — claude-codeindex — V45 tidy-up and reusable code indexes
 - Changed:

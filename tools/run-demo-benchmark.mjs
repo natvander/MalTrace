@@ -4,7 +4,7 @@
 // Usage: node tools/run-demo-benchmark.mjs [--runs 3] [--threshold 0.5] [--json]
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const engine=require('../compare-engine.js'),{demoBenchmark}=require('../demo-fixtures.js');
+const engine=require('../web/compare-engine.js'),{demoBenchmark}=require('../web/demo-fixtures.js');
 export function evaluateDemoBenchmark({threshold=0.5,runs=3}={}){
  const corpus=demoBenchmark(),main={version:corpus.version,reports:corpus.reports.filter(r=>r.role!=='ambiguous')};
  const results=[];for(let i=0;i<runs;i++)results.push(engine.runBenchmark(main,{threshold,now:()=>performance.now()}));

@@ -43,7 +43,7 @@ writeFileSync(a[i+2],['OK','F|1000|0|0|'+enc('test_worker'),...code.map((x,n)=>'
   const env={...process.env,MALTRACE_PORT:port,MALTRACE_CAPE_URL:'',MALTRACE_CAPE_TOKEN:'',MALTRACE_GHIDRA_HEADLESS:fake,MALTRACE_DATA_DIR:join(workspace,'data')};
   for(const key of Object.keys(env))if(key.toUpperCase()==='PATH')delete env[key];
   env.PATH=[dirname(process.execPath),process.env.PATH].filter(Boolean).join(delimiter);
-  server=spawn(process.execPath,[resolve(__dirname,'../server.mjs')],{env,stdio:['ignore','pipe','inherit']});
+  server=spawn(process.execPath,[resolve(__dirname,'../server/server.mjs')],{env,stdio:['ignore','pipe','inherit']});
   closed=once(server,'close');
   await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Server startup failed')})]);
   browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});

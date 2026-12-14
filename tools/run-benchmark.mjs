@@ -3,8 +3,8 @@
 import {createRequire} from 'node:module';
 import {performance} from 'node:perf_hooks';
 const require=createRequire(import.meta.url);
-const engine=require('../compare-engine.js');
-const dataset=require('../benchmark-dataset.js');
+const engine=require('../web/compare-engine.js');
+const dataset=require('../web/benchmark-dataset.js');
 const arg=(name,fallback)=>{const i=process.argv.indexOf(name);return i>0?Number(process.argv[i+1]):fallback};
 const runs=arg('--runs',3),threshold=arg('--threshold',0.5);
 const reports=dataset.reports.map(x=>({...x.report,id:x.id,label:x.label}));
