@@ -63,6 +63,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-stability — V51 consolidation RC
+- Fetched `origin`. `v50`/`origin/claude-yara` (`cca1353`) contains all other feature lines, including both V45–V48 histories. The only commit unique to `origin/main` was `82213a1` (completed reorganization claim); merged its ancestry on the candidate and retained the completed state of the board. The stale V48 footer now identifies the V51 RC.
+- QA: 51/51 node tests and benchmark `d0228744` in each of three runs. All 29 browser suites and the real objdump fixture suite passed at 1280/830/390. Official YARA-X 1.25.0 (archive SHA-256 checked) returned correct metadata and pattern matches for all five benign PE files through `/api/yara` in all three runs.
+- Reversible checkpoint: `v51-rc`. Live CAPE/CAPA and remote HTTPS were not exercised; no branch was removed.
+
 ### 2026-12-14 — claude-yara — V50 YARA evidence and Assembly + C code view
 - Changed:
   - YARA: new `server/yara.mjs` (rule checks, private temp copies, YARA / YARA-X output parsing, bounds) and `POST /api/yara` in `server/server.mjs` through the job queue and cache; `yara` tool detection (`yr`, `yara64`, `yara`, `MALTRACE_YARA`) in `server/local-services.mjs`.
