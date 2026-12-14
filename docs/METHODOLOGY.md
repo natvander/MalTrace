@@ -1,6 +1,8 @@
-# Comparison methodology (engine 1.0.0)
+# Comparison methodology (engine 1.1.0)
 
-This document describes how MalTrace Compare scores two reports and how V41 explains that score. The engine lives in `compare-engine.js`. V41 moved it out of `index.html` without changing the calculation, so scores match V40. Any change to `compare()` scoring must bump `compareEngineVersion`.
+This document describes how MalTrace Compare scores two reports and how it explains that score. The engine lives in `compare-engine.js`. Any change to `compare()` scoring must bump `compareEngineVersion`.
+
+V57 introduced engine **1.1.0**. The previous engine, **1.0.0** (V35–V56), is kept unchanged as `compareBaseline()` so that every benchmark run measures the current engine against a reproducible baseline (see BENCHMARK.md). On any pair of reports in which no finding names a parent ATT&CK technique on one side and one of its sub-techniques on the other, 1.1.0 and 1.0.0 give identical scores.
 
 ## What is scored
 
@@ -10,11 +12,29 @@ For a sample report Q, a reference report R and a reference pool of N reports:
 
 1. **Comparable types.** Only evidence types present in both Q and R count toward the score. A type present on one side only is reported as "Not scored" and does not lower the result.
 2. **Rarity weight.** Each key k has weight `w(k) = 1 + ln((N + 1) / (n(k) + 1))`, where `n(k)` is the number of pool reports that contain k. Rare findings count more than common ones.
-3. **Similarity** = sum of `w` over shared keys / sum of `w` over all comparable keys on either side. When every comparable key matches, the result is exactly 100%.
-4. **Not comparable.** If either report has no findings under the current filter, or no evidence type is present on both sides, the result is "Not comparable" instead of 0%. A 0% result means both reports have comparable evidence and none of it matches.
-5. **Count method.** The "Shared finding count" ranking method ranks by the number of shared keys instead.
+3. **Exact matches.** The same key in both reports.
+4. **Granularity matches (1.1.0).** Different sandboxes and report writers name the same ATT&CK technique at different levels of detail: one writes T1059, another T1059.001. When a comparable finding in Q and one in R have no exact match, are in the same evidence type, and one is the parent technique of the other, they are paired one to one (deterministically, in key order). A pair counts as **one** comparable item with weight `m = (w(a) + w(b)) / 2` and earns **half** credit (`granularityCredit = 0.5`). Two different sub-techniques of the same parent (T1059.001 and T1059.003) are **not** paired: they are different techniques.
+5. **Similarity** = (Σ w over exact matches + 0.5 · Σ m over granularity pairs) / (Σ w over every comparable unpaired key on either side + Σ m over pairs). When every comparable key matches exactly, the result is exactly 100%. Without granularity pairs this is the 1.0.0 formula.
+6. **Not comparable.** If either report has no findings under the current filter, or no evidence type is present on both sides, the result is "Not comparable" instead of 0%. A 0% result means both reports have comparable evidence and none of it matches.
+7. **Count method.** The "Shared finding count" ranking method ranks by the number of exact shared keys.
+
+**Why half credit, and why 0.5.** A granularity pair is evidence that both reports name related ATT&CK entries, not that they recorded the same behavior, so it must count for less than an exact match. On the synthetic drift dataset a credit of 0.75 scored slightly higher than 0.5 (best F1 80.4% vs 79.6% at 30% drift), but both datasets were built by us alongside the engine; 0.5 was kept as the more conservative choice rather than tuned to synthetic data. Per-evidence-type balancing (averaging static and behavioral scores) was also evaluated and rejected: it moved F1 by less than one point in either direction and made the score harder to explain.
+
+**Overlap of the smaller report** (shown beside similarity, never used for ranking): the matched weight divided by the smaller side's comparable weight. It answers "how much of the less complete report appears in the other?" When one report recorded far fewer findings (for example missing telemetry), similarity drops because of one-sided findings while this overlap can stay high; the Match summary says so explicitly.
 
 The **Evidence filter** (all, static only, behavioral only) restricts the findings before any of these steps.
+
+## Explaining a result (V57)
+
+Every report comparison shows, before the detailed explanation, a **Match summary**:
+
+- **Shared findings**: exact matches, then granularity pairs labelled "Related level".
+- **Significant differences**: the heaviest comparable findings recorded on one side only (they lower the score most), with their weights.
+- **Related MITRE ATT&CK techniques**: technique IDs of exact and granularity matches, linked to MITRE and labelled as textual matches.
+- **Defensive recommendations**: for those techniques, the bundled ATT&CK detection strategies and mitigations (and MalTrace response notes where they exist), loaded on demand from `attack-library.js`; nothing is fetched. They describe the technique, not a confirmed incident.
+- **What the evidence supports** and **What it cannot establish**: deterministic statements from `comparisonConclusions()` (shared findings, granularity pairs, a high overlap of the smaller report, shared context categories; versus family or author attribution, identical behavior, evidence types available on one side only, categories neither report records, a low-confidence score and synthetic data).
+
+The evidence coverage, comparison confidence and overlap metrics stay in the assessment tiles above the summary and are not repeated in it. The ranking list shows, for each reference, the shared and related counts and the evidence coverage (`coverage both/either`). Rankings are deterministic: equal scores are ordered by report name.
 
 ## What is shown but not scored
 
@@ -34,7 +54,8 @@ The scored categories (static and imported behavioral findings) are computed sep
 `similarityReasons()` lists:
 
 - up to three shared findings that **raise** the score (highest weight first);
-- up to three comparable findings that appear on one side only and **lower** it;
+- up to three granularity pairs that earn **half credit** (engine 1.1.0), labelled as related identifiers, not verified identical behavior;
+- up to three comparable findings that appear on one side only and **lower** it (findings in a granularity pair are not listed here);
 - a count of findings that are **not scored** because their evidence type is on one side only.
 
 ## Measures kept separate
@@ -42,6 +63,7 @@ The scored categories (static and imported behavioral findings) are computed sep
 | Measure | Meaning | Source |
 |---|---|---|
 | Similarity | Weighted overlap of findings, defined above. It is not a probability and not a family attribution. | `compare()` |
+| Overlap of the smaller report (V57) | Matched weight over the smaller side's comparable weight. Never ranks. | `compare()` (`containment`) |
 | Evidence coverage | Evidence types present on both reports, out of those present on either. | `evidenceCoverage()` |
 | Comparison confidence | A stated rule over coverage and the number of comparable findings: High, Medium, Low or Not comparable. | `comparisonConfidence()` |
 | Severity | Impact rules or an analyst rating, per report. | `assess()` |
@@ -64,6 +86,22 @@ Benign fixtures, real Ghidra 12.1.3 (same-architecture pairs):
 | x64 debug × x64 release (same source) | 0.399 · 13 pairs | 0.237 · 5 pairs | Remaining pairs include `printf`/`vfprintf` wrappers and Ghidra `.text` stubs. |
 | x64 debug × GUI x64 (different program) | 0.304 · 11 pairs | 0.187 · 4 pairs | |
 | x64 release × GUI x64 (different program, both stripped) | 0.532 · 11 pairs | 0.532 · 11 pairs, 11 unnamed | Runtime only; now flagged as unnamed pairs. |
+
+### Code similarity: instruction normalization review (V57)
+
+V57 tested whether wider operand normalization would separate related from unrelated code better: all register sizes (8/16/32/64-bit and vector registers) mapped to size classes, and stack displacements and absolute addresses replaced by placeholders. Real Ghidra 12.1.3 indexes of 12 benign binaries (the five `fixtures/pe` builds and seven local `TESTCASE(TEMPORARY)` builds: one program in debug, release and a constant-changed variant, x64 and x86, a GUI and a loader) were compared in 5 related and 9 unrelated pairs.
+
+| Pair | Relation | Score (all three variants) |
+|---|---|---|
+| toolkit x64 debug × toolkit v2 x64 debug | constants changed | 1.000 · 20 pairs |
+| toolkit x64 debug × toolkit x64 release | same source, `-O2 -s` | 0.287 · 6 pairs |
+| toolkit x86 debug × toolkit x86 release | same source, `-O2 -s` | 0.048 · 2 pairs |
+| fixture x64 debug × release | same source | 0.237 · 5 pairs |
+| fixture x86 debug × release | same source | 0.050 · 2 pairs |
+| unrelated debug builds (5 pairs) | different programs, same toolchain | 0.118–0.237 |
+| tc GUI × fixture GUI, toolkit release × fixture release / GUI | different programs, both stripped | 0.425–0.572, every pair unnamed |
+
+Every pair scored the same under all three normalizations: the functions that align are already textually identical, and optimized builds differ in structure (inlining, register allocation, instruction selection), not in operand spelling. The normalization was therefore **not changed**. The measurements locate the real limits instead: optimized versus debug builds of the same source barely align, and stripped binaries align through unnamed runtime code (flagged as unnamed pairs, still the highest unrelated scores). The function index also stops at 72 functions per file, so larger programs are only partly covered. These remain on the roadmap.
 
 ## Evidence classes in the inspector
 
@@ -111,7 +149,7 @@ Saved screenshots keep their image SHA-256, capture time and source fields when 
 
 - Weights depend on the reference pool, so adding or removing reports changes scores.
 - Findings that were not observed are not the same as absent behavior, so low overlap can reflect missing telemetry.
-- Finding IDs must match exactly. Two reports that describe the same behavior under different IDs do not match.
+- Finding IDs must match exactly, except for the ATT&CK parent and sub-technique pairs above. Two reports that describe the same behavior under different IDs do not match.
 
 ## YARA rule matches (V50)
 

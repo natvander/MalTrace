@@ -24,7 +24,7 @@ function similarityExplainPanel(query,row,pool,mode,method){
  const refs=pool.map(x=>x.r);
  const overall=row.score===null?'Not comparable':method==='count'?row.score+' shared':pct(row.score);
  const head=el('p','explain-score');head.append(el('strong','mono',overall),document.createTextNode(row.score===null?' · no evidence type has findings on both reports.':
-   ' overall similarity · '+row.common.length+' shared of '+row.comparable+' comparable '+(row.comparable===1?'finding':'findings')+' · reference pool of '+pool.length));
+   ' overall similarity · '+row.common.length+' shared'+(row.related?.length?' and '+row.related.length+' related':'')+' of '+row.comparable+' comparable '+(row.comparable===1?'finding':'findings')+' · reference pool of '+pool.length+(row.containment!=null?' · overlap of the smaller report '+pct(row.containment):'')));
  box.append(head,el('p','muted','Similarity describes overlapping findings. It is not a probability, does not identify a malware family, and is separate from severity.'));
  // Category breakdown: one bar per evidence category, single hue, value labels in text ink.
  const cats=similarityBreakdown(query,row.r,refs,mode);
@@ -44,13 +44,14 @@ function similarityExplainPanel(query,row,pool,mode,method){
  box.append(chart,el('p','muted','Scored categories use the same rarity weights as the overall score, computed per evidence type. Context categories use plain set overlap (Jaccard) and never change the score or ranking.'));
  // Reasons.
  const reasons=el('ul','explain-reasons');
- for(const r of similarityReasons(row)){const li=el('li','reason-'+r.effect);li.append(el('strong','',({raises:'Raises',lowers:'Lowers',excluded:'Not scored',none:'Result'})[r.effect]+': '),document.createTextNode(r.text));reasons.append(li)}
+ for(const r of similarityReasons(row)){const li=el('li','reason-'+r.effect);li.append(el('strong','',({raises:'Raises',related:'Half credit',lowers:'Lowers',excluded:'Not scored',none:'Result'})[r.effect]+': '),document.createTextNode(r.text));reasons.append(li)}
  box.append(cmpHeading('Reasons'),reasons);
  // Progressive disclosure: shared, unique, methodology.
  const listDetails=(title,items,fmt)=>{const d=el('section','explain-more flat-section');d.append(el('h4','section-title',title+' ('+items.length+')'));
    const ul=el('ul');items.slice(0,40).forEach(x=>ul.append(el('li','',fmt(x))));if(items.length>40)ul.append(el('li','muted',(items.length-40)+' more in the side-by-side table.'));
    if(!items.length)ul.append(el('li','muted','None.'));d.append(ul);return d};
  box.append(listDetails('Shared findings',row.common,c=>xKind(c.a)+' · '+c.a.label+' · weight '+c.weight.toFixed(2)),
+   ...(row.related?.length?[listDetails('Related ATT&CK granularity (half credit)',row.related,x=>xKind(x.a)+' · '+x.a.label+' ('+xName(query)+') ↔ '+x.b.label+' ('+xName(row.r)+') · weight '+x.weight.toFixed(2))]:[]),
    listDetails('Only in '+xName(query),row.queryOnly,f=>xKind(f)+' · '+f.label),
    listDetails('Only in '+xName(row.r),row.refOnly,f=>xKind(f)+' · '+f.label));
  const m=el('details','explain-more');m.append(el('summary','','Scoring methodology · engine '+compareMethodology.version));
@@ -59,6 +60,67 @@ function similarityExplainPanel(query,row,pool,mode,method){
  m.append(el('p','',compareMethodology.summary),steps,el('p','muted',compareMethodology.notScored),caveats,
    el('p','muted','Current ranking method: '+(method==='count'?'shared finding count':'weighted overlap')+'. Evidence filter: '+({all:'all evidence',static:'static only',dynamic:'behavioral only'})[mode]+'. Reference database: '+xRefVersion()+'.'));
  box.append(m);
+ return box;
+}
+
+// V57 Match summary: result first. Shared findings, the differences that lower the score most, the ATT&CK techniques
+// involved, bundled defensive guidance for them, and what the evidence supports or cannot establish. Metrics stay in the
+// assessment tiles above; nothing here changes a score.
+function matchSummaryPanel(query,row,pool,mode,method,measures){
+ const box=el('section','compare-block match-summary');box.id='match-summary';box.setAttribute('aria-label','Match summary');
+ box.append(cmpHeading('Match summary'));
+ const grid=el('div','ms-grid');
+ const col=(title,cls)=>{const c=el('section','ms-col'+(cls?' '+cls:''));c.append(el('h4','section-title',title));grid.append(c);return c};
+ const list=(c,items,empty)=>{const ul=el('ul','ms-list');if(!items.length)ul.append(el('li','muted',empty));items.forEach(x=>ul.append(x));c.append(ul);return ul};
+ const li=(...parts)=>{const x=el('li');x.append(...parts.map(p=>typeof p==='string'?document.createTextNode(p):p));return x};
+ // Shared (exact) and related (granularity) findings.
+ const shared=col('Shared findings');
+ list(shared,[...row.common.slice(0,5).map(c=>li(el('span','ms-kind',xKind(c.a)),' '+c.a.label)),
+   ...(row.related||[]).slice(0,3).map(x=>li(el('span','ms-kind ms-related','Related level'),' '+x.a.label+' ↔ '+x.b.label))],
+   row.score===null?'Not comparable under this filter.':'No finding is recorded by both reports.');
+ if(row.common.length>5)shared.append(el('p','muted',(row.common.length-5)+' more in Why this similarity result.'));
+ // Significant differences: heaviest one-sided comparable findings.
+ const diff=col('Significant differences');
+ list(diff,(row.differences||[]).slice(0,5).map(d=>li(el('span','ms-kind','Only in '+(d.side==='query'?xName(query):xName(row.r))),' '+d.f.label+' · weight '+d.weight.toFixed(2))),
+   'No comparable finding is recorded on one side only.');
+ // ATT&CK techniques involved: exact shared and granularity pairs.
+ const ids=[...new Set([...row.common.map(c=>c.a.id),...(row.related||[]).flatMap(x=>[x.a.id,x.b.id])].filter(id=>/^attack-t\d{4}/i.test(id)).map(id=>id.slice(7).toLowerCase()))];
+ const tech=col('Related MITRE ATT&CK techniques');
+ const chips=el('p','ms-techniques');
+ for(const id of ids.slice(0,12)){const name=typeof attackTechniqueCatalog!=='undefined'&&attackTechniqueCatalog[id];const a=attackTechniqueLink(id);if(name)a.title=name;chips.append(a,' ')}
+ if(!ids.length)chips.append(el('span','muted','No ATT&CK technique is shared or related between these reports.'));
+ tech.append(chips);
+ if(ids.length)tech.append(el('p','muted','Technique IDs as written in the reports. A shared ID is a textual match, not verified identical behavior.'));
+ // Defensive recommendations from bundled sources only: MalTrace response notes and ATT&CK detections and mitigations.
+ const rec=col('Defensive recommendations','ms-wide');
+ const recList=list(rec,[],ids.length?'Loading bundled ATT&CK guidance…':'No shared technique to base a recommendation on. Review each report\'s findings separately.');
+ if(ids.length){
+   const fill=()=>{
+     const items=[];
+     for(const id of ids){
+       const code=id.toUpperCase(),lib=typeof techniqueLibrary==='function'?techniqueLibrary(code):null,local=typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id)?responseGuidance[id]:null;
+       if(!lib&&!local)continue;
+       const x=el('li');x.append(attackTechniqueLink(id),' '+(lib?.name||local?.[0]||''));
+       if(local)x.append(el('p','ms-guidance','Respond: '+local[2]));
+       if(lib?.detection?.length)x.append(el('p','ms-guidance','Detect: '+lib.detection.slice(0,2).map(d=>d[1]).join('; ')+(lib.detection.length>2?'; …':'')));
+       if(lib?.mitigations?.length)x.append(el('p','ms-guidance','Mitigate: '+lib.mitigations.slice(0,3).map(m=>m[0]+' '+m[1]).join('; ')+(lib.mitigations.length>3?'; …':'')));
+       items.push(x);if(items.length>=4)break;
+     }
+     recList.replaceChildren(...(items.length?items:[el('li','muted','The bundled ATT&CK data has no detection or mitigation entry for these techniques.')]));
+     rec.querySelector('.ms-source')?.remove();
+     rec.append(el('p','muted ms-source','Source: bundled MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'')+' detections and mitigations'+(ids.some(id=>typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id))?' and MalTrace response notes':'')+'. Guidance applies to the techniques, not to a confirmed incident.'));
+   };
+   if(typeof loadAttackLibrary==='function')loadAttackLibrary().then(fill);else fill();
+ }
+ // What the evidence supports and what it cannot establish.
+ const breakdown=similarityBreakdown(query,row.r,pool.map(x=>x.r),mode);
+ const c=comparisonConclusions(row,measures.coverage,measures.confidence.level,breakdown,{synthetic:!!(query.demo||query.synthetic||row.r.demo||row.r.synthetic)});
+ list(col('What the evidence supports','ms-supports'),c.supported.map(t=>li(t)),'Nothing beyond the score.');
+ list(col('What it cannot establish','ms-limits'),c.notEstablished.map(t=>li(t)),'');
+ box.append(grid);
+ const more=el('p','muted');const a=el('a','','Why this similarity result');a.href='#similarity-explanation';
+ a.onclick=e=>{const t=document.getElementById('similarity-explanation');if(t){e.preventDefault();t.scrollIntoView({block:'start'});t.querySelector('h3,h2,h4')?.focus?.()}};
+ more.append('Scoring details, reasons and every finding: ',a,'.');box.append(more);
  return box;
 }
 

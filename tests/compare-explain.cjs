@@ -48,7 +48,7 @@ const {chromium}=require('playwright');
   assert.match(await bars.nth(3).textContent(),/Network observations\s*Context only\s*100%/);
   assert.match(await bars.nth(4).textContent(),/Process names.*Not comparable · sample only/);
   assert.match(text,/Raises: Shared/);assert.match(text,/Lowers: Unmatched/);
-  await x.getByText('Scoring methodology · engine 1.0.0').click();
+  await x.getByText('Scoring methodology · engine 1.1.0').click();
   await x.getByText(/w = 1 \+ ln\(\(N \+ 1\) \/ \(n \+ 1\)\)/).waitFor();
   // Supporting evidence (progressive disclosure).
   await p.getByText('Supporting evidence',{exact:true}).click();
@@ -72,7 +72,7 @@ const {chromium}=require('playwright');
   // Export comparison.
   const [dl]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Export comparison (JSON)'}).click()]);
   const out=JSON.parse(readFileSync(await dl.path(),'utf8'));
-  assert.equal(out.schema,'maltrace/comparison-v1');assert.equal(out.engine.version,'1.0.0');
+  assert.equal(out.schema,'maltrace/comparison-v1');assert.equal(out.engine.version,'1.1.0');
   assert.equal(out.sample.integrity.reportSha256,sha);assert.equal(out.result.sharedCount,2);assert.equal(out.result.comparableCount,5);
   assert.match(out.result.scoreMeaning,/not a probability/);assert.ok(out.limitations.length>=4);
   assert.equal(out.findings.shared.length,2);assert.equal(out.findings.shared[0].sample.evidenceClass,'documented');
@@ -80,7 +80,7 @@ const {chromium}=require('playwright');
   // History: integrity line and verified original download, after a reload.
   await p.goto(base+'/#history');await p.reload();
   const row=p.locator('#history-list li').filter({hasText:'Fixture sample'});
-  assert.match(await row.textContent(),new RegExp('Report file SHA-256 '+sha.slice(0,16)+'… · engine 1.0.0 · MITRE ATT&CK'));
+  assert.match(await row.textContent(),new RegExp('Report file SHA-256 '+sha.slice(0,16)+'… · engine 1.1.0 · MITRE ATT&CK'));
   const [orig]=await Promise.all([p.waitForEvent('download'),row.getByRole('button',{name:'Download original'}).click()]);
   assert.equal(orig.suggestedFilename(),'sample.json');
   assert.equal(createHash('sha256').update(readFileSync(await orig.path())).digest('hex'),sha);

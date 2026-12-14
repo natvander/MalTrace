@@ -38,7 +38,7 @@ const dataset=require('../web/benchmark-dataset.js');
   assert.match(await p.locator('.bm-tile').filter({hasText:'Reproducibility'}).textContent(),new RegExp('fingerprint '+expected.fingerprint));
   const m=expected.matrix;
   assert.match(await p.locator('table.bm-matrix').first().textContent(),new RegExp(m.tp+' true positive\\s*'+m.fn+' false negative.*'+m.fp+' false positive\\s*'+m.tn+' true negative','s'));
-  assert.match(await p.locator('#benchmark-root').textContent(),/Measured in this browser on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC · engine 1\.0\.0 · dataset synthetic-v41-1/);
+  assert.match(await p.locator('#benchmark-root').textContent(),/Measured in this browser on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC · engine 1\.1\.0 · dataset synthetic-v41-1/);
   assert.match(await p.locator('#benchmark-root').textContent(),/not estimate accuracy on real malware/);
   // Distribution table view totals equal the pair count.
   await p.getByText('Show distribution as a table').click();

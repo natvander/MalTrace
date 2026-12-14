@@ -59,7 +59,9 @@ const png=makePng(16,10);
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 2 of 2/);
   assert.match(await root.getByRole('complementary',{name:'Evidence inspector'}).textContent(),/Timeline event\s*behavior\.processes\[0\]\.calls\[5\]/);
   await root.getByRole('button',{name:'AuroraReport.exe · 4100'}).click();
+  await root.getByRole('searchbox',{name:'Search timeline'}).fill('WriteFile');
   await root.getByRole('button',{name:'WriteFile',exact:true}).first().click();
+  await root.getByRole('searchbox',{name:'Search timeline'}).fill('');
   assert.match(await root.getByRole('complementary',{name:'Evidence inspector'}).textContent(),/Linked screenshot\s*Frame 1/);
   assert.match(await root.locator('figcaption').first().textContent(),/Illustrative frame 1 of 2/);
 

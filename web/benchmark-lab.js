@@ -11,6 +11,16 @@ function loadBenchmarkDataset(){
    s.onerror=()=>{benchmarkLoading=null;reject(Error('The dataset file could not be loaded.'))};document.head.append(s);
  });
 }
+// V57: the granularity-drift variant, loaded on demand like the main dataset.
+let benchmarkDriftLoading=null;
+function loadBenchmarkDrift(){
+ if(typeof benchmarkDatasetDrift!=='undefined')return Promise.resolve(benchmarkDatasetDrift);
+ return benchmarkDriftLoading??=new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='/benchmark-dataset-drift.js';
+   s.onload=()=>typeof benchmarkDatasetDrift!=='undefined'?resolve(benchmarkDatasetDrift):reject(Error('The drift dataset file did not define a dataset.'));
+   s.onerror=()=>{benchmarkDriftLoading=null;reject(Error('The drift dataset file could not be loaded.'))};document.head.append(s);
+ });
+}
 function benchmarkReports(dataset){
  // Each fixture goes through the normal import validator, so the benchmark exercises the real import path.
  return dataset.reports.map(x=>({...parseReports(x.report)[0],id:x.id,label:x.label}));
@@ -22,7 +32,13 @@ async function runBenchmarkLab(){
    const reports=benchmarkReports(dataset);
    const runs=[];for(let i=0;i<3;i++)runs.push(runBenchmark({version:dataset.version,reports},{threshold:benchmarkThreshold,now:()=>performance.now()}));
    const times=runs.map(r=>r.elapsedMs).sort((a,b)=>a-b);
-   benchmarkState={dataset,reports,runs,executedAt:new Date().toISOString(),result:runs[0],
+   // V57: current engine and the 1.0.0 baseline on both datasets, one run each, same threshold.
+   const engines=[];
+   for(const d of [dataset,await loadBenchmarkDrift().catch(()=>null)]){
+     if(!d)continue;const rs=d===dataset?reports:benchmarkReports(d);
+     for(const engine of ['current','baseline'])engines.push({dataset:d.version,derivedFrom:d.derivedFrom||null,...runBenchmark({version:d.version,reports:rs},{threshold:benchmarkThreshold,engine,now:()=>performance.now()})});
+   }
+   benchmarkState={dataset,reports,runs,engines,executedAt:new Date().toISOString(),result:runs[0],
      reproducible:new Set(runs.map(r=>r.fingerprint)).size===1,elapsed:{median:times[1],min:times[0],max:times[2]},
      userAgent:navigator.userAgent.slice(0,160)};
    drawBenchmark();
@@ -57,6 +73,20 @@ function drawBenchmark(){
  tile('Processing time',elapsed.median.toFixed(1)+' ms','median of 3 full runs ('+elapsed.min.toFixed(1)+'–'+elapsed.max.toFixed(1)+' ms) · '+r.pairs+' pairs');
  tile('Reproducibility',reproducible?'3 of 3 identical':'Runs differ','ranking fingerprint '+r.fingerprint);
  sec('Evaluation metrics',tiles);
+ // V57 engine comparison against the reproducible 1.0.0 baseline.
+ if(benchmarkState.engines?.length){
+   const t=el('table','report-table bm-engines');t.createCaption().textContent='Engine '+compareEngineVersion+' and baseline '+compareBaselineVersion+' at threshold '+benchmarkThreshold+'; best F1 is the highest F1-score in the 0.1–0.9 sweep';
+   const hr=t.createTHead().insertRow();for(const h of ['Dataset','Engine','Precision','Recall','F1-score','Best F1 (threshold)','False positive rate','Top-1','Fingerprint']){const c=el('th','',h);c.scope='col';hr.append(c)}
+   const tb=t.createTBody();
+   for(const x of benchmarkState.engines){
+     const best=x.sweep.reduce((b,y)=>y.f1!==null&&y.f1>(b?.f1??-1)?y:b,null);
+     const tr=tb.insertRow();
+     for(const v of [x.dataset,x.engineVersion+(x.engineVersion===compareBaselineVersion?' (baseline)':''),bmPct(x.metrics.precision),bmPct(x.metrics.recall),bmPct(x.metrics.f1),
+       best?bmPct(best.f1)+' ('+best.threshold+')':'n/a',bmPct(x.metrics.falsePositiveRate),bmPct(x.top1.accuracy),x.fingerprint])tr.append(el('td',/%|^[0-9a-f]{8}$/.test(v)?'mono':'',v));
+   }
+   const wrap=el('div','bm-scroll');wrap.append(t);
+   sec('Engine comparison',wrap,el('p','muted','synthetic-v57-drift-1 is synthetic-v41-1 with 40% of behavioral ATT&CK sub-technique findings reported as their parent technique, as different sandboxes report them. Engine 1.1.0 gives half credit to such parent and sub-technique pairs; on synthetic-v41-1, which has no such pairs, it ranks identically to the baseline. Both datasets are synthetic: they show the effect of the change, not accuracy on real malware.'));
+ }
  // Dataset.
  const c=dataset.composition,dl=el('dl','detail-list');
  const row=(k,v)=>{const d=el('div');d.append(el('dt','',k),el('dd','',v));dl.append(d)};

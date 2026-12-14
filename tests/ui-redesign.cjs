@@ -92,11 +92,13 @@ const {chromium}=require('playwright');
   await p.goto(base+'/#encyclopedia/wannacry');
   await p.locator('#encyclopedia-article-title',{hasText:'WannaCry'}).waitFor();
   assert.match(await p.locator('#encyclopedia').textContent(),/Unavailable:.*Indicators of compromise/s);
-  const domain=p.locator('#encyclopedia .report-table td:first-child').first();
-  assert.equal(await domain.evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');
-  // V56: under load the on-demand library can still be laying out the table; wait until the cell has text boxes.
-  await domain.evaluate(e=>new Promise(ok=>{const t=()=>{const r=document.createRange();r.selectNodeContents(e);r.getClientRects().length?ok():requestAnimationFrame(t)};t()}));
-  assert.equal(await domain.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),1,'identifier cells stay on one line');
+  // V56: the profile's tables re-render once the on-demand library arrives, so measure the live first cell until it
+  // is laid out (it failed twice at 390 px under load when a replaced cell was measured).
+  const measured=await (await p.waitForFunction(()=>{const e=document.querySelector('#encyclopedia .report-table td:first-child');if(!e)return false;
+    const r=document.createRange();r.selectNodeContents(e);const rects=[...r.getClientRects()];
+    return rects.length?{ws:getComputedStyle(e).whiteSpace,lines:new Set(rects.map(x=>Math.round(x.top))).size}:false})).jsonValue();
+  assert.equal(measured.ws,'nowrap');
+  assert.equal(measured.lines,1,'identifier cells stay on one line');
   await p.getByRole('button',{name:'Compare MITRE profile'}).click();
   await p.waitForFunction(()=>document.body.dataset.room==='compare');
   await noOverflow('Encyclopedia to Compare');

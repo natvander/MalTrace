@@ -4,7 +4,7 @@
 // row stays reachable by scrolling. Row height is measured from the rendered rows (rows may wrap on narrow screens).
 // Short tables (threshold or fewer rows) are rendered whole, exactly as before. Nothing here changes or drops a row.
 function vtWindow(scroll,table,tbody,render,{threshold=150,overscan=24,estimate=36}={}){
- let rows=[],h=estimate,s=0,e=0,raf=0,lastSize='';
+ let rows=[],h=estimate,s=0,e=0,raf=0,lastSize='',samples=1;
  const virtual=()=>rows.length>threshold;
  function paint(force){
    const n=rows.length;
@@ -19,8 +19,15 @@ function vtWindow(scroll,table,tbody,render,{threshold=150,overscan=24,estimate=
    if(!force&&ns===s&&ne===e)return;
    s=ns;e=ne;
    tbody.replaceChildren(...rows.slice(s,e).map((r,i)=>{const tr=render(r,s+i);tr.setAttribute('aria-rowindex',String(s+i+2));return tr}));
+   // Running mean of measured row heights. When the estimate changes, keep the first visible row where it was: the
+   // same scrollTop would otherwise point at another row (rows that wrap on narrow screens are taller than estimated).
    const real=tbody.offsetHeight/(e-s||1);
-   if(real>4&&Math.abs(real-h)>.5)h=real;
+   if(real>4&&Math.abs(real-h)>.5){
+     const offset=scroll.scrollTop-hh-first*h,atEnd=e===n&&scroll.scrollTop+vh>=scroll.scrollHeight-2;
+     samples=Math.min(samples+1,20);h=h+(real-h)/samples;
+     table.style.marginTop=Math.round(s*h)+'px';table.style.marginBottom=Math.round((n-e)*h)+'px';
+     scroll.scrollTop=atEnd?scroll.scrollHeight:hh+first*h+Math.max(0,offset);
+   }
    table.style.marginTop=Math.round(s*h)+'px';table.style.marginBottom=Math.round((n-e)*h)+'px';
    table.setAttribute('aria-rowcount',String(n+1));table.dataset.rendered=(s+1)+'-'+e;
  }
