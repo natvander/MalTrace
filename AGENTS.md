@@ -42,6 +42,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-tidy | Reorganize the repo into folders (server/, web/, docs/, examples/); remove the empty .dist; update paths in server, tests, tools, launcher and docs | moves nearly every root file; `server.mjs`, `start-maltrace.bat`, tests/*, tools/*, docs | 21100–21199 | in progress | 2026-12-14 |
 | claude-codeindex | V45: tidy-up (ROADMAP, process-graph paging) + reusable code-index library (Static Workbench, Automatic Code Compare, Compare panel) | `code-index-library.js` (new), `static-workbench.js`, `auto-compare.mjs`, `compare-evidence.js`, `index.html` (small edits), `server.mjs` (register file), `ROADMAP.md`, docs, `tests/code-index-library.cjs` | 21100–21199 | in progress | 2026-12-14 |
 
 ## Blockers / questions
