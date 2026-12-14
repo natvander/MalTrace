@@ -197,7 +197,10 @@ function rbRefresh(){
   rbModel=rbBuild();rbRender(rbModel,$('rb-preview'),'rb-preview-');
 }
 async function rbOpen(c){
-  for(const r of rbReports(c).slice(0,20))if(!sandboxScreens(r).length)await sbLoadArchive(r);
+  for(const r of rbReports(c).slice(0,20)){
+    // Only reports with a saved screenshot manifest need an IndexedDB lookup.
+    if(r.screenshots?.length&&!sandboxScreens(r).length)await sbLoadArchive(r);
+  }
   rbCase=c;
   $('rb-meta').elements.title.value=c?.name||'Investigation report';
   $('rb-meta').elements.identifier.value=c?.id||'';
