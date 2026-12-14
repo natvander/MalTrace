@@ -43,6 +43,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| opencode-investigation | Investigation milestones V45–V49 on top of V48 | Investigation modules/tests, targeted hooks in `web/`, `server/server.mjs`, milestone docs | 21200–21299 | in progress | 2026-12-14 |
 
 ## Blockers / questions
 
