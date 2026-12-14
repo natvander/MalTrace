@@ -95,7 +95,7 @@ function matchSummaryPanel(query,row,pool,mode,method,measures){
  if(ids.length)tech.append(el('p','muted','Technique IDs as written in the reports. A shared ID is a textual match, not verified identical behavior.'));
  // Defensive recommendations from bundled sources only: MalTrace response notes and ATT&CK detections and mitigations.
  const rec=col('Defensive recommendations','ms-wide');
- const recList=list(rec,[],ids.length?'Loading bundled ATT&CK guidance…':'No shared technique to base a recommendation on. Review each report\'s findings separately.');
+ const recList=list(rec,[],ids.length?'':'No shared technique to base a recommendation on. Review each report\'s findings separately.');
  if(ids.length){
    const fill=()=>{
      const items=[];
@@ -108,11 +108,18 @@ function matchSummaryPanel(query,row,pool,mode,method,measures){
        if(lib?.mitigations?.length)x.append(el('p','ms-guidance','Mitigate: '+lib.mitigations.slice(0,3).map(m=>m[0]+' '+m[1]).join('; ')+(lib.mitigations.length>3?'; …':'')));
        items.push(x);if(items.length>=4)break;
      }
-     recList.replaceChildren(...(items.length?items:[el('li','muted','The bundled ATT&CK data has no detection or mitigation entry for these techniques.')]));
+     const loaded=typeof attackTechniqueLibrary!=='undefined';
+     recList.replaceChildren(...(items.length?items:[el('li','muted',loaded?'The bundled ATT&CK data has no detection or mitigation entry for these techniques.':'MalTrace has no response note for these techniques. ATT&CK detections and mitigations are in the on-demand library.')]));
+     rec.querySelector('.ms-load')?.remove();
+     if(!loaded&&typeof loadAttackLibrary==='function'){
+       // The 0.8 MB ATT&CK library stays on demand (V47): load it only when asked.
+       const more=el('button','button subtle ms-load','Show ATT&CK detections and mitigations');more.type='button';
+       more.onclick=()=>{more.disabled=true;more.textContent='Loading bundled ATT&CK guidance…';loadAttackLibrary().then(fill)};rec.append(more);
+     }
      rec.querySelector('.ms-source')?.remove();
      rec.append(el('p','muted ms-source','Source: bundled MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'')+' detections and mitigations'+(ids.some(id=>typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id))?' and MalTrace response notes':'')+'. Guidance applies to the techniques, not to a confirmed incident.'));
    };
-   if(typeof loadAttackLibrary==='function')loadAttackLibrary().then(fill);else fill();
+   fill();
  }
  // What the evidence supports and what it cannot establish.
  const breakdown=similarityBreakdown(query,row.r,pool.map(x=>x.r),mode);

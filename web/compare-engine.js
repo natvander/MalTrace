@@ -54,16 +54,17 @@ function compareBaseline(query,refs,mode,method='weighted'){
 // Engine 1.1.0 (V57). Identical to 1.0.0 whenever no parent/sub-technique pair is found.
 const attackParent=id=>{const m=/^attack-(t\d{4})(\.\d{3})?$/i.exec(id);return m?{parent:m[1].toLowerCase(),sub:!!m[2]}:null};
 function granularityPairs(qOnly,rOnly){
- // qOnly/rOnly: comparable findings without an exact match. Deterministic: sorted keys, first eligible partner.
- const pairs=[],used=new Set();
- const cmp=(a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0};
- const attackOnly=list=>list.filter(f=>f.id.startsWith('attack-')).sort(cmp);
- const qs=attackOnly(qOnly);if(!qs.length)return pairs;
- const rs=attackOnly(rOnly);if(!rs.length)return pairs;
+ // qOnly/rOnly: comparable findings without an exact match. Deterministic: query findings in key order, each paired
+ // with the first unused reference finding (key order) of the same evidence type and parent at the other level.
+ const pairs=[],prep=list=>{const out=[];for(const f of list){const p=attackParent(f.id);if(p)out.push({f,k:key(f),g:f.source+':'+p.parent,sub:p.sub})}
+   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0)};
+ const qs=prep(qOnly);if(!qs.length)return pairs;
+ const byGroup=new Map();for(const x of prep(rOnly)){if(!byGroup.has(x.g))byGroup.set(x.g,[]);byGroup.get(x.g).push(x)}
+ if(!byGroup.size)return pairs;
  for(const a of qs){
-   const pa=attackParent(a.id);if(!pa)continue;
-   const b=rs.find(b=>{if(used.has(key(b))||b.source!==a.source)return false;const pb=attackParent(b.id);return pb&&pb.parent===pa.parent&&pb.sub!==pa.sub});
-   if(b){used.add(key(b));pairs.push([a,b])}
+   const list=byGroup.get(a.g);if(!list)continue;
+   const i=list.findIndex(b=>b.sub!==a.sub);
+   if(i>=0){pairs.push([a.f,list[i].f]);list.splice(i,1)}
  }
  return pairs;
 }
@@ -73,6 +74,9 @@ function compare(query,refs,mode,method='weighted'){
  rr.forEach(r=>r.map.forEach((_,k)=>freq.set(k,(freq.get(k)||0)+1)));
  const wCache=new Map(),weight=k=>{let w=wCache.get(k);if(w===undefined){w=1+Math.log((rr.length+1)/((freq.get(k)||0)+1));wCache.set(k,w)}return w};
  const qSources=new Set([...q.values()].map(f=>f.source));
+ // Granularity pairs need an ATT&CK finding on both sides; skip the search otherwise.
+ const qAttack=[...q.values()].filter(f=>f.id.startsWith('attack-'));
+ const rAttackAny=r=>{for(const k of r.map.keys())if(k.includes(':attack-')&&!q.has(k))return true;return false};
  return rr.map(r=>{
    const rSources=new Set([...r.map.values()].map(f=>f.source));
    const sameSource=f=>qSources.has(f.source)&&rSources.has(f.source);
@@ -80,7 +84,7 @@ function compare(query,refs,mode,method='weighted'){
    const common=[...q.keys()].filter(k=>r.map.has(k)).sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b));
    const sum=ks=>[...ks].reduce((s,k)=>s+weight(k),0);
    const queryOnly=[...q].filter(([k])=>!r.map.has(k)).map(([,f])=>f),refOnly=[...r.map].filter(([k])=>!q.has(k)).map(([,f])=>f);
-   const related=granularityPairs(queryOnly.filter(sameSource),refOnly.filter(sameSource)).map(([a,b])=>{const m=(weight(key(a))+weight(key(b)))/2;
+   const related=(qAttack.length&&rAttackAny(r)?granularityPairs(qAttack.filter(f=>!r.map.has(key(f))&&rSources.has(f.source)),refOnly.filter(sameSource)):[]).map(([a,b])=>{const m=(weight(key(a))+weight(key(b)))/2;
      return {a,b,weight:m,credit:granularityCredit,countA:freq.get(key(a))||0,countB:freq.get(key(b))||0}});
    const commonW=sum(common),relatedW=related.reduce((s,x)=>s+x.weight,0),pairedW=related.reduce((s,x)=>s+weight(key(x.a))+weight(key(x.b)),0);
    const totalWeight=sum(unique)-pairedW+relatedW,matched=commonW+granularityCredit*relatedW;
@@ -88,16 +92,18 @@ function compare(query,refs,mode,method='weighted'){
    const ok=unique.size&&q.size&&r.map.size;
    const score=ok?(method==='count'?common.length:common.length===unique.size?1:matched/totalWeight):null;
    // Overlap of the smaller report: matched weight over the smaller side's comparable weight (never ranks).
-   const paired=new Set(related.flatMap(x=>[x.a,x.b]));
+   const paired=related.length?new Set(related.flatMap(x=>[x.a,x.b])):new Set();
    const sideW=only=>{let w=commonW+relatedW;for(const f of only)if(sameSource(f)&&!paired.has(f))w+=weight(key(f));return w};
    const qW=sideW(queryOnly),rW=sideW(refOnly);
    const containment=ok&&Math.min(qW,rW)>0?Math.min(1,matched/Math.min(qW,rW)):null;
    return {r,score,common:common.map(k=>({a:q.get(k),b:r.map.get(k),count:freq.get(k),weight:weight(k)})),related,
      comparable,totalWeight,queryCount:q.size,refCount:r.map.size,refOnly,queryOnly,containment,
      sides:{query:qW,ref:rW},engineVersion:compareEngineVersion,
-     // Comparable one-sided findings, heaviest first: the differences that lower the score most.
-     differences:[...queryOnly.map(f=>({f,side:'query'})),...refOnly.map(f=>({f,side:'ref'}))].filter(x=>sameSource(x.f)&&!paired.has(x.f))
-       .map(x=>({...x,weight:weight(key(x.f))})).sort((a,b)=>b.weight-a.weight||(key(a.f)<key(b.f)?-1:key(a.f)>key(b.f)?1:0))};
+     // Comparable one-sided findings, heaviest first: the differences that lower the score most. Computed on first
+     // use, because rankings over a large pool only display them for the selected reference.
+     get differences(){const v=[...queryOnly.map(f=>({f,side:'query'})),...refOnly.map(f=>({f,side:'ref'}))].filter(x=>sameSource(x.f)&&!paired.has(x.f))
+       .map(x=>({...x,weight:weight(key(x.f))})).sort((a,b)=>b.weight-a.weight||(key(a.f)<key(b.f)?-1:key(a.f)>key(b.f)?1:0));
+       Object.defineProperty(this,'differences',{value:v,enumerable:true});return v}};
  }).sort((a,b)=>(b.score??-1)-(a.score??-1)||a.r.name.localeCompare(b.r.name));
 }
 
