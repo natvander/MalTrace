@@ -61,6 +61,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-investigation — Investigation V46 search and tabs
+- Changed: bounded local search and workspace snapshots in `web/investigation-navigation.js`; findings, ATT&CK, reports, evidence metadata, notes and saved function indexes reuse existing stores and viewers.
+- Tests: `investigation.cjs` passed at 1280/830/390; `compare-workspace.cjs`, `analysis-mode.cjs`, `encyclopedia.cjs` passed at 1280.
+- Limits: tabs store route, selectors and scroll rather than retaining copies of live sessions or binaries. Exact evidence may no longer be available after a restart.
+
 ### 2026-12-14 — opencode-investigation — Investigation V45 case and evidence board
 - Changed: versioned browser-local cases, ordered source bookmarks and autosave in `web/investigations.js`, integrated with Compare, code viewers, Analysis and Sandbox.
 - Tests: `investigation.cjs` passed at 1280/830/390; `compare-workspace.cjs`, `code-highlight.cjs`, `process-graph.cjs` passed at 1280.

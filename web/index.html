@@ -876,6 +876,12 @@ th[aria-sort=ascending] .th-sort::after{content:" ▲";font-size:.7em}th[aria-so
 .inv-bookmark{margin:.25rem 0}
 .inv-board{display:grid;gap:.55rem}
 .inv-board h3{margin:.15rem 0}
+.iv-tab-bar,.iv-tab-list,.iv-tab{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.iv-tab-bar{margin-block:0 1rem}
+.iv-tab .button{max-width:15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iv-tab [aria-current],#iv-search-results [aria-current]{outline:1px solid var(--workspace-focus,var(--hot))}
+#iv-search-results p{margin:.25rem 0 .6rem}
+#iv-search-results .cv-hit{color:inherit;background:#8b641e66}
 .inv-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:435px){#inv-open span{display:none}}
 </style>
@@ -885,7 +891,7 @@ th[aria-sort=ascending] .th-sort::after{content:" ▲";font-size:.7em}th[aria-so
 <header class="site-head"><div class="header-inner">
 <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-waveform"/></svg></span>MalTrace</a>
 <nav class="main-nav" aria-label="Workspace"><a href="#compare-title"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-git-diff"/></svg>Compare</a><a href="#analysis"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-shield-check"/></svg>Analysis</a><a href="#sandbox-title"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-monitor-play"/></svg>Sandbox</a><a href="#encyclopedia"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-books"/></svg>Encyclopedia</a><a href="#history-title"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-clock-counter-clockwise"/></svg>History</a><a href="#settings" id="settings-open" aria-haspopup="dialog"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-gear-six"/></svg>Settings</a></nav>
-<div class="header-tools"><button type="button" id="inv-open" class="button subtle" aria-haspopup="dialog" aria-label="Investigations"><svg class="ph-icon" aria-hidden="true" viewBox="0 0 256 256"><use href="#ph-folder-open"/></svg><span>Investigations</span></button><button type="button" id="setup-open" class="button subtle" aria-haspopup="dialog">Setup Guide</button></div>
+<div class="header-tools"><button type="button" id="iv-search-open" class="button subtle" aria-haspopup="dialog" aria-label="Global search" title="Global search (Ctrl+K)"><svg class="ph-icon" aria-hidden="true" viewBox="0 0 256 256"><use href="#ph-magnifying-glass"/></svg></button><button type="button" id="inv-open" class="button subtle" aria-haspopup="dialog" aria-label="Investigations"><svg class="ph-icon" aria-hidden="true" viewBox="0 0 256 256"><use href="#ph-folder-open"/></svg><span>Investigations</span></button><button type="button" id="setup-open" class="button subtle" aria-haspopup="dialog">Setup Guide</button></div>
 <span id="inv-announcement" class="inv-announcement" role="status"></span>
 <span id="analysis-mode-status" class="sr-only" role="status"></span>
 
@@ -1011,6 +1017,7 @@ node server.mjs</pre>
   <label class="field">Investigation case<select id="inv-case"></select></label>
   <form id="inv-create"><label class="field">New case name<input id="inv-name" maxlength="100" required></label><button type="submit" class="button">Create case</button></form>
  </div>
+ <div class="toolbar"><button id="iv-keep-tab" type="button" class="button subtle">Keep workspace as a tab</button></div>
  <p id="inv-visible-status" class="status" role="status"></p>
  <section id="inv-case-content" hidden>
   <div id="inv-case-details" class="settings-fields"></div>
@@ -1024,7 +1031,26 @@ node server.mjs</pre>
   <div id="inv-board" class="inv-board"></div>
  </section>
 </dialog>
+<dialog id="iv-search-dialog" class="settings-dialog inv-dialog panel pad" aria-labelledby="iv-search-title">
+ <header class="setup-heading"><h2 id="iv-search-title" tabindex="-1">Global search</h2><button id="iv-search-close" type="button" class="button subtle" aria-label="Close global search">×</button></header>
+ <form id="iv-search-form">
+  <label class="field">Search investigation evidence<input id="iv-search-query" type="search" maxlength="160" autocomplete="off" placeholder="Names, hashes, addresses, ATT&amp;CK IDs…"></label>
+  <div class="settings-fields">
+   <label class="field">Category<select id="iv-search-category"><option value="">All categories</option></select></label>
+   <label class="field">Severity<select id="iv-search-severity"><option value="">Any severity</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option><option>Insufficient evidence</option></select></label>
+   <label class="field">Source<select id="iv-search-source"><option value="">Any source</option><option>File import</option><option>Local static inspection</option><option>Configured CAPE lab</option><option>Remote server</option><option>Synthetic</option><option>MITRE ATT&amp;CK</option><option>Analyst</option></select></label>
+   <label class="field">Availability<select id="iv-search-availability"><option value="">Any availability</option><option value="available">Available</option><option value="unavailable">Unavailable</option></select></label>
+   <label class="field">Comparison relationship<select id="iv-search-relation"><option value="">Any relationship</option><option value="matched">Matched in selected comparison</option><option value="unique">Unique to one side</option></select></label>
+   <label class="field">From date<input id="iv-search-from" type="date"></label>
+   <label class="field">Through date<input id="iv-search-to" type="date"></label>
+  </div>
+  <button id="iv-search-reset" type="button" class="button subtle">Reset search filters</button>
+ </form>
+ <div class="toolbar"><button id="iv-search-prev" type="button" class="button" disabled>Previous result</button><button id="iv-search-next" type="button" class="button" disabled>Next result</button></div>
+ <p id="iv-search-status" class="status" role="status"></p><ol id="iv-search-results" class="settings-list"></ol>
+</dialog>
 <main id="workspace" tabindex="-1">
+<nav id="iv-tabs" aria-label="Open investigation tabs" class="iv-tab-bar" hidden><div id="iv-tab-list" class="iv-tab-list"></div><button id="iv-restore-tab" type="button" class="button subtle">Restore closed tab</button><button id="iv-last-tab" type="button" class="button subtle">Resume last tab</button></nav>
 <section data-workspace="analysis" class="presentation-switch" aria-label="Analysis presentation">
 <div class="segmented" role="group" aria-label="Presentation"><a href="#run-title" data-presentation="standard">Standard</a><a href="#expert-title" data-presentation="expert">Expert</a></div>
 <p class="muted">Standard summarizes reports. Expert opens the static analysis workbench. Both read the same evidence. <a href="#intel-workspace">Threat intelligence workspace</a></p>
@@ -1335,6 +1361,7 @@ node server.mjs</pre>
 <script src="/report-schema.js"></script>
 <script src="/code-index-library.js"></script>
 <script src="/investigations.js"></script>
+<script src="/investigation-navigation.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -3394,4 +3421,5 @@ const setupObserver=new MutationObserver(()=>{if(setupDialog.open)updateSetupSta
 for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{childList:true,characterData:true,subtree:true});
 // Setup is available from the toolbar; Compare opens without a modal.
 initInvestigations();
+initInvestigationNavigation();
 </script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/intel-workspace.js"></script><script src="/demo-fixtures.js"></script><script src="/demo-center.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>

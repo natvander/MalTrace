@@ -3,6 +3,7 @@
 ## Investigation milestones (on top of V48)
 
 - V45: Added browser-local investigation cases and a provenance-aware evidence board.
+- V46: Added local global/workspace search and resumable investigation tabs.
 
 ## V48: code comparison highlighting
 
