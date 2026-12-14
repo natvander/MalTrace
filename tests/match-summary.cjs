@@ -50,9 +50,10 @@ const {chromium}=require('playwright');
   assert.deepEqual(links.sort(),['T1059','T1059.001','T1486']);
   // Bundled guidance stays on demand: the 0.8 MB ATT&CK library is not loaded with Compare, only when asked.
   assert.equal(await p.evaluate(()=>typeof attackTechniqueLibrary),'undefined','attack-library.js is not loaded with Compare');
+  assert.match(await ms.locator('.ms-source').textContent(),/^Source: MalTrace response notes\./,'before loading, the source names only the response notes');
   await ms.getByRole('button',{name:'Show ATT&CK detections and mitigations'}).click();
-  await ms.locator('.ms-source').waitFor();
-  assert.equal(await ms.getByRole('button',{name:'Show ATT&CK detections and mitigations'}).count(),0);
+  await ms.locator('.ms-source',{hasText:'detections and mitigations'}).waitFor();
+  assert.equal(await ms.locator('.ms-load').count(),0);
   assert.match(await ms.locator('.ms-col.ms-wide').textContent(),/Detect: .*Mitigate: M\d{4}/s);
   assert.match(await ms.locator('.ms-source').textContent(),/bundled MITRE ATT&CK .* Guidance applies to the techniques, not to a confirmed incident/);
   // Metrics: overlap of the smaller report sits beside similarity and coverage, not duplicated in the summary.

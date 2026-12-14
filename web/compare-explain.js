@@ -117,7 +117,9 @@ function matchSummaryPanel(query,row,pool,mode,method,measures){
        more.onclick=()=>{more.disabled=true;more.textContent='Loading bundled ATT&CK guidance…';loadAttackLibrary().then(fill)};rec.append(more);
      }
      rec.querySelector('.ms-source')?.remove();
-     rec.append(el('p','muted ms-source','Source: bundled MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'')+' detections and mitigations'+(ids.some(id=>typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id))?' and MalTrace response notes':'')+'. Guidance applies to the techniques, not to a confirmed incident.'));
+     const hasLocal=ids.some(id=>typeof responseGuidance!=='undefined'&&Object.hasOwn(responseGuidance,id));
+     // The source line names only what is shown: ATT&CK guidance once the library has loaded, response notes always.
+     if(loaded||hasLocal)rec.append(el('p','muted ms-source','Source: '+(loaded?'bundled MITRE ATT&CK '+(typeof attackCatalogVersion==='string'?attackCatalogVersion:'')+' detections and mitigations'+(hasLocal?' and MalTrace response notes':''):'MalTrace response notes')+'. Guidance applies to the techniques, not to a confirmed incident.'));
    };
    fill();
  }
