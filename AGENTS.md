@@ -32,12 +32,11 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- `opencode-stability` holds the local `v52-rc` candidate and the reversible `v51-rc` checkpoint. `main` and `origin/main` remain on `82213a1`. Historical feature branches and tags remain available.
-- Branch `opencode-investigation` (pushed) is based on `claude-codehl` (V48) and adds the investigation milestones; tags `investigation-v45`–`investigation-v49` mark checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (pushed) continues from it with V50 (YARA evidence, Assembly + C). Neither is merged to `main`.
-- Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
-- Latest verification: V52 RC, 51/51 node tests, all 30 browser suites and objdump at 1280/830/390 after the YARA preview fix. See `docs/VERIFICATION.md`.
+- Local branches (nothing pushed): `claude-compare-v53` (V53, verified) → `claude-analysis-v54` (V54, verified) → `claude-ui-v55` (V55 redesign, verification in progress). Each branch contains the previous one. `main`/`origin/main` are still on `82213a1`; `opencode-stability` holds V52 RC.
+- `TESTCASE(TEMPORARY)/` (on `claude-ui-v55`): benign C sources, build script, YARA rule and guide for Ghidra and feature tests; the built EXE/DLL files stay local (ignored by `.gitignore`), hashes in `bin/SHA256SUMS`.
+- Latest verification: V54 RC, 53/53 node tests ×3 and 201/201 browser runs (33 suites at 1280/830/390, touched suites 3×). See `docs/VERIFICATION.md`.
 - Open roadmap items (`docs/ROADMAP.md`):
-  - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
+  - Code similarity: runtime code in stripped binaries cannot be excluded by name (MinGW names done in V53).
   - Compare: evaluate automatic sequence alignment.
   - Needs real data: validate severity rules and live CAPE/Ghidra on real reports.
 
