@@ -46,9 +46,24 @@ The scored categories (static and imported behavioral findings) are computed sep
 | Comparison confidence | A stated rule over coverage and the number of comparable findings: High, Medium, Low or Not comparable. | `comparisonConfidence()` |
 | Severity | Impact rules or an analyst rating, per report. | `assess()` |
 | CVSS | Only for documented vulnerabilities supplied with a report. | report data |
-| Code similarity (V45) | Indexed-assembly similarity between saved Ghidra function indexes of the two samples (instruction-shape trigrams, one-to-one function pairs). It is shown only when both samples have a saved index, and is "Code index unavailable" otherwise. | `rankFunctions()` in `auto-match.mjs` |
+| Code similarity (V45) | Indexed-assembly similarity between saved Ghidra function indexes of the two samples (instruction-shape trigrams, one-to-one function pairs). It is shown only when both samples have a saved index, and is "Code index unavailable" otherwise. Recognized compiler runtime and startup routines are excluded by name (MSVC CRT; MinGW-w64 since V53). | `rankFunctions()` in `auto-match.mjs` |
 
 Severity, CVSS, analyst ratings and code similarity are never fed into similarity.
+
+### Code similarity: runtime routines and stripped binaries (V53)
+
+Compiler runtime is shared by unrelated programs built with the same toolchain, so matching it inflates code similarity. `rankFunctions()` skips functions Ghidra marks as thunks and functions whose names identify runtime or startup code: MSVC CRT names and, since V53, MinGW-w64 names such as `__tmainCRTStartup`, `__mingw_*`, `__gcc_register_frame`, `__do_global_ctors`, `__main`, `___chkstk_ms`, `_pei386_runtime_relocator`, `__pformat_*`, the gdtoa `*_D2A` helpers and `__getmainargs` (x86 adds one leading underscore). Program functions such as `main` are kept.
+
+A stripped binary has no names for Ghidra to recover: its functions are called `FUN_<address>`, so runtime code cannot be recognized by name. MalTrace does not guess. `rankFunctions()` returns `unnamedPairs`, the number of matched pairs in which both functions are unnamed, and Compare and Automatic Code Compare say that those pairs may be compiler runtime rather than shared program code.
+
+Benign fixtures, real Ghidra 12.1.3 (same-architecture pairs):
+
+| Pair | Before V53 | V53 | Notes |
+|---|---|---|---|
+| x86 debug × x86 release (same source) | 0.613 · 30 pairs | 0.050 · 2 pairs | Runtime (`__mingw_*`, `__pformat_*`, `*_D2A`) had dominated; optimized program functions do not align with debug builds. |
+| x64 debug × x64 release (same source) | 0.399 · 13 pairs | 0.237 · 5 pairs | Remaining pairs include `printf`/`vfprintf` wrappers and Ghidra `.text` stubs. |
+| x64 debug × GUI x64 (different program) | 0.304 · 11 pairs | 0.187 · 4 pairs | |
+| x64 release × GUI x64 (different program, both stripped) | 0.532 · 11 pairs | 0.532 · 11 pairs, 11 unnamed | Runtime only; now flagged as unnamed pairs. |
 
 ## Evidence classes in the inspector
 
@@ -118,4 +133,13 @@ The side-by-side code viewer colors each line from an association that already e
 | Purple `◆` | Unique evidence | A line of a finding only one report documents. |
 | Gray `·` | Unmatched or unavailable | Ghidra lines with no aligned counterpart and no mapping to a match, or aligned only by mnemonic in a function pair that no finding links. |
 
-Report excerpts are aligned with the same bounded, order-preserving alignment as Compare's sequence alignment (`alignEvidence`). A side without code says so ("Reference code unavailable: …"), and an unavailable excerpt is not evidence that the code differs. The Code Evidence similarity count (`n / m aligned instruction slots`) is unchanged.
+Report excerpts are aligned with the same bounded, order-preserving alignment as Compare's sequence alignment (`alignEvidence`). A side without code says so ("Code evidence unavailable: …"), and an unavailable excerpt is not evidence that the code differs. The function inspection similarity count (`n / m aligned instruction slots`) is unchanged.
+
+### Matched findings in Compare (V53)
+
+Every matched finding is shown once, in a **Where they match** card, for report × report and report × MITRE profile alike. The card states the basis of the match:
+
+- **Textual match**: both reports name the same finding ID in the same evidence type. This is what `compare()` counts. It compares report text and does not verify that the behavior is the same.
+- **Documented association**: the report maps to an ATT&CK technique that MITRE documents for the profile. It is an ID match, not verified behavior.
+
+Line colors in the card's viewer are likewise textual alignment. Code comes only from the reports' own excerpts (or, in the Code evidence section, from saved Ghidra indexes of the two samples); a public profile never has code.

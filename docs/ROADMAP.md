@@ -5,6 +5,7 @@
 - Expert Workbench (V40): Function Explorer. One Ghidra index lists function names, RVAs and instruction counts, with a filter; each row opens Assembly or Decompile, and manual RVA stays available.
 - Automatic Code Compare (V40): ranks local reference executables against a sample by indexed assembly similarity (`auto-match.mjs`).
 - Reusable code indexes (V45): function indexes are saved in the browser by SHA-256 and shared by Static Workbench, Automatic Code Compare and a separate Code similarity panel in Compare.
+- Compare consolidation (V53): one evidence card per matched finding with the shared Assembly + C viewer, function inspection inside the comparison, and MinGW-w64 runtime names excluded from code similarity (validated on the benign fixtures; see METHODOLOGY.md).
 
 The Connections graph is a dynamic report view. It does not represent static code branches or function calls.
 
@@ -19,7 +20,7 @@ The Connections graph is a dynamic report view. It does not represent static cod
 
 - Evaluate automatic sequence alignment on labeled benign and synthetic reports. Paired timelines and process trees stay available for manual review.
 - Evaluate showing known function calls and exporting pseudocode in bulk.
-- Code similarity: extend the runtime-routine filter in `auto-match.mjs` beyond MSVC CRT names (MinGW `__mingw_*`, `__do_global_*`, `__gcc_*`, …). A V45 check with real Ghidra found MinGW startup code among the top matched pairs. This changes code-similarity scores, so validate it on the benign fixtures first.
+- Code similarity on stripped binaries: runtime functions keep Ghidra's `FUN_…` names and cannot be excluded by name, so two unrelated stripped MinGW fixtures still score 0.532 through runtime code (now flagged as unnamed pairs). Recognizing runtime by content (for example known startup instruction sequences) would need validation on labeled real builds.
 
 ### Reference library
 
