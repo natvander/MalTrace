@@ -32,10 +32,10 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- `opencode-stability` is the local consolidation and persistence branch. `v51-rc` is the reversible V51 checkpoint; `origin/main` remains on `82213a1`. Historical feature branches and tags remain available.
+- `opencode-stability` holds the local `v52-rc` candidate and the reversible `v51-rc` checkpoint. `main` and `origin/main` remain on `82213a1`. Historical feature branches and tags remain available.
 - Branch `opencode-investigation` (pushed) is based on `claude-codehl` (V48) and adds the investigation milestones; tags `investigation-v45`–`investigation-v49` mark checkpoints (V49 verified at 1280/830/390). Branch `claude-yara` (pushed) continues from it with V50 (YARA evidence, Assembly + C). Neither is merged to `main`.
 - Branch `claude-codehl` (pushed, not merged) = `maltrace-v47` + V48 code highlighting. Branch `claude-glass`/`maltrace-v47` (pushed, not merged to `main`) holds V45 (code indexes), the repo layout (server/, web/, docs/), V46 (full-width glass workspace) and V47 (120-profile ATT&CK reference library). `main` still has V44 + Demo Suite 2.0. Footer reads V48 on `claude-codehl`.
-- Last full verification (V50, `docs/VERIFICATION.md`): node:test 50/50 and 29 browser suites at 1280, 830 and 390 px in headless Edge. No live CAPE, remote HTTPS, real YARA, or real Ghidra/CAPA run in that pass.
+- Latest verification: V52 RC, 51/51 node tests, all 30 browser suites and objdump at 1280/830/390 after the YARA preview fix. See `docs/VERIFICATION.md`.
 - Open roadmap items (`docs/ROADMAP.md`):
   - Code similarity: extend the runtime-routine filter in `web/auto-match.mjs` to MinGW names.
   - Compare: evaluate automatic sequence alignment.
@@ -45,7 +45,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| opencode-stability | V51 consolidation and V52 evidence persistence | report import and storage, Sandbox, investigation navigation/report, targeted server hooks, tests and release docs | 21300–21399 | testing | 2026-12-14 |
 
 ## Blockers / questions
 
@@ -63,6 +62,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-stability — V52 evidence persistence RC
+- Changed: byte-exact Compare/Sandbox originals and multiple originals for merged reports (`web/report-schema.js`, `web/index.html`); bounded, hash-verified screenshot copies (`web/sandbox-persistence.js`); Sandbox/Replay and investigation tab restoration, saved Evidence Board filters, and screenshot verification and export through the report builder. Glass UI, semantic Assembly + C, and comparison engine 1.0.0 are unchanged.
+- Tests: 51/51 node tests and benchmark `d0228744` in three rounds and a final confirmation. The full standalone matrix was 30/31 at 1280 and 31/31 at 830 and 390; the YARA report preview regression was fixed, and `yara-browser`, `evidence-persistence` and `investigation` passed again at all three widths. Eight focused browser suites also passed at all widths; real Ghidra/objdump passed 3× on benign PEs. Verified actual profile/server restart, storage limits, retained originals across V51 rollback, and PDF/JSON/CSV export after restoration.
+- Limits: local browser profile and port; old Replay notes with transient IDs can be exported for manual matching. Video and live CAPE console state stay temporary. Real CAPE/CAPA, remote HTTPS, browser-driven eviction, non-Chromium browsers and native print dialogs were not verified.
+
 ### 2026-12-14 — opencode-stability — V51 consolidation RC
 - Fetched `origin`. `v50`/`origin/claude-yara` (`cca1353`) contains all other feature lines, including both V45–V48 histories. The only commit unique to `origin/main` was `82213a1` (completed reorganization claim); merged its ancestry on the candidate and retained the completed state of the board. The stale V48 footer now identifies the V51 RC.
 - QA: 51/51 node tests and benchmark `d0228744` in each of three runs. All 29 browser suites and the real objdump fixture suite passed at 1280/830/390. Official YARA-X 1.25.0 (archive SHA-256 checked) returned correct metadata and pattern matches for all five benign PE files through `/api/yara` in all three runs.
@@ -76,7 +80,7 @@ Newest first. Template:
   - Docs: CHANGELOG, VERIFICATION, CONFIGURATION, METHODOLOGY, ARCHITECTURE, DESKTOP, README, CLAUDE.md.
 - Tests: new `tests/yara.cjs` (node:test) and `tests/yara-browser.cjs`; `code-highlight.cjs` and `compare-insights.cjs` updated. node:test 50/50; benchmark `d0228744` unchanged. Browser suites: 28/29 at 1280 (one `code-highlight` run hit a machine pause; 3/3 on rerun), 29/29 at 830 and 390; `yara-browser.cjs` rerun at all widths after the last panel fix.
 - Not verified: a real YARA / YARA-X binary (none installed; none downloaded) and YARA output from a live CAPE.
-- Next: install YARA or YARA-X and scan `demo-testing/` executables with a small rule file to confirm the real output format, especially YARA-X NDJSON pattern fields.
+- Follow-up: the V51 entry records the completed YARA-X NDJSON validation on the five benign `demo-testing/` executables. The portable `yr.exe` is under `%LOCALAPPDATA%\Temp\opencode\yara-x-1.25.0`.
 
 ### 2026-12-14 — opencode-investigation — Investigation V49 finalized (checkpoint `investigation-v49`)
 - Changed: header icon sprite (`#ph-magnifying-glass` was missing) and compact header buttons in `web/index.html`; investigation tabs save/restore only their own room's controls in `web/investigation-navigation.js` (an Encyclopedia tab used to reset Compare filters). New `docs/DESKTOP.md`; V49 sections in `docs/VERIFICATION.md` and `docs/CHANGELOG.md`; README/CLAUDE.md links. Tests: icon/header assertions and the filter regression in `tests/investigation.cjs`; selector fix in `tests/glass-workspace.cjs`; first-navigation timeout in `tests/compare.cjs`.
