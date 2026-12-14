@@ -882,6 +882,25 @@ th[aria-sort=ascending] .th-sort::after{content:" ▲";font-size:.7em}th[aria-so
 .iv-tab [aria-current],#iv-search-results [aria-current]{outline:1px solid var(--workspace-focus,var(--hot))}
 #iv-search-results p{margin:.25rem 0 .6rem}
 #iv-search-results .cv-hit{color:inherit;background:#8b641e66}
+.rb-section :is(pre,td){white-space:pre-wrap;overflow-wrap:anywhere}
+.rb-section img{max-width:100%;max-height:440px;object-fit:contain}
+.rb-section svg:not(.ph-icon){display:block;width:min(100%,640px)}
+.rb-section figure{margin:.65rem 0}
+.rb-code{padding:.4rem .65rem;border-inline-start:3px solid var(--workspace-focus,var(--hot))}
+.rb-toc{columns:2 220px}
+@media print{
+ @page investigation{size:A4;margin:15mm 12mm 18mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9pt system-ui}}
+ body[data-investigation-print] #report-print{page:investigation;color:#121212;background:#fff}
+ #report-print .rb-section .table-scroll{overflow:visible;max-height:none}
+ #report-print .rb-section .work-table{table-layout:fixed;min-width:0;width:100%;color:inherit}
+ #report-print .rb-section th,#report-print .rb-section td{background:#fff;color:#121212;font-size:9pt}
+ #report-print .rb-section th{border-bottom:1px solid #777}
+ #report-print .rb-section thead{display:table-header-group}
+ #report-print .rb-section tr,#report-print .rb-section figure{break-inside:avoid}
+ #report-print .rb-section :is(pre,code){color:#151515;background:#fff;white-space:pre-wrap}
+ #report-print .rb-section .cv-op{color:#1f536f}
+ #report-print .rb-section .cv-comment{color:#555}
+}
 .inv-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:435px){#inv-open span{display:none}}
 </style>
@@ -1017,7 +1036,7 @@ node server.mjs</pre>
   <label class="field">Investigation case<select id="inv-case"></select></label>
   <form id="inv-create"><label class="field">New case name<input id="inv-name" maxlength="100" required></label><button type="submit" class="button">Create case</button></form>
  </div>
- <div class="toolbar"><button id="iv-keep-tab" type="button" class="button subtle">Keep workspace as a tab</button></div>
+ <div class="toolbar"><button id="iv-keep-tab" type="button" class="button subtle">Keep workspace as a tab</button><button id="rb-open" type="button" class="button">Build case report</button></div>
  <p id="inv-visible-status" class="status" role="status"></p>
  <section id="inv-case-content" hidden>
   <div id="inv-case-details" class="settings-fields"></div>
@@ -1048,6 +1067,24 @@ node server.mjs</pre>
  </form>
  <div class="toolbar"><button id="iv-search-prev" type="button" class="button" disabled>Previous result</button><button id="iv-search-next" type="button" class="button" disabled>Next result</button></div>
  <p id="iv-search-status" class="status" role="status"></p><ol id="iv-search-results" class="settings-list"></ol>
+</dialog>
+<dialog id="report-builder" class="settings-dialog inv-dialog panel pad" aria-labelledby="report-builder-title">
+ <header class="setup-heading"><h2 id="report-builder-title" tabindex="-1">Investigation report builder</h2><button id="rb-close" type="button" class="button subtle" aria-label="Close report builder">×</button></header>
+ <form id="rb-meta" class="settings-fields">
+  <label class="field">Report title<input name="title" maxlength="160"></label>
+  <label class="field">Analyst name<input name="analyst" maxlength="160"></label>
+  <label class="field">Case identifier<input name="identifier" maxlength="160"></label>
+  <label class="field">Investigation date<input name="date" type="date"></label>
+  <label class="field">Organization name<input name="organization" maxlength="160"></label>
+ </form>
+ <details><summary>Choose and order sections</summary><ol id="rb-sections" class="settings-list"></ol></details>
+ <div class="toolbar">
+  <button id="rb-preview-button" type="button" class="button">Refresh preview</button>
+  <button id="rb-pdf" type="button" class="button primary">Print or save as PDF</button>
+  <button id="rb-json" type="button" class="button">Export report JSON</button>
+  <button id="rb-csv" type="button" class="button">Export tables CSV</button>
+ </div>
+ <section id="rb-preview" aria-label="Report preview"></section>
 </dialog>
 <main id="workspace" tabindex="-1">
 <nav id="iv-tabs" aria-label="Open investigation tabs" class="iv-tab-bar" hidden><div id="iv-tab-list" class="iv-tab-list"></div><button id="iv-restore-tab" type="button" class="button subtle">Restore closed tab</button><button id="iv-last-tab" type="button" class="button subtle">Resume last tab</button></nav>
@@ -1311,6 +1348,7 @@ node server.mjs</pre>
  <button id="export" type="button" class="button"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-download-simple"/></svg>Export library</button>
 <button id="export-selected" type="button" class="button subtle">Export selected report</button>
 <button id="print-selected" type="button" class="button subtle">Print or save selected report as PDF</button>
+<button id="rb-from-report" type="button" class="button subtle">Build investigation report</button>
  <button id="retry-library" type="button" class="button subtle" hidden>Retry saving reports</button>
  <button id="example" type="button" class="button subtle">Download example JSON</button>
  </div>
@@ -1363,6 +1401,7 @@ node server.mjs</pre>
 <script src="/investigations.js"></script>
 <script src="/investigation-navigation.js"></script>
 <script src="/investigation-summary.js"></script>
+<script src="/investigation-report.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -3423,4 +3462,5 @@ for(const id of ['engine-ghidra','engine-cape'])setupObserver.observe($(id),{chi
 // Setup is available from the toolbar; Compare opens without a modal.
 initInvestigations();
 initInvestigationNavigation();
+initInvestigationReport();
 </script><script src="/sandbox-workspace.js"></script><script src="/replay.js"></script><script src="/intel-workspace.js"></script><script src="/demo-fixtures.js"></script><script src="/demo-center.js"></script><script src="/benchmark-lab.js"></script><script src="/static-workbench.js"></script><script src="/threat-intel.js"></script><script type="module" src="/auto-compare.mjs"></script><script type="module" src="/settings-ui.mjs"></script><script type="module" src="/remote-ui.mjs"></script></body></html>

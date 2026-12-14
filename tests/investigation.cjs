@@ -116,8 +116,65 @@ const {chromium}=require('playwright');
       return summary.severity===assess(q).level&&summary.limitations.some(x=>x.includes('Identical text'))&&
         JSON.stringify(summary)===JSON.stringify(invSummaryModel(q,pool,'all','weighted',pool[0]?.r));
     }),true);
+    // Use the existing synthetic sandbox fixture and a long legacy-format report.
+    await p.goto(base+'/#compare-title');
+    const large={schema:'maltrace/v1',name:'Pagination fixture',synthetic:true,
+      findings:Array.from({length:135},(_,i)=>({id:'fixture-'+i,label:'Static fixture '+i,source:'static',
+        evidence:(i===0?'=INERT_FORMULA_TEXT ':'')+'A synthetic finding with bounded evidence and no observed execution. '.repeat(6),
+        code:i===0?{function:'fixture_worker',address:'0x140001000',origin:'Synthetic excerpt',assembly:'140001000 nop\n'.repeat(140)}:undefined})),
+      telemetry:{processes:[{pid:1,ppid:null,name:'Fixture parent',path:'behavior.processes[0]'},
+        {pid:2,ppid:1,name:'Fixture child',path:'behavior.processes[1]'}]}};
+    await p.locator('#files').setInputFiles({name:'builder-pagination.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(large))});
+    await p.locator('#query option').filter({hasText:'Pagination fixture'}).waitFor({state:'attached'});
+    await button('Investigations').click();
+    const pickReport=async name=>{
+      const field=dialog.getByLabel('Report to link');
+      const option=field.locator('option').filter({hasText:name});
+      await field.selectOption(await option.getAttribute('value'));await button('Link report').click();
+    };
+    await pickReport('Pagination fixture');
+    // Sessions are in-memory; recover the existing Aurora demo before building the report.
+    await button('Close investigations').click();
+    await p.goto(base+'/#run-title');await p.locator('#run-complex-demo').click();
+    await p.waitForFunction(()=>typeof sandboxCurrent!=='undefined'&&sandboxCurrent?.frames.length>0);
+    await button('Investigations').click();
+    await pickReport('Aurora Case');
+    await button('Build case report').click();
+    const builder=p.getByRole('dialog',{name:'Investigation report builder'});
+    await builder.getByLabel('Report title').fill('Professional validation report');
+    await builder.getByLabel('Analyst name').fill('QA analyst');
+    await button('Refresh preview').click();
+    await builder.getByRole('heading',{name:'Professional validation report',exact:true}).waitFor();
+    await builder.getByText('Choose and order sections',{exact:true}).click();
+    await builder.getByRole('button',{name:'Move up Sample information',exact:true}).click();
+    await builder.locator('#rb-sections').getByLabel('Threat intelligence',{exact:true}).uncheck();
+    assert.equal(await builder.locator('#rb-preview-screens img').count()>0,true,
+      JSON.stringify(await p.evaluate(()=>({links:rbCase.reports.map(invReport).map(r=>[r?.name,r&&sandboxScreens(r).length]),section:$('rb-preview-screens')?.textContent}))));
+    assert.equal(await builder.locator('#rb-preview-process svg').count()>0,true);
+    assert.equal(await builder.locator('#rb-preview-code pre').count()>0,true);
+    const event=p.waitForEvent('download');await button('Export report JSON').click();
+    const {readFile}=require('node:fs/promises');
+    const exported=JSON.parse(await readFile(await (await event).path(),'utf8'));
+    assert.equal(exported.sections[0].id,'sample');assert.ok(!exported.sections.some(section=>section.id==='notes'||section.id==='intel'));
+    const csv=p.waitForEvent('download');await button('Export tables CSV').click();
+    assert.match(await readFile(await (await csv).path(),'utf8'),/\"'=INERT_FORMULA_TEXT/);
+    await p.evaluate(()=>{window.print=()=>{window.invPrinted=document.getElementById('report-print').cloneNode(true)}});
+    const started=Date.now();
+    await builder.getByRole('button',{name:'Print or save as PDF',exact:true}).click();
+    await p.waitForFunction(()=>Boolean(window.invPrinted));
+    await p.evaluate(()=>{
+      document.getElementById('report-print').replaceWith(window.invPrinted);
+      document.body.dataset.printReport='';document.body.dataset.investigationPrint='';
+    });
+    const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});
+    const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+    assert.ok(pages>=2,'Expected a multi-page PDF for the large report.');
+    assert.match(pdf.toString('latin1'),/\/Subtype\s*\/Image\b/);
+    console.log('Report export: '+pages+' PDF pages, '+pdf.length+' bytes, '+(Date.now()-started)+' ms ('+width+'px).');
+    await p.evaluate(()=>{delete document.body.dataset.printReport;delete document.body.dataset.investigationPrint});
+    await button('Close report builder').click();await button('Close investigations').click();
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
-    console.log('PASS: case autosave, evidence board, global/workspace search, and persistent investigation tabs ('+width+'px).');
+    console.log('PASS: cases, evidence board, global/workspace search, persistent tabs and report builder ('+width+'px).');
   }finally{await browser?.close();server.kill();await closed;await rm(dir,{recursive:true,force:true})}
 })().catch(error=>{console.error(error);process.exitCode=1});

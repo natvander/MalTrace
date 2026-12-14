@@ -6,8 +6,8 @@ const invStatuses=['Open','Investigating','Resolved','Archived'];
 const invText=(value,limit=400)=>typeof value==='string'?value.trim().slice(0,limit):'';
 const invTime=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?value:null;
 const invTags=value=>[...new Set((Array.isArray(value)?value:String(value??'').split(',')).map(x=>invText(x,32)).filter(Boolean))].slice(0,12);
-const invLocation=(r)=>r?invText(reviewId(r),12000):'';
-const invReport=id=>reports.find(r=>invLocation(r)===id);
+const invLocation=r=>r?r.demo?JSON.stringify(['built-in-demo',r.name]):invText(reviewId(r),12000):'';
+const invReport=id=>reports.find(r=>invLocation(r)===id||r.demo&&reviewId(r)===id);
 const invRoutes=['#compare-title','#code-evidence','#expert-title','#run-title','#sandbox-title','#encyclopedia'];
 let invData=null,invUnsaved=false,invQuery='',invFilter='',invPending=null,invSaveTimer;
 

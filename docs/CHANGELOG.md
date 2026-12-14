@@ -5,6 +5,7 @@
 - V45: Added browser-local investigation cases and a provenance-aware evidence board.
 - V46: Added local global/workspace search and resumable investigation tabs.
 - V47: Added deterministic summaries, qualified evidence/analyst annotations, and synthetic comparison edge-case validation without changing similarity.
+- V48: Added a configurable investigation report builder with preview, PDF via browser print, JSON, and tabular CSV.
 
 ## V48: code comparison highlighting
 

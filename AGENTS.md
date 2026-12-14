@@ -61,6 +61,11 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-14 — opencode-investigation — Investigation V48 report builder
+- Changed: configurable case/report builder with section ordering, preview, provenance, print/PDF, JSON and formula-safe CSV in `web/investigation-report.js`.
+- Tests: `investigation.cjs` passed at 1280/830/390 (39-page Chromium PDF with images, ~205 KB, 818–1,006 ms in this run); existing Demo Center, V39 browser and Compare passed.
+- Not verified: native print dialog and page-margin support in non-Chromium browsers. Expired session images may be unavailable.
+
 ### 2026-12-14 — opencode-investigation — Investigation V47 evidence and deterministic summaries
 - Changed: summary in Compare, independent analyst-confirmed annotations and textual-alignment labels; benchmark controls for duplicate, missing, unrelated and conflicting findings. Engine unchanged.
 - Tests: `investigation.cjs` at 1280/830/390; compare engine 12/12 ×3; code-highlight, compare-explain, compare-insights and public-compare passed. Synthetic benchmark fingerprint `d0228744` over three runs.
