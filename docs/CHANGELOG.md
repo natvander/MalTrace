@@ -1,5 +1,14 @@
 # Changelog
 
+## V55 RC: professional investigation workspace
+
+- **Visual identity:** neutral charcoal frosted glass with one blur level (12 px) on top-level panels only, much lower background and aura saturation (the blue, green and red breathing auras stay), white primary text and gray secondary text. Vivid color is kept for selections, severity, categories and evidence highlighting. Room hues and Phosphor icons are unchanged.
+- **Consistent layout:** one table style across workspaces (full width, left-aligned, same padding and header weight), consistent section spacing, Encyclopedia identifier columns that never break mid-word, and fewer repeated descriptions.
+- **File selection:** the visible native file inputs (Automatic Code Compare and Inspect functions) are replaced by accessible pickers: a labelled button, drag-and-drop, the selected file names and sizes, and a type error before a file reaches its handler. Report import in Compare, session import in Dynamic analysis and Open executable in Static analysis also accept dropped files. Existing size, format and PE validation is unchanged; nothing is uploaded.
+- **Settings** opens from a gear icon in the header and has four groups: **General** (hardware recommendation, processing location), **Analysis Setup** (local tool paths and remote connections together, with one **Check setup** action that runs the tool version checks and summarizes tools, the CAPE sandbox and remote connections), **Storage & Data** (analysis cache and settings backup) and **About & Diagnostics** (version, resource monitor, analysis queue). Background processing, monitoring, caching and limits are automatic; the former threshold, queue and cache-limit forms are under **Advanced limits (optional)**.
+- **Encyclopedia:** the 120 profiles keep their citations and ATT&CK mappings; reference tables read more easily, unavailable evidence stays labelled, and **Compare MITRE profile** / **Compare with selected report** lead to Compare.
+- **Tests:** new `tests/ui-redesign.cjs`; suites that opened Settings from the navigation or used its old groups follow the new structure.
+
 ## V54 RC: one Analysis page
 
 - **Navigation:** Compare, Analysis, Encyclopedia, Investigations and Settings. Compare stays the default page. The header button that opens the case board is now **Cases**, so it no longer shares a name with the Investigations page.
