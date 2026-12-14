@@ -45,6 +45,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
 | claude-ui-v55 | V55 visual redesign: charcoal glass, consistent tables, custom file pickers with drag-and-drop, four-section Settings behind a gear icon, Encyclopedia readability | `web/index.html`, `web/settings-ui.mjs`, `web/encyclopedia.js`, new `web/file-picker.js`, `server/server.mjs` (register file), tests, docs | 21500–21599 | in progress | 2026-12-14 |
+| claude-v56-59 | V56 reliability and performance (virtualized tables, process tree view controls, negative tests), V57 comparison engine 1.1.0 (baseline 1.0.0 kept), V58 unified evidence inspector and navigation, V59 profile quality (aliases, review date, source validator) | `web/compare-engine.js`, `web/auto-match.mjs`, `web/index.html`, `web/compare-ui.js`, `web/compare-insights.js`, `web/dynamic-analysis.js`, `web/sandbox-workspace.js`, `web/encyclopedia.js`, new `web/evidence-inspector.js`, new `web/virtual-table.js`, `tools/build-attack-catalog.py`, new `tools/validate-library.mjs`, `server/server.mjs` (register files), tests, docs | 21600–21699 | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
