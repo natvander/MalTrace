@@ -1,7 +1,9 @@
 const dialog=$('settings-dialog');
 let values, timer, refreshing=false, jobSnapshot='';
 const performanceKey='maltrace.performance.v1';
-const section=id=>$(id+'-settings').open&&!$(id+'-settings').closest('[data-settings-group]').hidden;
+// V55: four groups (General, Analysis Setup, Storage & Data, About & Diagnostics). A section is visible when its group is
+// open and not filtered out; nested <details> must also be open.
+const section=id=>{const n=$(id+'-settings'),g=n.closest('[data-settings-group]');return (n.tagName!=='DETAILS'||n.open)&&g.open&&!g.hidden};
 const size=bytes=>(bytes/1024**3).toFixed(1)+' GiB';
 const modeLabel=mode=>({local:'process on this computer',remote:'retrieve from a remote server'})[mode]||'process on this computer';
 const post=(path,data={})=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -79,7 +81,7 @@ function renderCache(data){
   $('cache-summary').textContent=`${data.entries} cached reports · ${(data.bytes/1024**2).toFixed(2)} MiB used · ${data.hits} cache hits.`;
   $('cache-history').replaceChildren(...data.history.map(row=>el('li','',new Date(row.time).toLocaleString('en')+' · '+row.kind+' · '+(row.hit?'Cache hit':'Analysis completed'))));
 }
-function canMonitor(){return dialog.open&&!document.hidden&&section('performance')&&(section('resource')||section('queue'))}
+function canMonitor(){return dialog.open&&!document.hidden&&section('resource')}
 function schedule(){
   clearTimeout(timer);
   if(!refreshing&&canMonitor())timer=setTimeout(update,0);
@@ -111,10 +113,18 @@ function fillTools(metadata,paths){
 }
 async function checkTools(){
   const {tools}=await post('/api/dependencies');
+  const report=[];
   for(const [id,tool] of Object.entries(tools)){
     const status=$('dependency-'+id);
-    status.replaceChildren(el('strong','',tool.status),document.createTextNode(' · Version: '+(tool.version||'Unknown')+' · Path: '+(tool.path||'Not detected')));
+    if(status)status.replaceChildren(el('strong','',tool.status),document.createTextNode(' · Version: '+(tool.version||'Unknown')+' · Path: '+(tool.path||'Not detected')));
+    report.push([tool.name||id,tool.status,tool.version?'version '+tool.version:'']);
   }
+  // V55 Check setup: one summary of local tools, the CAPE sandbox and remote connections.
+  const profiles=[...$('remote-profile').options].filter(o=>o.value).length;
+  report.push(['CAPE sandbox',$('engine-cape')?.textContent.trim()||'Not checked',''],
+    ['Remote connections',profiles?profiles+' saved profile'+(profiles===1?'':'s'):'None configured','test a profile below to check it']);
+  $('setup-report').replaceChildren(...report.map(([name,state,note])=>{const li=el('li');li.dataset.state=/ready|available|configured|saved/i.test(state)&&!/unavailable|not/i.test(state)?'ok':'warn';
+    li.append(el('strong','',name+': '),document.createTextNode(state+(note?' · '+note:'')));return li}));
 }
 async function action(work){
   message('Working…');
@@ -250,8 +260,8 @@ $('settings-backup-file').onchange=async event=>{
   }
 };
 dialog.addEventListener('close',()=>{clearTimeout(timer);$('settings-open').focus()});
-for(const name of ['resource','queue','performance'])$(name+'-settings').addEventListener('toggle',schedule);
-$('cache-settings').addEventListener('toggle',async()=>{
+$('about-settings').addEventListener('toggle',schedule);
+$('storage-settings').addEventListener('toggle',async()=>{
   if(!dialog.open||!section('cache'))return;
   try{renderCache(await api('/api/cache'))}catch(err){message(err.message)}
 });

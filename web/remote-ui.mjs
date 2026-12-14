@@ -1,4 +1,5 @@
-const section=$('remote-settings'), dialog=$('settings-dialog'), select=$('remote-profile'), form=$('remote-form');
+// V55: remote connections live in Settings → Analysis Setup; the group's disclosure controls visibility.
+const section=$('setup-settings'), dialog=$('settings-dialog'), select=$('remote-profile'), form=$('remote-form');
 let profiles=[], busy=false;
 const current=()=>profiles.find(profile=>profile.id===select.value);
 const request=(operation,body)=>api('/api/remote/'+operation,{
@@ -97,6 +98,5 @@ $('remote-open').onclick=()=>{
   $('settings-search').dispatchEvent(new Event('input'));
   section.open=true;
   $('settings-open').click();
-  section.querySelector('summary').focus();
-  section.scrollIntoView({block:'start'});
+  $('remote-title').scrollIntoView({block:'start'});$('remote-profile').focus();
 };
