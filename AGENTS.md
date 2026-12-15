@@ -54,6 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-v60-verify | Full fresh verification of every feature (all suites, real Ghidra/YARA-X/objdump) and a security review; fixes only with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md, docs/SECURITY_AUDIT_V60.md; web/ and server/ only per bug found | 22400–22799 | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
