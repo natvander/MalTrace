@@ -481,7 +481,8 @@ const server=createServer(async(req,res)=>{
           throw new AppError(415,'The file is incomplete or not a recognized Windows executable.');
       },indexFile);
     }
-    if(!cape)throw new AppError(503,'CAPE is not configured. Demo mode and report import are available.');
+    // Only the CAPE routes report a missing CAPE configuration; anything else is an unknown route (404).
+    if(!cape)throw req.url==='/api/analyze'||req.url?.startsWith('/api/analysis/')?new AppError(503,'CAPE is not configured. Demo mode and report import are available.'):new AppError(404,'Not found.');
     for(const [key,job] of sessions)if(Date.now()-job.created>ttl)sessions.delete(key);
     if(req.method==='POST'&&req.url==='/api/analyze'){
       if(req.headers.origin!==origin||req.headers['content-type']!=='application/octet-stream')throw new AppError(403,'Submit the file from the MalTrace dashboard.');

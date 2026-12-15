@@ -59,8 +59,13 @@ test('local server security controls',{timeout:60000},async t=>{
  // Path traversal: static routes are exact names; nothing outside the served set is reachable.
  for(const path of ['/../server/server.mjs','/%2e%2e/server/server.mjs','/fixtures/../server/server.mjs','/web/index.html','/server/server.mjs',
    '/fixtures/pe/bin/../../../AGENTS.md','/demo/..%2f..%2fserver%2fserver.mjs','/index.html%00.js','/compare-engine.js/','/COMPARE-ENGINE.JS','//etc/passwd'])
-   // Unknown routes end in 404, or 503 "CAPE is not configured" when no CAPE is set; never a file.
-   {const r=await raw(port,{path});assert.ok([404,503].includes(r.status),path+' returned '+r.status);assert.doesNotMatch(r.body,/createServer|readFileSync|<!DOCTYPE/i)}
+   // Unknown routes end in 404, also without CAPE (QA after V60: they used to answer 503 "CAPE is not configured"); never a file.
+   {const r=await raw(port,{path});assert.equal(r.status,404,path+' returned '+r.status);assert.doesNotMatch(r.body,/createServer|readFileSync|<!DOCTYPE/i)}
+ for(const [method,path] of [['HEAD','/'],['PUT','/api/settings'],['OPTIONS','/api/settings'],['GET','/?x=1'],['GET','/api/unknown']])
+   assert.equal((await raw(port,{method,path})).status,404,method+' '+path);
+ // Only the CAPE routes report that CAPE is not configured.
+ for(const [method,path,headers] of [['POST','/api/analyze',{origin,'content-type':'application/octet-stream'}],['GET','/api/analysis/00000000-0000-0000-0000-000000000000'],['GET','/api/analysis/00000000-0000-0000-0000-000000000000/screenshots/1']])
+   {const r=await raw(port,{method,path,headers,body:method==='POST'?'MZ':undefined});assert.equal(r.status,503,method+' '+path);assert.match(r.body,/CAPE is not configured/)}
 
  // Prototype pollution and malformed settings.
  for(const body of ['{"values":{"__proto__":{"polluted":1}}}','{"__proto__":{"values":{"timeout":5}}}','{"values":{"constructor":{"prototype":{"x":1}}}}','{"paths":{"__proto__":"C:\\\\x.exe"},"approval":"'+code+'"}']){
