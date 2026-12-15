@@ -54,7 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v60-qa | Full benchmark + regression run, exploratory bug hunt, fixes with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md; web/ and server/ files only per bug found | 22000–22399 | in progress | 2026-12-15 |
+| claude-v60-qa | Full benchmark + regression run, exploratory bug hunt, fixes with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md; web/ and server/ files only per bug found | 22000–22399 | paused (see Log) | 2026-12-15 |
 
 ## Blockers / questions
 
@@ -71,6 +71,16 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-v60-qa — QA run and bug hunt (paused, not finished)
+- Branch `claude-v60-qa` (from `claude-v56-59`), local only.
+- Changed: unknown routes, `HEAD /` and wrong methods answered 503 "CAPE is not configured" when CAPE is unset; now 404, and only `/api/analyze` and `/api/analysis/*` report the missing CAPE (`server/server.mjs`, tightened `tests/security-v60.cjs`). QA scripts in `tools/qa/`: `run-browser.sh` (all Playwright suites at one width), `fuzz-server.mjs` (malformed API requests), `fuzz-import.cjs` (mutation fuzzing of `adapters()` + `compare()` in the page), `explore-hostile.cjs` (XSS payloads in v1/CAPE/intel imports, then clicks through every room).
+- Tests: node:test 69 + 1 skipped of 70; benchmark fingerprints `d0228744` / `a77621d3` / `5233ab05` unchanged; `validate-library --check` 0 errors (34 warnings); 39 browser suites (38 Playwright + `demo-pe-tools` with real objdump) at 1280/830/390 → 117/117, before the 404 fix. After the fix: security-v60, server-hardening, reliability, local-services → 12/12. Server fuzzing: no 500, crash or hang. Hostile CAPE import in Compare and Dynamic: payloads shown as text, no script execution, no injected elements, no external request.
+- Open findings to continue:
+  1. `fuzz-import.cjs` (3,000 mutations): 1 crash kind, 8 times — `compare()` throws `TypeError: Cannot read properties of undefined (reading 'findings')` (`web/compare-engine.js:72`) on mutated `examples/compare-walkthrough.json`. **Not yet confirmed** as reachable from the UI; it may be the harness (it passes every accepted report to `compare()`). Reproduce, then fix with a test in `tests/compare-regressions.cjs` if real.
+  2. The first hostile run had invalid maltrace/v1 payloads: `parseReports` rejects names over 100 characters, finding IDs outside `^[a-z0-9][a-z0-9._-]{0,79}$` and evidence over 800 characters, so the v1 report was never imported (Compare detail showed 0 payloads). `tools/qa/explore-hostile.cjs` is the corrected version; its 1280 run had not finished when the session paused. Rerun it at 1280/830/390.
+- Not done yet: browser matrix after the 404 fix; the 3× repeat of critical suites; VERIFICATION/CHANGELOG entries; non-Chromium browsers; Ghidra (`MT_GHIDRA=1`).
+- Next: finish findings 1–2, rerun the full matrix, then record results in docs/VERIFICATION.md.
 
 ### 2026-12-15 — claude-v56-59 — V56–V60
 - V56 reliability: windowed API timeline (`web/virtual-table.js`), workspace audit with corrupted storage and large data (`tests/workspace-audit.cjs`), negative server tests (`tests/reliability.cjs`), `compare()` weight cache.
