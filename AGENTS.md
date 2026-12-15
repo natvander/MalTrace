@@ -55,6 +55,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-sandbox-testcase | Benign behavior test program with ground truth for cross-sandbox comparison | TESTCASE(TEMPORARY)/ (src/tc-behavior.c, build.sh, groundtruth/, README.md) | 23900–23999 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
