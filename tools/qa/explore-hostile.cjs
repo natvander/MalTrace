@@ -20,7 +20,8 @@ const v1={schema:'maltrace/v1',schemaVersion:2,name:'H '+X('name'),sha256:sha,
   {id:'attack-t1059',label:X('label3'),source:'static',evidence:X('ev3')},
   {id:'attack-t1486',label:'Data Encrypted for Impact',source:'dynamic',evidence:'‮exe.txt '+'A'.repeat(700)}
  ],
- vulnerabilities:[{id:'CVE-2099-0001'+X('cve'),ratings:{'3.1':{score:9.9,vector:X('vector'),source:X('cvss.source')}},references:[J('cve.ref')]}],
+ // readVulnerabilities only accepts a strict CVE ID and CVSS vector; the rating source is the free-text field.
+ vulnerabilities:[{id:'CVE-2099-0001',ratings:{'3.1':{score:9.9,vector:'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H',source:X('cvss.source')}}}],
  telemetry:{processes:[{name:X('proc'),pid:100,ppid:4,commandLine:X('cmd'),path:X('path')},{name:'child.exe',pid:101,ppid:100}],
   network:[{type:'dns',value:X('dns')},{type:'http',value:'http://evil.invalid/'+X('url')}],timeline:[{time:X('time'),api:X('api'),args:X('args'),pid:100}]},
  yara:[{rule:X('yara.rule'),namespace:X('ns'),source:'report',scope:'sample',description:X('yara.desc'),reference:J('yara.ref'),meta:{author:X('meta')},strings:[{id:'$a',offset:'0x10',data:X('ystr')}]}],
@@ -90,9 +91,12 @@ const file=(name,obj)=>({name,mimeType:'application/json',buffer:Buffer.from(typ
   await p.locator('#files').setInputFiles([file('hostile-v1.json',v1),file('hostile-cape.json',cape),file('broken.json','{"findings":[{"id":null,"label":{},"source":7}],"name":["x"]}'),file('empty.json','{}'),file('arr.json','[1,2,null,"x"]')]);
   await p.waitForTimeout(1500);console.log('import status:',(await p.locator('body').innerText()).match(/\d+ reports? processed[^\n]*|does not follow[^\n]*|Duplicate[^\n]*/g));await check('compare import');
   const opts=await p.locator('#query option').allTextContents();console.log('query options:',opts.length);
-  for(let i=0;i<Math.min(opts.length,4);i++){await p.locator('#query').selectOption({index:i});await p.waitForTimeout(400);await check('compare query '+i);}
-  await p.locator('#query').selectOption({index:0});
-  console.log('payload as text in #detail:',await p.evaluate(()=>(document.querySelector('#detail').innerText.match(/<img src=x/g)||[]).length));await crawl('#detail','compare detail');
+  // Measure every query option: the hostile reports are not necessarily first in the list.
+  const textHits=()=>p.evaluate(()=>(document.querySelector('#detail').innerText.match(/<img src=x/g)||[]).length);
+  let hostileIndex=-1;
+  for(let i=0;i<opts.length;i++){await p.locator('#query').selectOption({index:i});await p.waitForTimeout(400);await check('compare query '+i);const n=await textHits();console.log('  query '+i+' '+JSON.stringify(opts[i].slice(0,50))+': payload as text in #detail '+n);if(n&&hostileIndex<0&&/<img/.test(opts[i]))hostileIndex=i;}
+  if(hostileIndex<0)log('note','no query option showed the hostile v1 payloads as text');
+  await p.locator('#query').selectOption({index:Math.max(hostileIndex,0)});await p.waitForTimeout(400);await crawl('#detail','compare detail (query '+hostileIndex+')');
   await p.goto(base+'/#compare-title');await crawl('main','compare page');
   // 2. Dynamic: hostile CAPE session.
   await p.goto(base+'/#dynamic');await p.waitForTimeout(300);

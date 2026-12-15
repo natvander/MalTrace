@@ -11,8 +11,9 @@ const seeds={
  'aurora-cape':JSON.parse(readFileSync(join(root,'examples/aurora-cape-demo.json'),'utf8')),
  'walkthrough-v1':JSON.parse(readFileSync(join(root,'examples/compare-walkthrough.json'),'utf8')),
  ...Object.fromEntries(['benign','rat','ransomware'].map(n=>['demo-'+n,JSON.parse(readFileSync(join(root,'fixtures/demo/reports/'+n+'.json'),'utf8'))])),
- 'capa':{meta:{sample:{md5:'0'.repeat(32),sha1:'0'.repeat(40),sha256:'e'.repeat(64),path:'x.exe'},analysis:{format:'pe',arch:'amd64'}},
-   rules:{'create process on Windows':{meta:{name:'create process on Windows',namespace:'host-interaction/process/create',attack:[{technique:'Process Injection',id:'T1055'}],mbc:[{objective:'Process',behavior:'Create Process',id:'C0017'}]},matches:{'0x401000':{}}}}}
+ 'capa':{meta:{flavor:'static',sample:{md5:'0'.repeat(32),sha1:'0'.repeat(40),sha256:'e'.repeat(64),path:'x.exe'},analysis:{format:'pe',arch:'amd64'}},
+   rules:{'create process on Windows':{meta:{name:'create process on Windows',namespace:'host-interaction/process/create','att&ck':[{parts:['Execution','Native API'],tactic:'Execution',technique:'Native API',id:'T1106'}],mbc:[{objective:'Process',behavior:'Create Process',id:'C0017'}]},matches:[[{type:'absolute',value:4198400},{success:true}]]},
+     'inject thread':{meta:{name:'inject thread','att&ck':['Defense Evasion::Process Injection [T1055]']},matches:[[{type:'absolute',value:4198656},{}]]}}}
 };
 (async()=>{
  const data=mkdtempSync(join(tmpdir(),'mt-fuzz-import-'));
@@ -35,7 +36,9 @@ const seeds={
      for(let i=0;i<n&&all.length;i++){const path=pick(all);let t=c;for(const k of path.slice(0,-1)){t=t?.[k];if(!t||typeof t!=='object')break}
        if(!t||typeof t!=='object')continue;const k=path[path.length-1];const op=rnd();
        if(op<0.3)delete t[k];else if(op<0.85)t[k]=weird();else if(Array.isArray(t[k]))t[k]=t[k].concat(t[k]);else t[k]=[t[k]];}
-     return c};
+     // Every import path parses JSON text; a JSON round-trip turns array holes left by `delete` into null
+     // (sparse arrays cannot come from a file) and drops undefined/NaN/Infinity the same way a real file would.
+     return JSON.parse(JSON.stringify(c))};
    const crashes=new Map();let ok=0,rejected=0;const keys=Object.keys(seeds);
    const ref=adapters(structuredClone(seeds['demo-rat']),'ref.json');
    for(let i=0;i<iterations;i++){
