@@ -54,7 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v60-verify | Full fresh verification of every feature (all suites, real Ghidra/YARA-X/objdump) and a security review; fixes only with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md, docs/SECURITY_AUDIT_V60.md; web/ and server/ only per bug found | 22400–22799 | in progress | 2026-12-15 |
+| claude-v60-verify | Full fresh verification of every feature (all suites, real Ghidra/YARA-X/objdump) and a security review; fixes only with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md, docs/SECURITY_AUDIT_V60.md; web/ and server/ only per bug found | 22400–22799 | paused (see Log) | 2026-12-15 |
 
 ## Blockers / questions
 
@@ -71,6 +71,15 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-v60-verify — full verification and security review (paused, not finished)
+- Branch `claude-v60-verify` (from `Maltrace-v60`), local only, not pushed.
+- Security finding fixed (`612836e`): the page CSP allowed `script-src 'unsafe-inline'`, so an HTML injection (none is known: the frontend has no HTML sinks) would have run script. `server/server.mjs` now hashes every executable inline script of `index.html` at startup and replaces `'unsafe-inline'` with the `'sha256-…'` values. The hash is taken after CRLF/CR → LF, as the HTML parser does; a fresh worktree here is checked out with CRLF (`core.autocrlf=true`), so hashing raw bytes would have blocked the whole app. Startup fails loudly if the CSP string or the inline script is missing. Tests: `security-v60.cjs` checks the served hashes; `workspace-audit.cjs` now fails on any CSP violation in every room and checks that an injected inline script is blocked. Red-green verified: both fail on the old server, pass on the new one (browser probe on a CRLF checkout: app runs, 0 violations, injected script blocked).
+- Security review (source): no `innerHTML`/`eval`/`new Function`/inline handlers in `web/`; every `href` from report or feed data is filtered to `https://` at import (`ivUrl`, evidence inspector, compare-explain); external tool arguments (arch, hex address, RVA, sizes, Origin, content type) are validated; the Windows Ghidra launcher rejects CMD metacharacters. Not yet added to SECURITY_AUDIT_V60.md.
+- Tests before the CSP fix (code `6da3595`): 39 browser suites at 1280/830/390/1920 → 156/156; real YARA-X 1.25.0 (`MT_REAL_YARA_X`) → `yara.cjs` 8/8, nothing skipped.
+- Tests after the CSP fix: `validate-library --check` 0 errors; benchmark fingerprints unchanged. node:test 68 passed, 1 skipped, **1 failed** of 70: `server-hardening.cjs` "loopback CAPE is replayable and the fake analyzer gets only allowlisted environment" (ran in parallel with the 4-width browser matrix). Run alone once afterwards it did not fail; the root cause is **not investigated** yet (flaky under load, or related to the CSP change — check whether the test reads the page or the CSP).
+- Running when paused: the browser matrix with the fix (`tools/qa/run-browser.sh` at 4 widths, output in the session scratchpad); its result is not recorded here.
+- Next: investigate the server-hardening failure (systematic debugging, reproduce first); rerun node suites 3×; rerun the browser matrix with the fix; real Ghidra (`MT_GHIDRA=1 MALTRACE_GHIDRA_HEADLESS=..\ghidra\ghidra_12.1.3_PUBLIC\support\analyzeHeadless.bat node tests/demo-pe-tools.cjs`); then update SECURITY_AUDIT_V60.md (new finding F3), CLAUDE.md (CSP line), VERIFICATION.md and CHANGELOG.md.
 
 ### 2026-12-15 — claude-v60-qa — QA run and bug hunt
 - Branch `claude-v60-qa` (from `claude-v56-59`), now `Maltrace-v60`.
