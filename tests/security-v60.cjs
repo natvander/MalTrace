@@ -40,7 +40,15 @@ test('local server security controls',{timeout:60000},async t=>{
    assert.equal(r.headers['cache-control'],'no-store',path);
  }
  const page=await raw(port,{path:'/'});
- assert.match(page.body,/<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'/);
+ // Scripts: same origin plus the hash of each inline script actually served; never 'unsafe-inline', so an injected
+ // inline script would not run.
+ const csp=page.body.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1]||'';
+ const scriptSrc=csp.split(';').map(x=>x.trim()).find(x=>x.startsWith('script-src '))||'';
+ assert.match(csp,/^default-src 'none'; /);
+ assert.doesNotMatch(scriptSrc,/unsafe-inline|unsafe-eval/);
+ const inline=[...page.body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+ assert.ok(inline.length>=1,'the page has an inline application script');
+ for(const body of inline)assert.ok(scriptSrc.includes("'sha256-"+require('node:crypto').createHash('sha256').update(body.replace(/\r\n?/g,'\n'),'utf8').digest('base64')+"'"),'inline script hash in script-src');
  assert.doesNotMatch(page.body,/unsafe-eval/);
 
  // DNS rebinding and cross-site requests.

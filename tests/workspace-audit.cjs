@@ -44,6 +44,8 @@ const corrupt=['{not json','[]','null','"x"','{"version":999,"items":"nope"}','[
    const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});p.setDefaultTimeout(10000);
    const errors=[],external=[];p.on('pageerror',e=>errors.push(label+': '+e.message));
    await p.route('**/*',r=>{const url=r.request().url();if(url.startsWith(base+'/'))return r.continue();external.push(url);return r.abort()});
+   // V60 hardening: record Content-Security-Policy violations (the page CSP allows inline scripts only by hash).
+   await p.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+(e.blockedURI||'inline')))});
    await p.addInitScript(init);
    return {p,errors,external};
   };
@@ -65,6 +67,13 @@ const corrupt=['{not json','[]','null','"x"','{"version":999,"items":"nope"}','[
    await p.getByRole('heading',{name:'Settings',exact:true}).waitFor();
    if(shots&&mode==='clean')await p.screenshot({path:join(shots,'settings-'+width+'.png')});
    assert.equal(await p.evaluate(()=>Object.prototype.polluted),undefined,'stored data must not pollute prototypes');
+   assert.deepEqual(await p.evaluate(()=>window.__csp),[],mode+': the app itself must not violate the CSP');
+   if(mode==='clean'){
+    // An inline script added to the page (as an HTML injection would) must not run.
+    const ran=await p.evaluate(async()=>{window.__injected=false;const s=document.createElement('script');s.textContent='window.__injected=true';document.body.append(s);await new Promise(r=>setTimeout(r,100));return window.__injected});
+    assert.equal(ran,false,'injected inline script ran');
+    assert.ok((await p.evaluate(()=>window.__csp)).some(v=>v.startsWith('script-src')),'the blocked inline script is reported as a CSP violation');
+   }
    assert.deepEqual(errors,[],mode);assert.deepEqual(external,[],mode);
    await p.close();
   }

@@ -38,6 +38,16 @@ for(const [dir,pattern] of [['fixtures/screens',/^[a-z0-9-]+\.png$/],['fixtures/
   }
 }
 const htmlTemplate=readFileSync(new URL('./index.html',webRoot));
+// Inline scripts are allowed by SHA-256 instead of 'unsafe-inline', so injected inline script cannot run. The hashes are
+// computed at startup from the text the browser will hash: the HTML parser turns CRLF and CR into LF first, so a CRLF
+// checkout still matches. application/json data blocks are not executed and need no hash.
+const inlineScriptHashes=text=>[...text.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)]
+  .map(m=>"'sha256-"+createHash('sha256').update(m[1].replace(/\r\n?/g,'\n'),'utf8').digest('base64')+"'");
+const pageHtml=(()=>{
+ const text=htmlTemplate.toString('utf8'),hashes=inlineScriptHashes(text),out=text.replace("script-src 'self' 'unsafe-inline'","script-src 'self' "+hashes.join(' '));
+ if(!hashes.length||out===text)throw Error("web/index.html must declare script-src 'self' 'unsafe-inline' in its CSP and contain the inline application script.");
+ return out;
+})();
 const encyclopediaUI=readFileSync(new URL('./encyclopedia.js',webRoot));
 const attackReports=readFileSync(new URL('./attack-reports.js',webRoot));
 const attackCatalog=readFileSync(new URL('./attack-catalog.js',webRoot));
@@ -112,7 +122,7 @@ if(raw||token){
 // Do not allow an iframe with both scripting and same-origin privileges to share the MalTrace origin.
 const liveEnabled=Boolean(cape&&liveOptIn&&cape.origin!==origin);
 const embedEnabled=liveEnabled&&embedOptIn;
-const html=embedEnabled?Buffer.from(htmlTemplate.toString('utf8').replace("frame-src 'none'","frame-src "+cape.origin)):htmlTemplate;
+const html=Buffer.from(embedEnabled?pageHtml.replace("frame-src 'none'","frame-src "+cape.origin):pageHtml);
 let galleryCache=null;
 const scriptSource=fileURLToPath(new URL('./ghidra/MalTraceDecompile.java',appRoot));
 const analysisSeconds=120;
