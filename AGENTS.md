@@ -55,6 +55,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-attack-filter | Compare option "ATT&CK techniques only"; processes and DNS from Hybrid Analysis / ANY.RUN reports | web/index.html (Compare options, render), web/compare-ui.js (assess, reviewId), web/compare-explain.js (export settings), web/sandbox-import.js, tests/sandbox-*.cjs, docs | 24400–24799 | testing | 2026-12-16 |
 
 ## Blockers / questions
 
