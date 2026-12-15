@@ -55,6 +55,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-sandbox-drop | Drop Hybrid Analysis overview (.md) and ANY.RUN report (.html + matrix .txt) straight into Compare | web/sandbox-import.js (new), web/index.html (Compare import), server/server.mjs (file map), tools/sandbox-to-maltrace.mjs, tests/sandbox-convert.cjs, tests/sandbox-import.cjs (new), docs | 24000–24099 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
