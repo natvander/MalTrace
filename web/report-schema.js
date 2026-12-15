@@ -185,7 +185,7 @@ function printSelectedReport(report){
   }
   line('Tool versions',analysis.tools.map(t=>t.name+' '+(t.version??'(version unavailable)')).join(', ')||null);
   line('Analysis started',analysis.startedAt);line('Analysis completed',analysis.completedAt);line('Imported',analysis.importedAt);
-  line('Severity',assessment.level);line('Confidence',assessment.confidence);
+  line('Severity',assessment.level);line('Severity rule strength',assessment.confidence);
   if(data.reportedAssessment)line('Source-reported assessment',data.reportedAssessment.level+' · '+data.reportedAssessment.confidence+' · '+data.reportedAssessment.source);
   line('ATT&CK mappings',data.attackMappings.map(m=>m.id).join(', ')||null);
   line('Process relationships',evidence.processRelationships);line('Network evidence',evidence.network);

@@ -33,11 +33,8 @@ function comparisonConfidence(row,coverage){
 }
 function addMeasureTiles(metrics,row,query,ref){
  const coverage=evidenceCoverage(query,ref), confidence=comparisonConfidence(row,coverage);
- const conf=[...metrics.children].find(t=>t.firstChild?.textContent==='Confidence');
- if(conf)conf.firstChild.textContent='Severity confidence';
- for(const [name,value] of [['Evidence coverage',coverage.both+' of '+coverage.either+' types'],['Comparison confidence',confidence.level]]){
-   const tile=el('div','metric');tile.append(el('span','',name),el('strong','',value));metrics.append(tile);
- }
+ metrics.append(metricTile('confidence','Comparison confidence',confidence.level,'How far to trust the similarity, from how much comparable evidence it rests on.'),
+   metricTile('coverage','Evidence coverage',coverage.both+' of '+coverage.either+' types','Evidence types both reports have. Where low, a missing finding may only be unobserved.'));
  return {coverage,confidence};
 }
 

@@ -42,9 +42,9 @@ function invSummaryPanel(report,pool,mode,method,reference){
   const result=invSummaryModel(report,pool,mode,method,reference);
   const panel=el('details','compare-block investigation-summary');panel.append(el('summary','','Investigation summary'));
   const list=(title,rows)=>{const ul=el('ul');for(const row of rows)ul.append(el('li','',row));panel.append(el('h4','',title),rows.length?ul:el('p','muted','Unavailable.'))};
-  panel.append(el('p','','Severity: '+result.severity+' · Severity confidence: '+result.severityConfidence+' · '+result.severityBasis));
+  panel.append(el('p','','Severity: '+result.severity+' · rule strength: '+result.severityConfidence+' · '+result.severityBasis));
   list('Key observations and citations',result.observations.map(row=>row.title+' · '+row.classification+' · '+row.evidence+' · '+row.reference));
-  list('Ranked references',result.ranking.map(row=>row.name+' · Similarity: '+row.score+' · Coverage: '+row.coverage+' · Confidence: '+row.confidence));
+  list('Ranked references',result.ranking.map(row=>row.name+' · Similarity: '+row.score+' · Coverage: '+row.coverage+' · Comparison confidence: '+row.confidence));
   list('Missing information',result.gaps);
   list('Different reported outcomes in the selected pair',result.conflicts.map(row=>row.label+' · '+row.left+' / '+row.right+' · '+row.sourceA+' / '+row.sourceB));
   list('Defensive recommendations',result.recommendations);

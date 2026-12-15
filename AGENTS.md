@@ -72,6 +72,14 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
+### 2026-12-16 — claude-compare-clarity — one "confidence" in Compare, severity out of the tiles
+- Why: user feedback (the author, 2026-12-15): in Compare it was unclear what similarity and confidence mean. Compare showed two tiles called confidence (comparison confidence and the severity rule's "confidence") and severity, which almost always read "Insufficient evidence" (only two impact rules exist), as an equal tile beside similarity.
+- Branch `claude-compare-clarity` (from `claude-positioning`), local only, not pushed.
+- Changed: Compare tiles are now Similarity (or Comparable findings overlap), Comparison confidence, Evidence coverage and Overlap of smaller report, each with a one-line meaning in place (`metricTile()` in `web/compare-ui.js`, `addMeasureTiles()` in `web/compare-evidence.js`, `web/index.html`; tiles carry `data-metric`). Severity is a line below the tiles: "Severity: X · rule strength: Y. <rule>: <why> Rated for this report alone, independent of similarity." (`severityNote()`). The severity rule's confidence is labeled **rule strength** everywhere it is shown (investigation summary, investigation report column, Dynamic analysis severity, printable report); data fields (`assessment.confidence`, `severityConfidence`) unchanged. Tile grid is `auto-fit` (one row of four at 830 px and wider). README and METHODOLOGY.md wording.
+- Tests: updated `compare-evidence`, `compare-insights`, `compare-regressions`, `compare`, `demo-center`, `dynamic-analysis` first; four failed on the old code (red), all passed after. All 39 browser suites: 1280 → 39/39 twice, 390 → 39/39 twice, 830 → 39/39; 11 Compare suites at 1920 → 11/11 (metrics still in the first screen). node:test 69 passed + 1 skipped of 70; validate-library 0 errors; benchmark fingerprints unchanged (`d0228744`, `a77621d3`, `5233ab05`). No scoring change.
+- Not verified: 1440/1366 widths; non-Chromium browsers. CHANGELOG/VERIFICATION not updated (release docs).
+- Next: triage outcome True positive / False positive / Escalated; shared behaviors before numbers.
+
 ### 2026-12-15 — claude-positioning — feature freeze lifted (docs only)
 - Why: the user lifted the V60 feature freeze so that work for the new audience (POSITIONING.md) can include new features, starting with Compare readability and known-normal references.
 - Changed: `docs/FEATURE_FREEZE.md` (status lifted, direction, still out of scope, rules for every change, history); AGENTS.md Development priorities and Current state; CLAUDE.md, README.md (V60 section), docs/ROADMAP.md and docs/VALIDATION_ROADMAP.md wording. Kept: evidence integrity rules, offline-only, scoring changes benchmarked against both baselines, `compareBaseline()` untouched. Still out of scope: LLM integration; detection, verdicts, family attribution. CHANGELOG/VERIFICATION not touched (release docs).

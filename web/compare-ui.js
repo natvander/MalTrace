@@ -105,6 +105,11 @@ function assess(r,includeReview=true){
  if(low)return {level:'Low',confidence:'Low',rule:'Routine activity recorded',why:'A routine action was recorded. This label does not establish overall safety.',source:low.evidence};
  return {level:'Insufficient evidence',confidence:'Not assessed',rule:'No supported impact rule fired',why:'Similarity, network metadata, and unverified signature descriptions do not prove harmful impact.'};
 }
+function metricTile(key,name,value,hint){const t=el('div','metric');t.dataset.metric=key;t.append(el('span','',name),el('strong','',value),el('small','',hint));return t}
+function severityNote(a){
+ const p=el('p','severity-note'),level=el('strong','','Severity: '+a.level);level.dataset.level=a.level.toLowerCase();
+ p.append(level,document.createTextNode(' · rule strength: '+a.confidence+'. '+a.rule+': '+a.why+' Rated for this report alone, independent of similarity.'));return p;
+}
 function cmpHeading(title){return el('h3','',title)}
 function viewButtons(){
  const box=el('div','toolbar compare-toggle');
@@ -120,11 +125,9 @@ function assessmentBox(query,similarity,summary){
  const a=assess(query), box=el('section','compare-summary');
   box.append(cmpHeading('Assessment · '+(query.demo?query.name:reportLabel(query))));
  const metrics=el('div','compare-metrics');
- for(const [name,value] of [['Severity',a.level],['Similarity',similarity],['Confidence',a.confidence]]){
-   const tile=el('div','metric');tile.dataset.level=name==='Severity'?value.toLowerCase():'';
-   tile.append(el('span','',name),el('strong','',value));metrics.append(tile);
- }
-  box.append(metrics,el('p','',a.rule+': '+a.why));
+ // V61: comparison tiles only, each with its meaning in place; severity rates this report alone and sits below them.
+ metrics.append(metricTile('similarity','Similarity',similarity,'How much of the comparable evidence matches. Not a probability or a family match.'));
+  box.append(metrics,severityNote(a));
    if(query.synthetic)box.append(el('p','muted','Synthetic report. This is not evidence of an observed run.'));
    if(query.provenance==='cape-verified')box.append(el('p','muted','CAPE report: MalTrace matched the report’s sample hash to the uploaded file.'));
    else if(query.provenance==='remote-retrieved'){

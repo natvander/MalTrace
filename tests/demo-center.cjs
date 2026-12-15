@@ -88,7 +88,7 @@ const {chromium}=require('playwright');
   assert.equal(await p.locator('body').getAttribute('data-room'),'standard');
   assert.match(await p.locator('#sandbox-root').textContent(),/Cmp · ransomware baseline/);
   await open('Benign control','Open comparison');
-  assert.match(await p.locator('#detail .compare-metrics').first().textContent(),/SeverityLow/);
+  assert.match(await p.locator('#detail .severity-note').first().textContent(),/Severity: Low/);
   await open('Invalid and incomplete inputs','Open investigation');
   assert.match(await p.locator('#status').textContent(),/Invalid JSON\..*Unsupported format/s);
 

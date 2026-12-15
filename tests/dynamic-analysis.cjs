@@ -175,6 +175,7 @@ const {chromium}=require('playwright');
   await tab(/^Compare$/);assert.match(await panel.textContent(),/Related reports and malware.*Malware family references/s);
   await tab(/^Vulnerabilities/);assert.match(await panel.textContent(),/No CVE records were supplied/);
   await tab(/^Investigation summary/);assert.match(await panel.textContent(),/Investigation summary.*Recorded session · synthetic.*Defensive recommendations.*Sources and dates/s);
+  assert.match(await panel.textContent(),/Severity: [^·]+ · rule strength: /);assert.doesNotMatch(await panel.textContent(),/Severity confidence/);
   await tab(/^Evidence graph/);await panel.locator('.eg-wrap').first().waitFor();
   await tab(/^Replay/);await panel.getByText(/This is not a live session\./).waitFor();
   await tab(/^API timeline/);

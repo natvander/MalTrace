@@ -544,7 +544,7 @@ function sandboxInspector(s){
  sev.append(el('h4','','Severity assessment'));
  if(r&&typeof assess==='function'){
    const a=assess(r);
-   sev.append(el('p','',a.level+' · confidence: '+a.confidence),el('p','muted',a.rule+'. '+a.why));
+   sev.append(el('p','',a.level+' · rule strength: '+a.confidence),el('p','muted',a.rule+'. '+a.why));
  }else sev.append(el('p','muted','Not assessed: no report findings are attached to this session.'));
  sev.append(el('p','muted','Severity is separate from similarity and evidence coverage.'));
  box.append(sev);
@@ -689,7 +689,7 @@ function sandboxSummary(s,r){
    ['Network records',s.network.connections.length+s.network.dns.length+s.network.http.length],['File and registry entries',s.files.length+s.registry.length],
    ['Screenshots',(s.frames||[]).length],['Findings',r?r.findings.length:'Not attached']])dl.append(el('dt','',k),el('dd','',String(v)));
  box.append(dl);
- if(r&&typeof assess==='function'){const a=assess(r);box.append(el('p','','Severity: '+a.level+' · confidence: '+a.confidence+'. '+a.rule+'. '+a.why))}
+ if(r&&typeof assess==='function'){const a=assess(r);box.append(el('p','','Severity: '+a.level+' · rule strength: '+a.confidence+'. '+a.rule+'. '+a.why))}
  box.append(el('p','muted','The summary counts what the report contains. Missing activity does not establish that the file is safe, and a count does not establish intent.'));
  return box;
 }

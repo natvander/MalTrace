@@ -66,7 +66,7 @@ The scored categories (static and imported behavioral findings) are computed sep
 | Overlap of the smaller report (V57) | Matched weight over the smaller side's comparable weight. Never ranks. | `compare()` (`containment`) |
 | Evidence coverage | Evidence types present on both reports, out of those present on either. | `evidenceCoverage()` |
 | Comparison confidence | A stated rule over coverage and the number of comparable findings: High, Medium, Low or Not comparable. | `comparisonConfidence()` |
-| Severity | Impact rules or an analyst rating, per report. | `assess()` |
+| Severity | Impact rules or an analyst rating, per report. Its rule strength (High/Medium/Low, Analyst assessed, Not assessed) says how solid the rating is; it is not comparison confidence. In Compare it is a line below the tiles, not a tile (V61). | `assess()` |
 | CVSS | Only for documented vulnerabilities supplied with a report. | report data |
 | Code similarity (V45) | Indexed-assembly similarity between saved Ghidra function indexes of the two samples (instruction-shape trigrams, one-to-one function pairs). It is shown only when both samples have a saved index, and is "Code index unavailable" otherwise. Recognized compiler runtime and startup routines are excluded by name (MSVC CRT; MinGW-w64 since V53). | `rankFunctions()` in `auto-match.mjs` |
 

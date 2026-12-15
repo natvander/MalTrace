@@ -33,7 +33,7 @@ function rbBuild(){
     ]));
     switch(id){
       case 'summary':
-        add(['Report','Severity','Severity confidence','Assessment basis','Key observations'],summaries.map(([r,s])=>[
+        add(['Report','Severity','Severity rule strength','Assessment basis','Key observations'],summaries.map(([r,s])=>[
           r.name,s.severity,s.severityConfidence,s.severityBasis,s.observations.map(o=>o.title+' ['+o.classification+'] · '+o.reference).join('\n')]));
         break;
       case 'sample':

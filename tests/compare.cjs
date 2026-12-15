@@ -38,7 +38,7 @@ const make=(name,network,calls=[],impact=false)=>({target:{file:{name}},behavior
   }
   await pair('lookup.exe','failed.exe');
   assert.equal(await p.getByRole('button',{name:'Overview',exact:true}).getAttribute('aria-pressed'),'true');
-  assert.match(await detail.textContent(),/Severity.*Medium.*Confidence/i);
+  assert.match(await detail.locator('.severity-note').first().textContent(),/Severity: Medium · rule strength: Medium/);
   // V53: Where they match (one card per shared finding) is part of both views; the overview shows at most three cards.
   const where=detail.getByRole('region',{name:'Where they match'});
   assert.equal(await where.isVisible(),true);

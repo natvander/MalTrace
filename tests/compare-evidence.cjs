@@ -23,7 +23,14 @@ const {chromium}=require('playwright');
   await p.getByRole('button',{name:'Compare with demo reports'}).click();
   const detail=p.locator('#detail');
   const metrics=await detail.locator('.compare-metrics').first().textContent();
-  for(const label of ['Severity','Severity confidence','Evidence coverage','Comparison confidence'])assert.ok(metrics.includes(label),label);
+  for(const label of ['Evidence coverage','Comparison confidence'])assert.ok(metrics.includes(label),label);
+  // V61: severity is not a comparison tile, only one tile says "confidence", and every tile explains itself in place.
+  assert.doesNotMatch(metrics,/Severity/);
+  const tiles=detail.locator('.compare-metrics').first().locator('.metric');
+  assert.equal((await tiles.locator('span').allTextContents()).filter(t=>/confidence/i.test(t)).length,1);
+  assert.equal(await tiles.locator('small').count(),await tiles.count());
+  const severity=await detail.locator('.compare-summary .severity-note').first().textContent();
+  assert.match(severity,/Severity: .+ · rule strength: /);assert.match(severity,/independent of similarity/);
   // The built-in Sample A carries simulated telemetry, so four evidence types are available.
   assert.match(metrics,/Evidence coverage\s*4 of 6 types/);
   assert.match(metrics,/Comparison confidence\s*Medium/);

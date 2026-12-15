@@ -45,13 +45,13 @@ test('six identical findings are exactly 100 percent even with unequal weights',
  const fs=Array.from({length:6},(_,i)=>f('item-'+i));
  await load([report('Query',fs),report('Exact',fs),report('Partial',fs.filter((_,i)=>i%2===0))]);
  await p.locator('#reference').selectOption({label:'Exact'});
- assert.equal(await p.locator('.compare-summary .metric strong').nth(1).innerText(),'100%');
- await p.locator('#reference').selectOption({label:'Partial'});assert.notEqual(await p.locator('.compare-summary .metric strong').nth(1).innerText(),'100%');
+ assert.equal(await p.locator('.compare-summary .metric strong').nth(0).innerText(),'100%');
+ await p.locator('#reference').selectOption({label:'Partial'});assert.notEqual(await p.locator('.compare-summary .metric strong').nth(0).innerText(),'100%');
 });
 test('weighted 100 percent names comparable findings and identifies excluded evidence types',async()=>{
   const sample=report('Sample',[f('shared'),{...f('runtime-only'),source:'dynamic'}]);
   await load([sample,report('Reference',[f('shared')]),report('Runtime reference',[{...f('runtime-only'),source:'dynamic'}])]);
-  const metric=p.locator('.compare-summary .metric').nth(1),ranking=p.locator('#rank');
+  const metric=p.locator('.compare-summary .metric').nth(0),ranking=p.locator('#rank');
   await p.locator('#reference').selectOption({label:'Reference'});
   assert.equal(await metric.locator('strong').innerText(),'100%');
   assert.equal(await metric.locator('span').innerText(),'Comparable findings overlap');
@@ -73,7 +73,7 @@ test('CAPE process-only and timed-call-only reports survive import and reload wi
  }
  await p.reload();const [a,b]=await stored();assert.equal(a.telemetry.processes[0].pid,100);assert.equal(b.telemetry.timeline[0].api,'ReadFile');
  await p.locator('#query').selectOption({label:'process-only'});await p.locator('#reference').selectOption({label:'call-only'});
- assert.equal(await p.locator('.compare-summary .metric strong').nth(1).innerText(),'Not comparable');
+ assert.equal(await p.locator('.compare-summary .metric strong').nth(0).innerText(),'Not comparable');
  assert.match(await load({target:{file:{name:'Empty'}},behavior:{}}),/no supported findings/i);
 });
 test('API calls with identical timestamps keep numeric source order',async()=>{
