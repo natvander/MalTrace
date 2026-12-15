@@ -4,12 +4,13 @@ Shared progress board for every coding agent working on MalTrace (Claude Code, C
 
 The project is a git repository pushed to a private GitHub repo. Git history shows *what* changed; this file records *why*, what was tested, and what is left.
 
-## Development priorities (feature freeze since V60)
+## Development priorities (feature freeze lifted 2026-12-15)
 
-MalTrace is in a feature freeze (docs/FEATURE_FREEZE.md). Every session follows these rules unless the user explicitly asks otherwise:
+The V60 feature freeze was lifted by the user on 2026-12-15 (docs/FEATURE_FREEZE.md); new features are allowed. Every session follows these rules unless the user explicitly asks otherwise:
 
-- Allowed: bug fixes (with a reproducing test), security hardening, performance work measured before and after, dependency compatibility, comparison methodology research, evidence quality, scientific validation (docs/VALIDATION_ROADMAP.md), usability changes backed by user feedback, documentation.
-- Postponed: desktop migration, major rewrites, new unrelated workspaces, performance modes, decorative features, any LLM integration, feature expansion without a validation need.
+- Direction: prefer work for the audience in docs/POSITIONING.md (SOC analysts and incident responders deciding whether an alert on a Windows executable is a true or a false positive). Features for other audiences need a stated reason.
+- Out of scope: any LLM integration; detection, classification, verdicts and family attribution.
+- Bug fixes come with a reproducing test; performance work is measured before and after.
 - Comparison scoring changes need a hypothesis, a benchmark against **both** kept baselines (engine 1.0.0 `compareBaseline()` and engine 1.1.0 `compare()`, fingerprints `d0228744` / `a77621d3` / `5233ab05`), a version bump and updated METHODOLOGY.md, COMPARISON_METHODOLOGY.md and BENCHMARK.md. Never edit `compareBaseline()`.
 - Never present synthetic or inferred data as observed; record passed, failed, skipped and unverified tests separately.
 
@@ -42,7 +43,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 ## Current state
 
 - Latest work: branch `Maltrace-v60` (V56–V60 plus the V60 QA run), pushed to `origin/Maltrace-v60` (2026-12-15). `main`/`origin/main` are still on `82213a1`; merging into `main` waits for the user's OK. Local tags `v56`–`v60` are not pushed (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Branch cleanup (2026-12-15): every merged branch was deleted locally and on GitHub, which now has only `main` and `Maltrace-v60`. Kept, unmerged and not logged here: `opencode-compare-workbench` (3 commits: automatic JSON import, paired YARA, Windows bundle; contains `opencode-yara-setup`) and `opencode-import-notes` (1 docs commit); the worktree `%TEMP%\opencode\maltrace-v51-qa` has an uncommitted `web/benchmark-dataset.js`.
-- **MalTrace V60**: feature freeze in force (see Development priorities above and docs/FEATURE_FREEZE.md). Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
+- **MalTrace V60**: feature freeze lifted 2026-12-15 (see Development priorities above and docs/FEATURE_FREEZE.md); audience and decision: docs/POSITIONING.md. Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
 - Comparison engines: 1.1.0 (`compare()`) and the 1.0.0 baseline (`compareBaseline()`); fingerprints `d0228744` (synthetic-v41-1, both), `a77621d3` / `5233ab05` (drift, 1.1.0 / 1.0.0).
 - Latest verification (V60, commit `edf1771`): node:test 69 passed + 1 skipped of 70 ×3; 44 browser suites at 1920/1440/1366/1280/830/390 → 264/264; critical suites 2 more times at 1280/830/390 → 78/78. See docs/VERIFICATION.md.
 - `TESTCASE(TEMPORARY)/`: benign C sources and build script for Ghidra tests; built EXE/DLL stay local. Real Ghidra 12.1.3 is at `..\ghidra\ghidra_12.1.3_PUBLIC`, JDK 27, objdump in MSYS2 (`start-maltrace.bat --check`).
@@ -54,7 +55,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-positioning | Lift the V60 feature freeze (docs only) | docs/FEATURE_FREEZE.md, AGENTS.md, CLAUDE.md, README.md, docs/ROADMAP.md, docs/VALIDATION_ROADMAP.md | none | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
@@ -71,6 +71,12 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-positioning — feature freeze lifted (docs only)
+- Why: the user lifted the V60 feature freeze so that work for the new audience (POSITIONING.md) can include new features, starting with Compare readability and known-normal references.
+- Changed: `docs/FEATURE_FREEZE.md` (status lifted, direction, still out of scope, rules for every change, history); AGENTS.md Development priorities and Current state; CLAUDE.md, README.md (V60 section), docs/ROADMAP.md and docs/VALIDATION_ROADMAP.md wording. Kept: evidence integrity rules, offline-only, scoring changes benchmarked against both baselines, `compareBaseline()` untouched. Still out of scope: LLM integration; detection, verdicts, family attribution. CHANGELOG/VERIFICATION not touched (release docs).
+- Tests: docs only, none run. Checked with grep that no current document still describes the freeze as in force (CHANGELOG/VERIFICATION history excepted).
+- Next candidates (proposed to the user, not started): rename "Severity confidence" and explain each Compare tile in place; take Severity out of Compare's main tiles; triage outcome True positive / False positive / Escalated; shared behaviors before numbers; mark common techniques; known-normal references; move Benchmark out of the main navigation.
 
 ### 2026-12-15 — claude-positioning — audience and positioning (docs only)
 - Why: the thesis supervisor found MalTrace's identity unclear (newcomers or experts?) and its urgency missing, and asked for one audience, not 50/50. The author chose technically trained analysts: SOC analysts and incident responders deciding whether an alert on a Windows executable is a true or a false positive, with evidence for both sides (known malware and known normal software).

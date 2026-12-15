@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MalTrace is a local, loopback-only dashboard for reviewing Windows malware analysis reports (CAPE sandbox JSON, MITRE ATT&CK public profiles, Ghidra/objdump static output). It has **no npm dependencies and no build step**: a single Node.js (≥ 22.2) server plus plain browser scripts. User-facing docs live in `README.md` and `docs/`: `docs/CONFIGURATION.md` (env vars, settings, report schema), `docs/VERIFICATION.md` (per-version test notes) and `docs/CHANGELOG.md`. `docs/ARCHITECTURE.md` describes modules, trust boundaries and the evidence model; read it before structural changes.
 
-**V60 feature freeze:** new work is limited to the priorities in `docs/FEATURE_FREEZE.md` (also summarized in AGENTS.md). Audience and positioning (SOC analysts deciding true or false positive): `docs/POSITIONING.md`. Research context: `docs/RESEARCH_FOUNDATION.md`, `docs/COMPARISON_METHODOLOGY.md`; security: `docs/SECURITY_AUDIT_V60.md`.
+**Direction:** the V60 feature freeze was lifted on 2026-12-15 (`docs/FEATURE_FREEZE.md`, also summarized in AGENTS.md); new features are allowed and should serve the audience in `docs/POSITIONING.md` (SOC analysts deciding true or false positive). LLM integration, detection, verdicts and family attribution stay out of scope. Research context: `docs/RESEARCH_FOUNDATION.md`, `docs/COMPARISON_METHODOLOGY.md`; security: `docs/SECURITY_AUDIT_V60.md`.
 
 **Several agents work on this repo in parallel, each with its own context. Before you change anything, read `AGENTS.md`, claim your task there, work on your own git branch, and log your result there when done.**
 

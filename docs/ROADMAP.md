@@ -18,7 +18,7 @@ The Connections graph is a dynamic report view. It does not represent static cod
 
 ## Open
 
-From V60, new work follows [FEATURE_FREEZE.md](FEATURE_FREEZE.md); the evaluation plan is [VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md).
+New work follows the audience and decision in [POSITIONING.md](POSITIONING.md); the V60 feature freeze was lifted on 2026-12-15 ([FEATURE_FREEZE.md](FEATURE_FREEZE.md)). The evaluation plan is [VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md).
 
 ### Needs real data
 

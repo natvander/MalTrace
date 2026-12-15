@@ -1,30 +1,15 @@
-# Feature freeze (from V60)
+# Feature freeze (V60, lifted 2026-12-15)
 
-V60 ends the major feature development phase. MalTrace's contribution is explainable, reproducible comparison of malware analysis evidence without LLMs; from here, work should make that contribution more correct, more trustworthy and better validated rather than larger.
+**Status: lifted.** The project author lifted the V60 feature freeze on 2026-12-15, after the target user and the decision MalTrace supports were settled in [POSITIONING.md](POSITIONING.md). New features are allowed again. The rules below that protect evidence integrity and research rigor were never part of the freeze itself and still apply to every change.
 
-## Approved priorities
+## Direction for new work
 
-1. **Bug fixes**, each with a reproducing test where practical.
-2. **Security hardening** (see SECURITY_AUDIT_V60.md), within the local-first, loopback-only design.
-3. **Performance optimization** of existing workflows, measured before and after.
-4. **Dependency compatibility**: Node.js, browsers, Ghidra, JDK, objdump, CAPA, YARA/YARA-X, ATT&CK releases.
-5. **Comparison methodology research**, run against the kept engine baselines (1.0.0 and 1.1.0). A scoring change needs a stated hypothesis, a benchmark against both baselines, an engine version bump and updated METHODOLOGY.md / BENCHMARK.md. See VALIDATION_ROADMAP.md.
-6. **Evidence quality**: provenance, unavailable-evidence handling, source validation.
-7. **Scientific validation**: datasets, independent evaluation, reproducibility.
-8. **Usability improvements supported by user feedback** (notes from analyst sessions or reported problems), not speculative redesigns.
-9. **Documentation**.
+Prefer work that helps the user in POSITIONING.md: a SOC analyst or incident responder deciding, with evidence, whether an alert on a Windows executable is a true or a false positive. A feature aimed at another audience (newcomers, research-only use) should state why it belongs in MalTrace. Hiding or moving a feature out of the analyst's main path is allowed when the reason is written down (POSITIONING.md can be that reason); removing one still needs a documented reason.
 
-The freeze does not block fixing defects or improving a workflow that has been validated as useful.
+## Still out of scope
 
-## Postponed
-
-- Desktop migration (see DESKTOP.md for the current packaging notes).
-- Major architectural rewrites (for example splitting `index.html` or replacing the classic-script model).
-- New unrelated workspaces or rooms.
-- Additional performance modes.
-- Decorative features and visual redesigns beyond consistency fixes.
-- LLM integration of any kind.
-- Feature expansion without a validation need.
+- LLM integration of any kind ([RESEARCH_FOUNDATION.md](RESEARCH_FOUNDATION.md), Scope).
+- Detection, classification, verdicts and malware family attribution (POSITIONING.md). MalTrace shows evidence; the analyst decides.
 
 ## Rules for every change
 
@@ -32,5 +17,10 @@ The freeze does not block fixing defects or improving a workflow that has been v
 - Keep everything offline and loopback-only; no new external requests.
 - Never present synthetic, illustrative or inferred data as observed.
 - Keep similarity, evidence coverage, confidence, severity and CVSS separate.
-- Do not change comparison scoring without evaluation against the baselines.
+- Comparison scoring changes need a stated hypothesis, a benchmark against both kept baselines (engine 1.0.0 `compareBaseline()` and engine 1.1.0 `compare()`), an engine version bump and updated METHODOLOGY.md, COMPARISON_METHODOLOGY.md and BENCHMARK.md. Never edit `compareBaseline()`.
+- Bug fixes come with a reproducing test where practical; performance changes are measured before and after.
 - Record results honestly in AGENTS.md and VERIFICATION.md: passed, failed, skipped and unverified are different things.
+
+## History: the V60 freeze
+
+From V60 until 2026-12-15, work was limited to bug fixes, security hardening, measured performance work, dependency compatibility, comparison methodology research, evidence quality, scientific validation, usability changes backed by user feedback, and documentation. Desktop migration, major rewrites, new unrelated workspaces, performance modes, decorative features, LLM integration and feature expansion without a validation need were postponed. Of those, only LLM integration remains out of scope; the others are decided case by case under the direction above.

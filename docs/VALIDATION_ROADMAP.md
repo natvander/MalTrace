@@ -34,7 +34,7 @@ These phases are planned, not performed. Each produces data or documents that la
 
 - Tasks such as "decide whether report B is related to report A and justify it" with and without MalTrace's explanation layer.
 - Measure correctness, time, confidence and the evidence analysts cite; collect where explanations were misread.
-- Feed only validated findings back into the feature freeze priorities (FEATURE_FREEZE.md).
+- Feed only validated findings back into usability changes.
 
 ## Phase 6: research documentation
 
