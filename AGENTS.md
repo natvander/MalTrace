@@ -41,14 +41,14 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Latest work: local branch `claude-v60-qa` (QA follow-up on top of `claude-v56-59`, not pushed). Before it: `claude-v56-59` (V56–V60; code last changed in `9630cc5`). It contains `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55`. Pushed to `origin/claude-v56-59` (2026-12-15); `main`/`origin/main` are still on `82213a1` and tags are not pushed. Local tags: `v56`–`v60` (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Merging into `main` and pushing wait for the user's OK.
+- Latest work: branch `Maltrace-v60` (V56–V60 plus the V60 QA run), pushed to `origin/Maltrace-v60` (2026-12-15). `main`/`origin/main` are still on `82213a1`; merging into `main` waits for the user's OK. Local tags `v56`–`v60` are not pushed (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Branch cleanup (2026-12-15): every merged branch was deleted locally and on GitHub, which now has only `main` and `Maltrace-v60`. Kept, unmerged and not logged here: `opencode-compare-workbench` (3 commits: automatic JSON import, paired YARA, Windows bundle; contains `opencode-yara-setup`) and `opencode-import-notes` (1 docs commit); the worktree `%TEMP%\opencode\maltrace-v51-qa` has an uncommitted `web/benchmark-dataset.js`.
 - **MalTrace V60**: feature freeze in force (see Development priorities above and docs/FEATURE_FREEZE.md). Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
 - Comparison engines: 1.1.0 (`compare()`) and the 1.0.0 baseline (`compareBaseline()`); fingerprints `d0228744` (synthetic-v41-1, both), `a77621d3` / `5233ab05` (drift, 1.1.0 / 1.0.0).
 - Latest verification (V60, commit `edf1771`): node:test 69 passed + 1 skipped of 70 ×3; 44 browser suites at 1920/1440/1366/1280/830/390 → 264/264; critical suites 2 more times at 1280/830/390 → 78/78. See docs/VERIFICATION.md.
 - `TESTCASE(TEMPORARY)/`: benign C sources and build script for Ghidra tests; built EXE/DLL stay local. Real Ghidra 12.1.3 is at `..\ghidra\ghidra_12.1.3_PUBLIC`, JDK 27, objdump in MSYS2 (`start-maltrace.bat --check`).
 - A MalTrace server that is not part of any test listens on 127.0.0.1:21663 on this machine; avoid that port.
 - Playwright on this machine: `NODE_PATH=C:/Users/evand/AppData/Local/Temp/opencode/node_modules`, `CHROME_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`. Portable YARA-X `yr.exe` 1.25.0 is under `%LOCALAPPDATA%\Temp\opencode\yara-x-1.25.0`.
-- Open gaps carried from earlier releases: stripped binaries still match through unnamed runtime code (flagged, not excluded); no MSVC or real-world binaries tested; per-line code colors reach screen readers only through titles; fullscreen tested headless only; old `claude-*` branches are merged and can be deleted only with the user's OK.
+- Open gaps carried from earlier releases: stripped binaries still match through unnamed runtime code (flagged, not excluded); no MSVC or real-world binaries tested; per-line code colors reach screen readers only through titles; fullscreen tested headless only.
 
 ## Active work
 
@@ -72,7 +72,7 @@ Newest first. Template:
 ```
 
 ### 2026-12-15 — claude-v60-qa — QA run and bug hunt
-- Branch `claude-v60-qa` (from `claude-v56-59`), local only, not pushed.
+- Branch `claude-v60-qa` (from `claude-v56-59`), now `Maltrace-v60`.
 - Changed: with CAPE unset, unknown routes, `HEAD /` and wrong methods now answer 404 instead of 503 (`server/server.mjs`, `tests/security-v60.cjs`). QA scripts in `tools/qa/` (see CLAUDE.md). VERIFICATION.md and CHANGELOG.md have a "V60 QA" section.
 - Open findings closed: (1) the `compare()` TypeError from `fuzz-import` was a harness artifact (sparse arrays from `delete`; JSON input cannot produce them, all import paths parse JSON); the harness now round-trips through JSON, and its capa seed is valid. (2) `explore-hostile` imported no v1 report because of an invalid CVE ID too; fixed, and it now checks every query option. `fuzz-server`'s wrong-Host case used fetch(), which drops Host; now a raw socket (403).
 - Tests: node:test 69 + 1 skipped of 70; fingerprints unchanged; validate-library 0 errors; 39 browser suites at 1280/830/390 → 117/117; 13 critical suites 2 more times → 78/78; fuzz-import 6,000 mutations 0 crashes; fuzz-server no 500/crash/hang; explore-hostile clean at three widths. No app bug found besides the 404 fix.
