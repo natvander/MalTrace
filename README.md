@@ -1,6 +1,6 @@
 # MalTrace
 
-MalTrace is a local workspace for reviewing Windows malware analysis reports. It can use a CAPE lab sandbox to analyze a Windows executable, display observed behavior, and compare findings with public malware profiles or your own reports.
+MalTrace is a local workspace for SOC analysts and incident responders who have to decide whether an alert on a Windows executable is a true or a false positive. It can use a CAPE lab sandbox to analyze the file, display observed behavior, and compare findings with public malware profiles or your own reports, showing the evidence behind every match; the analyst makes the decision. See [POSITIONING.md](docs/POSITIONING.md) for who it is for, what exists and what is planned.
 
 ## Start on Windows
 
@@ -99,7 +99,7 @@ Open **Sandbox → Evidence graph** for a session, or **Compare → Supporting e
 
 ## V60: feature freeze and research foundation
 
-MalTrace is a deterministic, evidence-driven malware report analysis and comparison platform; its contribution is explainable, reproducible comparison of malware analysis evidence without LLMs. From V60 the project is in a **feature freeze**: fixes, security, performance, compatibility, methodology research, evidence quality, validation and documentation come first ([FEATURE_FREEZE.md](docs/FEATURE_FREEZE.md)). Read [RESEARCH_FOUNDATION.md](docs/RESEARCH_FOUNDATION.md) for the research question and what is and is not established, [COMPARISON_METHODOLOGY.md](docs/COMPARISON_METHODOLOGY.md) for how comparison works and which parts are third-party, [SECURITY_AUDIT_V60.md](docs/SECURITY_AUDIT_V60.md) for the threat model and findings, and [VALIDATION_ROADMAP.md](docs/VALIDATION_ROADMAP.md) for the planned evaluation.
+MalTrace is a deterministic, evidence-driven malware report analysis and comparison platform; its contribution is explainable, reproducible comparison of malware analysis evidence without LLMs. From V60 the project is in a **feature freeze**: fixes, security, performance, compatibility, methodology research, evidence quality, validation and documentation come first ([FEATURE_FREEZE.md](docs/FEATURE_FREEZE.md)). Read [POSITIONING.md](docs/POSITIONING.md) for the target user and the decision MalTrace supports, [RESEARCH_FOUNDATION.md](docs/RESEARCH_FOUNDATION.md) for the research question and what is and is not established, [COMPARISON_METHODOLOGY.md](docs/COMPARISON_METHODOLOGY.md) for how comparison works and which parts are third-party, [SECURITY_AUDIT_V60.md](docs/SECURITY_AUDIT_V60.md) for the threat model and findings, and [VALIDATION_ROADMAP.md](docs/VALIDATION_ROADMAP.md) for the planned evaluation.
 
 ## V56–V59 at a glance
 

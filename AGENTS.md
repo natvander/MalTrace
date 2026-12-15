@@ -54,7 +54,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-positioning | Write docs/POSITIONING.md and narrow the target user (docs only) | docs/POSITIONING.md, README.md, docs/RESEARCH_FOUNDATION.md, CLAUDE.md | none | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
@@ -71,6 +70,13 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-15 — claude-positioning — audience and positioning (docs only)
+- Why: the thesis supervisor found MalTrace's identity unclear (newcomers or experts?) and its urgency missing, and asked for one audience, not 50/50. The author chose technically trained analysts: SOC analysts and incident responders deciding whether an alert on a Windows executable is a true or a false positive, with evidence for both sides (known malware and known normal software).
+- Branch `claude-positioning` (from `Maltrace-v60`), local only, not pushed. Design: `docs/superpowers/specs/2026-12-15-positioning-design.md`; plan: `docs/superpowers/plans/2026-12-15-positioning.md`.
+- Changed: new `docs/POSITIONING.md` (audience, decision, why it matters, what MalTrace does not do, exists vs planned, proposed research question); README opening paragraph and V60 section; RESEARCH_FOUNDATION.md target users narrowed (students, instructors and researchers removed) and a pointer to the proposed question; CLAUDE.md docs list.
+- Tests: docs only, no code changed; no suite run. Checked: every relative link in POSITIONING.md resolves; verdict wording appears only as negation or about other tools; no remaining doc names students/instructors/researchers as target users (CHANGELOG history left as is).
+- Not done / open: the research question in RESEARCH_FOUNDATION.md is unchanged until the supervisor approves the proposal. Known-normal references (the false-positive side) are **not built**; they are a new feature and need the user's decision on the feature freeze. Making the information readable for analysts ("most of it is hard to understand") is a separate later step.
 
 ### 2026-12-15 — claude-v60-qa — QA run and bug hunt
 - Branch `claude-v60-qa` (from `claude-v56-59`), now `Maltrace-v60`.

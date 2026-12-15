@@ -12,6 +12,8 @@ Analysts need a way to compare malware analysis reports whose result can be repr
 
 > How can a deterministic, evidence-driven comparison engine help security analysts identify meaningful similarities between malware analysis reports while handling incomplete and inconsistent evidence?
 
+A revised question, centered on the analyst's true or false positive decision and on known normal software as a second kind of reference, is proposed in [POSITIONING.md](POSITIONING.md). It is pending supervisor approval; until then the question above stands.
+
 ## Objectives, hypotheses and current status
 
 Status labels: **Established** = measured and reproducible in this repository; **Partly** = measured only on synthetic or benign data; **Open** = not yet evaluated.
@@ -28,7 +30,7 @@ Nothing in the **Partly** or **Open** rows should be described as a proven findi
 
 ## Target users
 
-Malware analysts and incident responders who already run sandbox and static tools and need to compare the resulting reports; instructors and students learning to read malware evidence; researchers who need a transparent, reproducible comparison baseline.
+SOC analysts triaging alerts and incident responders who already read sandbox and static analysis output and have to decide, with evidence, whether an alert on a Windows executable is a true or a false positive. Newcomers learning malware analysis are not the target audience. See [POSITIONING.md](POSITIONING.md).
 
 ## Proposed contribution
 
