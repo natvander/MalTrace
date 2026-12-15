@@ -54,6 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-positioning | Write docs/POSITIONING.md and narrow the target user (docs only) | docs/POSITIONING.md, README.md, docs/RESEARCH_FOUNDATION.md, CLAUDE.md | none | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
