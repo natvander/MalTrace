@@ -62,7 +62,7 @@ YARA: file ini juga cocok dengan rule `MalTrace_Testcase_Marker` di `rules/` (st
 
 ### Konversi laporan sandbox ke MalTrace JSON
 
-`tools/sandbox-to-maltrace.mjs` (offline; test: `node --test tests/sandbox-convert.cjs`):
+**Cara termudah (V61):** pilih atau drop file-nya langsung di MalTrace → Compare → *Import JSON reports*: `overview.md` dari Hybrid Analysis, atau `report.html` dari ANY.RUN **bersama** file matrix `.txt`-nya dalam satu import. Lewat command line, dengan kode yang sama: `tools/sandbox-to-maltrace.mjs` (offline; test: `node --test tests/sandbox-convert.cjs`, browser: `node tests/sandbox-import.cjs`):
 
 ```sh
 node tools/sandbox-to-maltrace.mjs hybrid-analysis <overview.md> -o <out.json>

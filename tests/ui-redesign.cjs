@@ -60,7 +60,7 @@ const {chromium}=require('playwright');
   await drop('#compare-workspace .compare-controls','dropped.json','application/json',JSON.stringify(report));
   await p.getByText('1 reports processed.',{exact:true}).waitFor();
   await drop('#compare-workspace .compare-controls','dropped.exe','application/octet-stream','MZ');
-  await p.locator('#status').getByText(/dropped\.exe is not a supported file type\. Expected \.json\./).waitFor();
+  await p.locator('#status').getByText(/dropped\.exe is not a supported file type\. Expected \.json, \.md, \.html, \.htm, \.txt\./).waitFor();
   await noOverflow('Compare');
 
   // 3. Settings: gear icon, four groups, one Check setup action with real local tool detection.

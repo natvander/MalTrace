@@ -8,7 +8,7 @@ export CHROME_PATH="C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe
 mkdir -p "$OUT/$W"
 SUITES=("$@")
 if [ ${#SUITES[@]} -eq 0 ]; then
-  SUITES=(analysis-mode auto-compare-browser benchmark code-highlight code-index-library compare compare-consolidation compare-evidence compare-explain compare-insights compare-regressions compare-workspace demo-center dynamic-analysis encyclopedia encyclopedia-v40 evidence-graph evidence-inspector evidence-persistence glass-workspace intel-workspace investigation library-v59 match-summary process-graph public-bookmarks public-compare reference-library replay sandbox-session sandbox-workspace settings-browser static-workbench threat-intel ui-redesign v39-browser workspace-audit yara-browser demo-pe-tools)
+  SUITES=(analysis-mode auto-compare-browser benchmark code-highlight code-index-library compare compare-consolidation compare-evidence compare-explain compare-insights compare-regressions compare-workspace demo-center dynamic-analysis encyclopedia encyclopedia-v40 evidence-graph evidence-inspector evidence-persistence glass-workspace intel-workspace investigation library-v59 match-summary process-graph public-bookmarks public-compare reference-library replay sandbox-import sandbox-session sandbox-workspace settings-browser static-workbench threat-intel ui-redesign v39-browser workspace-audit yara-browser demo-pe-tools)
 fi
 i=0
 for s in "${SUITES[@]}"; do

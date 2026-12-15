@@ -9,6 +9,7 @@ test.before(async()=>{tool=await import('../tools/sandbox-to-maltrace.mjs')});
 // The same limits parseReports() enforces in web/index.html; a report that breaks one is rejected whole.
 function assertImportable(r){
   assert.equal(r.schema,'maltrace/v1');assert.ok(r.name.trim()&&r.name.length<=100,r.name);
+  assert.match(r.runId,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,'a run of its own, not merged with reports of the same hash');
   const seen=new Set();
   for(const f of r.findings){
     assert.match(f.id,/^[a-z0-9][a-z0-9._-]{0,79}$/);assert.ok(f.label.trim()&&f.label.length<=160,f.id);
@@ -66,4 +67,24 @@ test('the matrix transcription accepts only ATT&CK technique IDs',()=>{
 test('reports without the expected sections convert to an empty, still importable report',()=>{
   const ha=tool.convertHybridAnalysisMarkdown('# nothing here\n').report;assertImportable(ha);assert.equal(ha.findings.length,0);assert.equal(ha.sha256,undefined);
   const ar=tool.convertAnyRunHtml('<html><body><p>Unrelated</p></body></html>').report;assertImportable(ar);assert.equal(ar.findings.length,0);
+});
+
+test('detect() names the converter a dropped file needs, and nothing else',()=>{
+  assert.equal(tool.detect(read('hybrid-analysis-tc-behavior.excerpt.md')),'hybrid-analysis');
+  assert.equal(tool.detect(read('anyrun-tc-behavior.report.trimmed.html')),'anyrun');
+  assert.equal(tool.detect(read('anyrun-tc-behavior.attack-matrix.txt')),'attack-list');
+  for(const other of ['# Notes\nHybrid Analysis is a sandbox.','<html><body>ANY.RUN</body></html>','plain text','{"schema":"maltrace/v1"}',''])
+    assert.equal(tool.detect(other),null,other);
+});
+
+test('HTML text extraction skips scripts and styles and stays linear on unclosed tags',()=>{
+  assert.deepEqual(tool.htmlText('<p>A &amp; B</p><script>var x="<p>no</p>"</script><style>p{}</style><b>C&#x41;</b>'),['A & B','CA']);
+  assert.deepEqual(tool.htmlText('<p>kept</p><script>never closed <p>dropped'),['kept']);
+  const hostile='<script'.repeat(200000);const t0=Date.now();tool.htmlText(hostile);tool.htmlText('<'.repeat(400000));
+  assert.ok(Date.now()-t0<2000,'hostile input took '+(Date.now()-t0)+' ms');
+});
+
+test('the full ANY.RUN download converts exactly like the trimmed fixture',{skip:!fs.existsSync(path.join(__dirname,'..','TESTCASE(TEMPORARY)','anyrun report','b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html'))&&'original report not present'},()=>{
+  const full=fs.readFileSync(path.join(__dirname,'..','TESTCASE(TEMPORARY)','anyrun report','b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html'),'utf8');
+  assert.deepEqual(tool.convertAnyRunHtml(full).report,tool.convertAnyRunHtml(read('anyrun-tc-behavior.report.trimmed.html')).report);
 });

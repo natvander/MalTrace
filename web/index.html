@@ -1456,7 +1456,7 @@ node server.mjs</pre>
 <section class="panel pad compare-controls" aria-label="Comparison setup">
 <div class="compare-controls-head"><h2>Choose what to compare</h2><div class="toolbar compare-actions"><button id="load" type="button" class="button primary"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-upload-simple"/></svg><span id="report-import-label">Import JSON reports</span></button>
 <button id="inspect-functions" type="button" class="button" data-local-analysis aria-controls="code-evidence" aria-expanded="false"><svg class="ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256"><use href="#ph-git-diff"/></svg>Inspect<span class="inspect-suffix"> functions</span></button>
-<input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
+<input type="file" id="files" accept=".json,application/json,.md,.html,.htm,.txt" multiple hidden></div></div>
 <p id="analysis-mode-help" class="muted reference-help" hidden></p>
 <button id="remote-open" type="button" class="button subtle" hidden>Import from a remote connection</button>
 <div class="compare-fields"><label class="field">Reference library<select id="source-pool"><option value="mine">My library / demo reports</option><option value="built">Report vs. public profile · MITRE ATT&amp;CK</option><option value="public-pair">Public profile vs. public profile</option></select></label>
@@ -1598,6 +1598,7 @@ node server.mjs</pre>
 <script src="/sandbox-ui.mjs"></script>
 <script src="/compare-workspace.js"></script>
 <script src="/report-schema.js"></script>
+<script src="/sandbox-import.js"></script>
 <script src="/yara-evidence.js"></script>
 <script src="/code-index-library.js"></script>
 <script src="/investigations.js"></script>
@@ -2376,22 +2377,45 @@ function saveNewReport(report){
   refreshReports(uid);
   return saved;
 }
+const sbxAttackName=id=>typeof attackTechniqueCatalog!=='undefined'?attackTechniqueCatalog[id.toLowerCase()]||null:null;
 $('files').onchange=async e=>{
  if(importing)return;
  const files=[...e.target.files];e.target.value='';if(!files.length)return;
  if(files.length>20){status('Import up to 20 files at a time.',true);return}
  importing=true;$('load').disabled=$('reset').disabled=true;
- const touched=[],errors=[];
+ const touched=[],errors=[],notes=[];
  try{
    const priorQuery=$('query').value;
+   // V61: a Hybrid Analysis overview (.md) or an ANY.RUN report (.html) is converted by sandbox-import.js first; an ATT&CK
+   // matrix list (.txt) applies to the one ANY.RUN report of the same import. The original file is kept like any import.
+   const items=[];
    for(const f of files){
      try{
        if(f.size>24*1024*1024)throw Error('The file exceeds 24 MiB.');
-         const bytes=await f.arrayBuffer(),parsed=adapters(JSON.parse(new TextDecoder().decode(bytes)),f.name);
-         const {ids,preserved}=await stageFileReports(parsed,bytes,f.name);
-         touched.push(...ids);
-         if(!preserved)errors.push(f.name+': Original bytes could not be saved.');
-     }catch(err){errors.push(f.name+': '+(err instanceof SyntaxError?'Invalid JSON.':err.message))}
+       const bytes=await f.arrayBuffer(),text=new TextDecoder().decode(bytes);
+       // .json is JSON; any other file is checked for a sandbox format first, then taken as JSON if it looks like JSON.
+       const kind=/\.json$/i.test(f.name)?'json':sbxDetect(text)||(!/\.(md|html?)$/i.test(f.name)&&/^\s*[\[{]/.test(text)?'json':null);
+       items.push({f,bytes,text,kind});
+     }catch(err){errors.push(f.name+': '+err.message)}
+   }
+   const lists=items.filter(x=>x.kind==='attack-list'),runs=items.filter(x=>x.kind==='anyrun');
+   const matrix=lists.length===1&&runs.length===1?lists[0]:null;
+   if(!matrix)for(const x of lists)errors.push(x.f.name+': An ATT&CK matrix list is used only together with one ANY.RUN report in the same import.');
+   for(const x of items){
+     if(x.kind==='attack-list')continue;
+     try{
+       let raw;
+       if(x.kind==='json')raw=JSON.parse(x.text);
+       else if(x.kind==='hybrid-analysis')raw=[sbxConvertHybridAnalysis(x.text,{fileName:x.f.name,attackName:sbxAttackName}).report];
+       else if(x.kind==='anyrun'){
+         raw=[sbxConvertAnyRun(x.text,{fileName:x.f.name,attackName:sbxAttackName,...(matrix?{attackText:matrix.text,attackFile:matrix.f.name}:{})}).report];
+         if(!matrix)notes.push(x.f.name+': ANY.RUN reports contain no ATT&CK IDs; add the matrix list (.txt) in the same import to include techniques.');
+       }else throw Error('Not a supported report. Choose a capa, CAPE or MalTrace JSON report, a Hybrid Analysis overview (.md) or an ANY.RUN report (.html).');
+       const parsed=adapters(raw,x.f.name);
+       const {ids,preserved}=await stageFileReports(parsed,x.bytes,x.f.name);
+       touched.push(...ids);
+       if(!preserved)errors.push(x.f.name+': Original bytes could not be saved.');
+     }catch(err){errors.push(x.f.name+': '+(err instanceof SyntaxError?'Invalid JSON.':err.message))}
    }
    if(touched.length){
       if(!persistLibrary())errors.push('Not saved in this browser. Retry saving or export a copy before closing this tab.');
@@ -2399,7 +2423,7 @@ $('files').onchange=async e=>{
      const next=reports.some(r=>r.uid===priorQuery&&!r.demo)?priorQuery:active?activeRun:touched[0];
       refreshReports(next);
    }
-   status((touched.length?touched.length+' reports processed. ':'')+errors.join(' '),errors.length>0);
+   status((touched.length?touched.length+' reports processed. ':'')+[...errors,...notes].join(' '),errors.length>0);
  }finally{importing=false;$('load').disabled=$('reset').disabled=false}
 };
 function download(data,name,compact=false){

@@ -55,7 +55,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-sandbox-drop | Drop Hybrid Analysis overview (.md) and ANY.RUN report (.html + matrix .txt) straight into Compare | web/sandbox-import.js (new), web/index.html (Compare import), server/server.mjs (file map), tools/sandbox-to-maltrace.mjs, tests/sandbox-convert.cjs, tests/sandbox-import.cjs (new), docs | 24000–24099 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
@@ -72,6 +71,11 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-16 — claude-sandbox-drop — Hybrid Analysis and ANY.RUN reports straight into Compare
+- Changed: conversion moved to `web/sandbox-import.js` (classic script, also `require`d by Node; registered in `server/server.mjs`, loaded after report-schema.js); `tools/sandbox-to-maltrace.mjs` is now a thin wrapper. Compare's import accepts `.json, .md, .html, .htm, .txt`: a Hybrid Analysis overview or an ANY.RUN report is detected by content and converted; one ATT&CK matrix list (`.txt`) applies to the one ANY.RUN report of the same import; an ANY.RUN report without it imports with a note that no technique was imported; a lone list or an unknown file gets a clear error; a JSON report with another extension still imports, a `.md`/`.html` is never taken for JSON. Each converted report carries a `runId`, because the library merges non-run reports with the same SHA-256 (ground truth, Hybrid Analysis and ANY.RUN of one file would otherwise collapse into one entry). HTML text extraction is a linear scan (no regex backtracking on hostile input). Docs: README, CONFIGURATION.md (formats), CLAUDE.md, TESTCASE README, fixtures README.
+- Tests: `tests/sandbox-convert.cjs` 7 (+ detection, linear parsing, full vs trimmed ANY.RUN report); new browser suite `tests/sandbox-import.cjs` (failed first on the missing accept list, then passes; added to `tools/qa/run-browser.sh`); `ui-redesign` expectation updated for the new accepted types. Browser matrix 1280 and 390: 39/40 each, the one failure was that old expectation (rerun after the update: pass); note the file-type detection fix was edited while that matrix ran, `sandbox-import` and `ui-redesign` were rerun afterwards. Node 76 passed + 1 skipped of 77; benchmark fingerprints unchanged. Property check (scratch): `compare()` equals an independent implementation of METHODOLOGY.md on 14,197 random pairs, and 1.1.0 equals 1.0.0 when no granularity pair exists (5,230 pairs). Mutation fuzz of both converters: 6,000 inputs, 0 failures, none over 200 ms.
+- Not verified: 830 px after this change; re-importing the same sandbox file creates another entry each time (same as CAPE runs with telemetry).
 
 ### 2026-12-16 — claude-sandbox-testcase — sandbox report converter and first cross-sandbox results
 - Why: ANY.RUN's free tier offers no JSON (only an HTML report, IOCs and UI views) and Hybrid Analysis blocks downloads for non-vetted accounts; the user could provide ANY.RUN's HTML report plus a matrix screenshot, and Hybrid Analysis's Markdown overview (pasted in chat, not yet saved as a file).

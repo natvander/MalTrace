@@ -1,4 +1,4 @@
-# Sandbox report fixtures (tests/sandbox-convert.cjs)
+# Sandbox report fixtures (tests/sandbox-convert.cjs, tests/sandbox-import.cjs)
 
 All three files come from real public sandbox runs, on 2026-12-15, of the benign TESTCASE program `tc-behavior-x64.exe` (SHA-256 `cc6b0031…27d82`, source `TESTCASE(TEMPORARY)/src/tc-behavior.c`). None of them contains malware.
 
