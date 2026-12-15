@@ -64,13 +64,15 @@ await req('static: traversal','GET','/../server/server.mjs');
 await req('static: encoded traversal','GET','/%2e%2e/server/server.mjs');
 await req('static: fixtures dir','GET','/fixtures/pe/bin/');
 await req('static: query string','GET','/?x=1');
-await req('host: wrong','GET','/',{headers:{Host:'localhost:'+port}});
+// fetch() ignores a Host header (forbidden header name), so wrong hosts go over a raw socket.
+for(const h of ['localhost:'+port,'evil.example'])results.push({name:'raw: host '+h,status:(await raw('GET / HTTP/1.1\r\nHost: '+h+'\r\nConnection: close\r\n\r\n')).split('\r\n')[0]});
 await req('sec-fetch cross-site','GET','/api/settings',{headers:{'Sec-Fetch-Site':'cross-site'}});
 await req('method: PUT settings','PUT','/api/settings',{headers:J,body:'{}'});
 await req('method: HEAD /','HEAD','/');
 await req('method: OPTIONS','OPTIONS','/api/settings');
 await req('screenshots: no cape','GET','/api/analysis/00000000-0000-0000-0000-000000000000/screenshots/1');
 results.push({name:'raw: no Host',status:(await raw('GET / HTTP/1.1\r\nConnection: close\r\n\r\n')).split('\r\n')[0]});
+// A body shorter than Content-Length gets 408 from requestTimeout (65 s + up to 30 s check interval), so a short wait reports TIMEOUT by design.
 results.push({name:'raw: content-length lie (settings)',status:(await raw('POST /api/settings HTTP/1.1\r\nHost: '+host+'\r\nOrigin: '+origin+'\r\nContent-Type: application/json\r\nContent-Length: 100\r\nConnection: close\r\n\r\n{}',3000)).split('\r\n')[0]});
 results.push({name:'raw: content-length lie (disasm)',status:(await raw('POST /api/disassembly HTTP/1.1\r\nHost: '+host+'\r\nOrigin: '+origin+'\r\nContent-Type: application/octet-stream\r\nX-MalTrace-Arch: x86\r\nX-MalTrace-Address: 0x1\r\nContent-Length: 100\r\nConnection: close\r\n\r\nab',25000)).split('\r\n')[0]});
 results.push({name:'raw: chunked settings',status:(await raw('POST /api/settings HTTP/1.1\r\nHost: '+host+'\r\nOrigin: '+origin+'\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\n{}\r\n0\r\n\r\n')).split('\r\n')[0]});
