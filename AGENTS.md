@@ -55,6 +55,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-sandbox-testcase | Sandbox report converter (Hybrid Analysis overview, ANY.RUN HTML) and the false-positive evidence in POSITIONING.md | tools/sandbox-to-maltrace.mjs, tests/sandbox-convert.cjs, fixtures/sandbox/, docs/POSITIONING.md, TESTCASE(TEMPORARY)/ | 23900–23999 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
