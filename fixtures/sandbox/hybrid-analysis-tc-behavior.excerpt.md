@@ -57,3 +57,18 @@
 ## MITRE ATT&CK Tactics and Techniques
 
 10 tactics with 35 techniques detected: Persistence, Discovery, Defense Impairment, Execution, Collection, Stealth, Command and Control, Privilege Escalation, Credential Access, Impact.
+
+## Network Activity
+
+### DNS Resolutions
+
+| Domain | Address | Country |
+|--------|---------|---------|
+| maltrace-test.invalid |  | - |
+
+## Process Tree
+
+| PID | Name | Command Line |
+|-----|------|-------------|
+| 4292 | tc-behavior-x64.exe |  |
+| 4476 | cmd.exe | /c echo maltrace-testcase |

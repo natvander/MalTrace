@@ -22,7 +22,7 @@ For a sample report Q, a reference report R and a reference pool of N reports:
 
 **Overlap of the smaller report** (shown beside similarity, never used for ranking): the matched weight divided by the smaller side's comparable weight. It answers "how much of the less complete report appears in the other?" When one report recorded far fewer findings (for example missing telemetry), similarity drops because of one-sided findings while this overlap can stay high; the Match summary says so explicitly.
 
-The **Evidence filter** (all, static only, behavioral only) restricts the findings before any of these steps.
+The **Evidence filter** (all, static only, behavioral only) restricts the findings before any of these steps. **ATT&CK techniques only** (V61, a separate option beside it) does the same for finding IDs: the sample and every reference are compared through a view that keeps only `attack-…` findings. It exists for comparisons across sandboxes, whose own signature names (for example `anyrun-…`) can never match another product's report and would otherwise count as one-sided differences. `compare()` and `compareBaseline()` are unchanged, rarity weights are computed over the filtered pool, severity is still rated on the whole report, and the exported comparison records the option (`settings.attackTechniquesOnly`).
 
 ## Explaining a result (V57)
 

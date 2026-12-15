@@ -88,3 +88,23 @@ test('the full ANY.RUN download converts exactly like the trimmed fixture',{skip
   const full=fs.readFileSync(path.join(__dirname,'..','TESTCASE(TEMPORARY)','anyrun report','b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html'),'utf8');
   assert.deepEqual(tool.convertAnyRunHtml(full).report,tool.convertAnyRunHtml(read('anyrun-tc-behavior.report.trimmed.html')).report);
 });
+
+test('telemetry: processes and DNS requests from both formats, parents only from the report',()=>{
+  const ha=tool.convertHybridAnalysisMarkdown(read('hybrid-analysis-tc-behavior.excerpt.md')).report;
+  assert.deepEqual(ha.telemetry.processes,[{pid:4292,ppid:null,name:'tc-behavior-x64.exe',path:''},{pid:4476,ppid:null,name:'cmd.exe',path:''}]);
+  assert.equal(ha.telemetry.networkAvailable,true);
+  assert.deepEqual(ha.telemetry.records.map(r=>[r.kind,r.protocol,r.target]),[['dns','DNS','maltrace-test.invalid']]);
+  assert.match(ha.telemetry.records[0].path,/DNS Resolutions/);
+  const ar=tool.convertAnyRunHtml(read('anyrun-tc-behavior.report.trimmed.html')).report;
+  const procs=Object.fromEntries(ar.telemetry.processes.map(p=>[p.pid,p]));
+  assert.deepEqual(Object.keys(procs).map(Number).sort((a,b)=>a-b),[1088,4560,4664,5736,6320]);
+  assert.deepEqual(procs[4560],{pid:4560,ppid:5736,name:'cmd.exe',path:'C:\\Windows\\System32\\cmd.exe'});
+  assert.equal(procs[6320].ppid,5736,'conhost.exe: parent named tc-behavior-x64.exe, one process with that name');
+  assert.equal(procs[5736].ppid,null,'parent explorer.exe is not among the listed processes');
+  assert.equal(procs[1088].ppid,null);
+  const dns=ar.telemetry.records.filter(r=>r.kind==='dns').map(r=>r.target);
+  assert.ok(dns.includes('maltrace-test.invalid'));assert.ok(dns.includes('google.com'));assert.equal(new Set(dns).size,dns.length);
+  for(const r of [...ha.telemetry.records,...ar.telemetry.records])for(const k of ['protocol','target','port','path','actor','time','value'])assert.equal(typeof r[k],'string',k);
+  // A report without those sections has no telemetry at all, not an empty claim of none.
+  assert.equal(tool.convertHybridAnalysisMarkdown('# nothing\n').report.telemetry,undefined);
+});

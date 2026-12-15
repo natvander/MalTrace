@@ -58,7 +58,7 @@ function similarityExplainPanel(query,row,pool,mode,method){
  const steps=el('ol');compareMethodology.steps.forEach(s=>steps.append(el('li','',s)));
  const caveats=el('ul');compareMethodology.caveats.forEach(s=>caveats.append(el('li','',s)));
  m.append(el('p','',compareMethodology.summary),steps,el('p','muted',compareMethodology.notScored),caveats,
-   el('p','muted','Current ranking method: '+(method==='count'?'shared finding count':'weighted overlap')+'. Evidence filter: '+({all:'all evidence',static:'static only',dynamic:'behavioral only'})[mode]+'. Reference database: '+xRefVersion()+'.'));
+   el('p','muted','Current ranking method: '+(method==='count'?'shared finding count':'weighted overlap')+'. Evidence filter: '+({all:'all evidence',static:'static only',dynamic:'behavioral only'})[mode]+(query.fullFindings?', ATT&CK techniques only':'')+'. Reference database: '+xRefVersion()+'.'));
  box.append(m);
  return box;
 }
@@ -258,7 +258,7 @@ function comparisonRecord(query,row,pool,mode,method,measures){
  const find=(f,r)=>f?{key:key(f),label:f.label,source:f.source,evidence:f.evidence,evidenceClass:evidenceClass(r,f).id,references:f.references||[]}:null;
  return {schema:'maltrace/comparison-v1',generatedAt:new Date().toISOString(),
    engine:{version:compareEngineVersion,methodology:compareMethodology},referenceDatabase:xRefVersion(),
-   settings:{evidenceFilter:mode,rankingMethod:method,referencePoolSize:pool.length},
+   settings:{evidenceFilter:mode,attackTechniquesOnly:Boolean(query.fullFindings),rankingMethod:method,referencePoolSize:pool.length},
    sample:side(query),reference:side(row.r),
    result:{score:row.score,scoreMeaning:method==='count'?'number of shared findings':'weighted overlap fraction (0 to 1), not a probability',
      sharedCount:row.common.length,comparableCount:row.comparable,rank:pool.findIndex(x=>x.r.uid===row.r.uid)+1,

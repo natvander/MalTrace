@@ -36,11 +36,29 @@ function sbxRunId(...parts){
   const x=h.map(v=>v.toString(16).padStart(8,'0')).join('');
   return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20,32);
 }
-function sbxReport({name,sha256,findings,tool,completedAt}){
+function sbxReport({name,sha256,findings,tool,completedAt,telemetry}){
   const r={schema:'maltrace/v1',name:sbxClip(name,100),runId:sbxRunId(tool.name,name,sha256||'',completedAt||''),findings,
-    analysis:{tools:[tool],...(completedAt?{completedAt}:{})}};
+    analysis:{tools:[tool],...(completedAt?{completedAt}:{})},...(telemetry?{telemetry}:{})};
   if(sha256)r.sha256=sha256;
   return r;
+}
+// Telemetry in the maltrace/v1 shape (compare-ui.js readTelemetry): at most 60 processes and 160 network records.
+// Present only when the report has a process or DNS section, so a missing section never reads as "nothing happened".
+function sbxTelemetry(processes,records,networkAvailable){
+  if(!processes.length&&!networkAvailable)return undefined;
+  return {networkAvailable,truncated:processes.length>60||records.length>160,timelineTruncated:false,
+    records:records.slice(0,160),processes:processes.slice(0,60),timeline:[]};
+}
+const sbxDns=(target,path,value)=>({kind:'dns',protocol:'DNS',target:sbxClip(target,253),port:'',path:sbxClip(path,300),actor:'',time:'',value:sbxClip(value,800)});
+// Rows of the Markdown table that follows a heading line, as arrays of unescaped cell texts.
+function sbxMdTable(lines,heading){
+  const i=lines.findIndex(l=>l.trim()===heading);if(i<0)return null;
+  const rows=[];let j=i+1;while(j<lines.length&&!lines[j].trim())j++;
+  for(let k=0;j<lines.length&&lines[j].trim().startsWith('|');j++,k++){
+    if(k<2)continue;   // header and separator
+    rows.push(lines[j].trim().replace(/^\||\|$/g,'').split('|').map(c=>sbxUnescapeMd(c.trim())));
+  }
+  return rows;
 }
 const sbxTechniqueFinding=(id,attackName,source,evidence,evidenceState,reference)=>({id:'attack-'+id.toLowerCase(),
   label:sbxClip(attackName(id)||'ATT&CK '+id,160),source,evidence:sbxClip(evidence,800),evidenceState,references:[sbxClip(reference,300)]});
@@ -85,8 +103,14 @@ function sbxConvertHybridAnalysis(markdown,{fileName='overview.md',attackName=sb
   }
   flush();
   const label=verdict?' (verdict: '+verdict+(score?' '+score:'')+')':'';
+  // Process Tree lists PID, name and command line, without parents; DNS Resolutions lists domains and addresses.
+  const procRows=sbxMdTable(lines,'## Process Tree')||[],dnsRows=sbxMdTable(lines,'### DNS Resolutions');
+  const processes=procRows.filter(c=>/^\d{1,9}$/.test(c[0]||'')&&c[1]).map(c=>({pid:+c[0],ppid:null,name:sbxClip(c[1],200),path:''}));
+  const records=(dnsRows||[]).filter(c=>/^[a-z0-9._-]+\.[a-z0-9-]+$/i.test(c[0]||'')).map(c=>sbxDns(c[0],fileName+' › Network Activity › DNS Resolutions',
+    'Hybrid Analysis DNS resolution: '+c[0]+' → '+(c[1]||'no address')));
   return {report:sbxReport({name:(field('File Name')||'sample')+' · Hybrid Analysis'+label,sha256,findings:out.list(),
-      tool:{name:'Hybrid Analysis',version:'overview export'},completedAt:analyzed?analyzed[1]+'T'+analyzed[2]+'Z':null}),
+      tool:{name:'Hybrid Analysis',version:'overview export'},completedAt:analyzed?analyzed[1]+'T'+analyzed[2]+'Z':null,
+      telemetry:sbxTelemetry(processes,records,dnsRows!==null)}),
     summary:{indicators,withoutTechnique:skipped,verdict,score}};
 }
 
@@ -153,12 +177,43 @@ function sbxConvertAnyRun(html,{fileName='report.html',attackText=null,attackFil
       title=l;activities++;
     }
   }
+  // Process information: blocks of PID, command line, executable path, an optional "—", then the parent's name. A parent
+  // becomes a ppid only when exactly one listed process has that name; otherwise it stays unknown.
+  const processes=[],parents=[];
+  const pStart=lines.indexOf('Process information'),pEnd=pStart<0?-1:lines.indexOf('Registry activity',pStart);
+  if(pStart>=0){
+    const part=lines.slice(pStart+1,pEnd<0?undefined:pEnd),isPath=l=>/^(?:[A-Za-z]:\\|\\\\\?\\)[^<>|"]*\.exe$/i.test(l||'');
+    for(let i=0;i<part.length;i++){
+      if(!/^\d{1,9}$/.test(part[i])||!isPath(part[i+2]))continue;
+      const path=part[i+2];let j=i+3;if(part[j]==='—')j++;
+      const parent=part[j]&&/\.exe$/i.test(part[j])?part[j]:null;
+      processes.push({pid:+part[i],ppid:null,name:sbxClip(path.split('\\').pop(),200),path:sbxClip(path,800)});parents.push(parent);
+      i=j;
+    }
+    processes.forEach((p,i)=>{const same=parents[i]&&processes.filter(x=>x.name.toLowerCase()===parents[i].toLowerCase());if(same&&same.length===1&&same[0]!==p)p.ppid=same[0].pid});
+  }
+  // DNS requests table: a domain, its addresses (or "—"), then a reputation word.
+  const records=[];let dnsSeen=false;
+  for(let i=0;i<lines.length-3;i++){
+    if(lines[i]!=='DNS requests'||lines[i+1]!=='Domain'||lines[i+2]!=='IP'||lines[i+3]!=='Reputation')continue;
+    dnsSeen=true;
+    for(let j=i+4;j<lines.length&&lines[j]!=='Threats';j++){
+      if(!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(lines[j])||/^\d+(?:\.\d+){3}$/.test(lines[j]))continue;
+      const domain=lines[j],ips=[];let k=j+1;
+      while(k<lines.length&&(/^\d+(?:\.\d+){3}$/.test(lines[k])||/^[0-9a-f:]+:[0-9a-f:]+$/i.test(lines[k])||lines[k]==='—')){if(lines[k]!=='—')ips.push(lines[k]);k++}
+      const rep=/^(whitelisted|unknown|malicious|suspicious|shared)$/i.test(lines[k]||'')?lines[k]:'';
+      if(!records.some(r=>r.target===domain))records.push(sbxDns(domain,fileName+' › Network activity › DNS requests',
+        'ANY.RUN DNS request: '+domain+' → '+(ips.length?ips.slice(0,4).join(', ')+(ips.length>4?' …':''):'no address')+(rep?' · reputation '+rep:'')));
+      j=rep?k:k-1;
+    }
+    break;
+  }
   const techniques=attackText?sbxParseAttackList(attackText):[];
   for(const id of techniques)out.add(sbxTechniqueFinding(id,attackName,'dynamic',
     'ANY.RUN ATT&CK matrix: '+id+(attackName(id)?' '+attackName(id):'')+', transcribed from the report UI ('+attackFile+')'+(task?' · '+task:''),
     'observed',attackFile));
   return {report:sbxReport({name:name+' · ANY.RUN'+(verdict?' (verdict: '+verdict+')':''),sha256,findings:out.list(),
-      tool:{name:'ANY.RUN',version:'HTML report'},completedAt}),
+      tool:{name:'ANY.RUN',version:'HTML report'},completedAt,telemetry:sbxTelemetry(processes,records,dnsSeen)}),
     summary:{activities,techniques:techniques.length,verdict,task}};
 }
 

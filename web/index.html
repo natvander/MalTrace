@@ -394,6 +394,8 @@ body[data-performance][data-room-motion] main>section{animation:none!important;t
 .compare-options summary,.compare-tool>summary{min-height:44px;padding:.45rem 0;cursor:pointer;font-weight:650;line-height:1.5;color:var(--workspace-focus)}
 .compare-filter-fields{display:flex;gap:.65rem;flex-wrap:wrap;margin:.45rem 0 .6rem}
 .compare-filter-fields .field{flex:1 0 min(100%,14rem);max-width:20rem;margin:0}
+.compare-filter-fields .attack-only-field{display:flex;flex-direction:column;justify-content:center;gap:2px}
+.compare-filter-fields .attack-only-field input{margin-right:.35rem}
 .compare-controls #status:empty{display:none}
 .compare-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(208px,25%);gap:clamp(14px,2vw,22px);align-items:start;margin-top:clamp(14px,2vw,22px)}
 .compare-layout>*{min-width:0}
@@ -1479,6 +1481,7 @@ node server.mjs</pre>
 <p id="public-reference-help" class="muted reference-help" hidden>Profiles are ranked by shared ATT&amp;CK techniques. Opening a profile bookmarks it in References below.</p>
 <details id="compare-options" class="compare-options"><summary>Filters and demos</summary>
 <div class="compare-filter-fields"><label class="field" id="evidence-mode-field">Evidence type<select id="mode"><option value="all">Static + dynamic</option><option value="static">Static only</option><option value="dynamic">Dynamic only</option></select></label>
+<label id="attack-only-field" class="field attack-only-field" title="Compare only ATT&amp;CK technique findings, so sandbox-specific signature names do not lower the score. Severity is not affected."><span><input id="attack-only" type="checkbox"> ATT&amp;CK techniques only</span><small class="muted">Ignore sandbox-specific signatures</small></label>
 <label id="method-field" class="field">Ranking method<select id="method"><option value="weighted">Weighted similarity</option><option value="count">Shared finding count</option></select></label>
 </div>
 <button id="network-demo" type="button" class="button subtle">Open network comparison demo</button>
@@ -1926,6 +1929,7 @@ function restoreLibrary(){
     if(raw&&raw!=='[]')reports=parseReports(JSON.parse(raw),true).map(r=>add({...r,saved:true}));
  }catch{status('The saved collection could not be read. You can still import a JSON backup.',true)}
 }
+function attackView(r){return {...r,findings:r.findings.filter(f=>f.id.startsWith('attack-')),fullFindings:r.fullFindings||r.findings}}
 function mineFor(q){
   return reports.filter(r=>r.uid!==q?.uid&&(q?.demo?r.demo:!r.demo&&(r.saved||r.pendingSave)));
 }
@@ -2188,13 +2192,13 @@ function addSandbox(){
  const target=reports.find(r=>r.demo&&r.name==='Sample C');
  if(!target)return;
  target.findings=[...target.findings,sandboxDemo];sandboxAdded=true;$('sandbox').disabled=true;
- $('query').value=target.uid;$('source-pool').value='mine';references();$('reference').value='all';$('mode').value='all';$('method').value='weighted';
+ $('query').value=target.uid;$('source-pool').value='mine';references();$('reference').value='all';$('mode').value='all';$('attack-only').checked=false;$('method').value='weighted';
  selected=null;status('Simulated sandbox evidence added to Sample C. Review how the rankings changed.');render();
 }
 function reset(clearStatus=true){
  if(reports.some(r=>r.uid===activeRun&&r.demo)){resetSandboxMedia();showRunActions(null);$('analysis-result').replaceChildren();$('run-status').textContent=''}
  reports=[...demo.map(add),...reports.filter(r=>!r.demo)];selected=null;sandboxAdded=false;$('sandbox').disabled=false;
- $('mode').value='all';$('method').value='weighted';$('source-pool').value='mine';options(reports[0].uid);$('reference').value='all';
+ $('mode').value='all';$('attack-only').checked=false;$('method').value='weighted';$('source-pool').value='mine';options(reports[0].uid);$('reference').value='all';
  if(clearStatus)status('');render()
 }
 function pct(score){if(score===null)return '—';const value=score*100;return value>0&&value<1?'<1%':value<100&&value>99?'>99%':Math.round(value)+'%'}
@@ -2219,12 +2223,16 @@ function appendDeferredReportModules(body,build,...leading){
 function render(){
  renderReviewQueue();
  if($('source-pool').value==='public-pair'){renderPublicPair();return}
- const query=reports.find(r=>r.uid===$('query').value);
+ const fullQuery=reports.find(r=>r.uid===$('query').value);
  const mode=$('mode').value, method=$('method').value;
- if(!query)return;
- if($('source-pool').value==='built'){renderProfiles(query,mode);return}
+ if(!fullQuery)return;
+ if($('source-pool').value==='built'){renderProfiles(fullQuery,mode);return}
  const rankValue=score=>score===null?'—':method==='count'?String(score):pct(score);
- const pool=compare(query,mineFor(query),mode,method);
+ // V61: with "ATT&CK techniques only", the query and every reference are compared through a view that keeps only
+ // attack-… findings. compare() itself is unchanged; assess() still rates severity on the full report (fullFindings).
+ const attackOnly=$('attack-only').checked;
+ const query=attackOnly?attackView(fullQuery):fullQuery;
+ const pool=compare(query,attackOnly?mineFor(fullQuery).map(attackView):mineFor(fullQuery),mode,method);
  const rows=$('reference').value==='all'?pool:pool.filter(x=>x.r.uid===$('reference').value);
  $('collection').textContent=rows.length+' of '+pool.length+(query.demo?' demo reports shown':' reports from your library shown');
   const row=rows.find(x=>x.r.uid===selected)||rows[0];selected=row?.r.uid??null;
@@ -2340,6 +2348,7 @@ $('reference').onchange=()=>{
 };
 $('method').onchange=()=>{selected=null;render()};
 $('sandbox').onclick=addSandbox;
+$('attack-only').onchange=()=>{selected=null;render()};
 $('mode').onchange=()=>{selected=null;render()};
 function stageReports(parsed){
   const draft=reports.slice(), ids=[];
@@ -2792,7 +2801,7 @@ function relationshipMap(report,groups,revealGroup,openField){
 }
 function showComparison(pool){
  if(!reports.some(r=>r.uid===activeRun))return;
- $('source-pool').value=pool;options(activeRun);$('reference').value='all';$('mode').value='all';
+ $('source-pool').value=pool;options(activeRun);$('reference').value='all';$('mode').value='all';$('attack-only').checked=false;
  selected=null;render();
  if(location.hash!=='#compare-title')location.hash='compare-title';
  else $('compare-title').focus();

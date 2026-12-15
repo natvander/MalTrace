@@ -41,6 +41,27 @@ const groundTruth=resolve(__dirname,'../TESTCASE(TEMPORARY)/groundtruth/tc-behav
   await p.locator('#reference').selectOption({label:ha});
   assert.match(await detail.textContent(),/Hybrid Analysis Suspicious: Modifies auto-execute functionality/);
 
+  // V61 "ATT&CK techniques only": sandbox-specific signatures stop diluting a cross-sandbox comparison; severity stays.
+  await p.locator('#query').selectOption({label:gt});await p.locator('#reference').selectOption({label:ar});
+  const sim=()=>p.locator('#detail [data-metric=similarity] strong').first().textContent();
+  const sev=()=>p.locator('#detail .severity-note').first().textContent();
+  const findingsPanel=()=>detail.getByRole('region',{name:'Static and behavioral findings'}).textContent();
+  const before=await sim(),sevBefore=await sev();
+  // Shared / only in sample / only in reference: the nine anyrun-… signatures are one-sided.
+  assert.match(await findingsPanel(),/Imported behavioral\s*4\s*5\s*10(?!\d)/);
+  await p.locator('#compare-options > summary').click();
+  await p.locator('#attack-only').check();
+  const after=await sim();
+  assert.ok(parseFloat(after)>parseFloat(before),'ATT&CK only should raise similarity: '+before+' → '+after);
+  assert.match(await findingsPanel(),/Imported behavioral\s*4\s*5\s*1(?!\d)/);
+  assert.equal(await sev(),sevBefore,'the filter never changes severity');
+  await p.locator('#attack-only').uncheck();
+  assert.equal(await sim(),before);
+  // Processes and DNS from the sandbox reports are compared and counted as evidence types.
+  await p.locator('#query').selectOption({label:ha});await p.locator('#reference').selectOption({label:ar});
+  assert.match(await detail.locator('.compare-metrics').first().textContent(),/Evidence coverage\s*4 of 5 types/);
+  assert.match(await detail.getByRole('region',{name:'Process graph comparison'}).textContent(),/2 process names appear in both reports/);
+
   // 2. Dropped on Compare: an ANY.RUN report alone imports without techniques and says why; other files are refused clearly.
   const drop=async files=>{
     const dt=await p.evaluateHandle(list=>{const d=new DataTransfer();for(const [name,text,type] of list)d.items.add(new File([text],name,{type}));return d},files);

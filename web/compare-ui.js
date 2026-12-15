@@ -92,9 +92,10 @@ function readTelemetry(t){
     timeline:(Array.isArray(t.timeline)?t.timeline:[]).slice(0,40).filter(r=>cmpRecord(r)&&strings(r,timeline))
       .map(r=>({...take(r,timeline),role:['child','top-level in report'].includes(r.role)?r.role:'',outcome:['success','failure'].includes(r.outcome)?r.outcome:'unknown',value:cmpText(r.value,800)})).sort(compareTimedCalls)};
 }
-const reviewId=r=>r.runId&&r.provenance!=='legacy'?JSON.stringify(['run',r.runId]):JSON.stringify([r.demo?'demo':r.synthetic?'synthetic':'report',r.sha256||r.name,r.sha256?'':r.findings.map(f=>[f.id,f.source,f.evidence]).slice(0,12)]);
+const reviewId=r=>r.runId&&r.provenance!=='legacy'?JSON.stringify(['run',r.runId]):JSON.stringify([r.demo?'demo':r.synthetic?'synthetic':'report',r.sha256||r.name,r.sha256?'':(r.fullFindings||r.findings).map(f=>[f.id,f.source,f.evidence]).slice(0,12)]);
 function reviewState(r){const state=sessionReviews[reviewId(r)]?.state;return ['In review','Reviewed'].includes(state)?state:'Needs review'}
 function assess(r,includeReview=true){
+  if(r.fullFindings)r={...r,findings:r.fullFindings};   // V61: a filtered comparison view is rated on the whole report
   const review=includeReview?sessionReviews[reviewId(r)]:null;
  if(severityLevels.includes(review?.level)&&typeof review.note==='string'&&review.note.trim())
    return {level:review.level,confidence:'Analyst assessed',rule:'Analyst assessment',why:review.note};
@@ -298,7 +299,7 @@ function openNetworkDemo(){
    }
    if(impact)uid=row.uid;
  }
- $('source-pool').value='mine';options(uid);$('reference').value='all';$('mode').value='all';selected=null;render();
+ $('source-pool').value='mine';options(uid);$('reference').value='all';$('mode').value='all';$('attack-only').checked=false;selected=null;render();
 }
 
 /* Bounded sequence alignment. Higher affinity prefers a closer match but never reorders evidence. */

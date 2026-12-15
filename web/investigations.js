@@ -108,7 +108,7 @@ function invNavigate(entry){
      renderSandboxWorkspace();
   }else if(r){
     if(peer&&peer!==r){
-      $('source-pool').value='mine';options(r.uid);$('reference').value=peer.uid;$('mode').value='all';
+      $('source-pool').value='mine';options(r.uid);$('reference').value=peer.uid;$('mode').value='all';$('attack-only').checked=false;
       compareView='detailed';selected=peer.uid;render();
       if(entry.kind==='Finding'||entry.kind==='ATT&CK'||entry.finding)inspectFinding(entry.finding||entry.locator);
     }else{
