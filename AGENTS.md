@@ -41,7 +41,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Latest work: local branch `claude-v56-59` (V56–V60; code last changed in `9630cc5`). It contains `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55`. Nothing pushed: `main`/`origin/main` are still on `82213a1`. Local tags: `v56`–`v60` (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Merging into `main` and pushing wait for the user's OK.
+- Latest work: local branch `claude-v56-59` (V56–V60; code last changed in `9630cc5`). It contains `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55`. Pushed to `origin/claude-v56-59` (2026-12-15); `main`/`origin/main` are still on `82213a1` and tags are not pushed. Local tags: `v56`–`v60` (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Merging into `main` and pushing wait for the user's OK.
 - **MalTrace V60**: feature freeze in force (see Development priorities above and docs/FEATURE_FREEZE.md). Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
 - Comparison engines: 1.1.0 (`compare()`) and the 1.0.0 baseline (`compareBaseline()`); fingerprints `d0228744` (synthetic-v41-1, both), `a77621d3` / `5233ab05` (drift, 1.1.0 / 1.0.0).
 - Latest verification (V60, commit `edf1771`): node:test 69 passed + 1 skipped of 70 ×3; 44 browser suites at 1920/1440/1366/1280/830/390 → 264/264; critical suites 2 more times at 1280/830/390 → 78/78. See docs/VERIFICATION.md.
@@ -82,7 +82,7 @@ Newest first. Template:
 - Bugs found by verification and fixed: windowed timeline jumped back at 390 px; Benchmark table overflowed at 390 px; Match summary loaded the 0.8 MB ATT&CK library on the landing page; Match summary source line credited guidance before it loaded; library quality freshness check failed on CRLF checkouts; Compare metrics past the first screen at 1920 px (also on V55).
 - Tests: see VERIFICATION.md V56, V57, V58–V59 and V60 (final: 264/264 browser runs at six widths, 78/78 repeats, node 69+1 skipped ×3).
 - Not verified: live CAPE/CAPA, remote HTTPS, YARA/YARA-X include behavior, non-Chromium browsers, real-world accuracy (all benchmarks synthetic).
-- Nothing pushed (local branch `claude-v56-59`, tags `v56`–`v60`).
+- Branch pushed to `origin/claude-v56-59` (not merged into `main`); tags `v56`–`v60` local only.
 
 ### 2026-12-13 – 2026-12-15 — earlier releases (summary)
 - Repo setup and docs (claude-init); V40–V44 navigation, engine/benchmark, evidence graph, replay, intel (claude-v40/v41/v42-44); Demo & Validation Suite 2.0 (claude-demo2); V45 saved code indexes (claude-codeindex); repository layout (claude-tidy); V46 glass workspace and V47 reference library of 120 ATT&CK profiles (claude-glass/encyclopedia); V45–V49 investigations, report builder, settings backup (opencode-investigation); V48 Assembly/C highlighting (claude-codehl); V50 YARA evidence (claude-yara); V51–V52 consolidation and evidence persistence RCs (opencode-stability); V53 Compare consolidation, V54 one Analysis page, V55 visual redesign (claude-compare-v53, claude-analysis-v54, claude-ui-v55).
