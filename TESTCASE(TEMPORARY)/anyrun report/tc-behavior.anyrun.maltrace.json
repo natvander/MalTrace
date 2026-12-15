@@ -1,0 +1,158 @@
+[
+  {
+    "schema": "maltrace/v1",
+    "name": "tc-behavior-x64.exe · ANY.RUN (verdict: Suspicious activity)",
+    "findings": [
+      {
+        "id": "anyrun-changes-the-autorun-value-in-the-registry",
+        "label": "Changes the autorun value in the registry",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (MALICIOUS): Changes the autorun value in the registry · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › MALICIOUS › Changes the autorun value in the registry"
+        ]
+      },
+      {
+        "id": "anyrun-starts-cmd-exe-for-commands-execution",
+        "label": "Starts CMD.EXE for commands execution",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (SUSPICIOUS): Starts CMD.EXE for commands execution · cmd.exe (PID: 4560)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › SUSPICIOUS › Starts CMD.EXE for commands execution"
+        ]
+      },
+      {
+        "id": "anyrun-checks-supported-languages",
+        "label": "Checks supported languages",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Checks supported languages · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Checks supported languages"
+        ]
+      },
+      {
+        "id": "anyrun-reads-environment-values",
+        "label": "Reads Environment values",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Reads Environment values · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Reads Environment values"
+        ]
+      },
+      {
+        "id": "anyrun-manual-execution-by-a-user",
+        "label": "Manual execution by a user",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Manual execution by a user · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Manual execution by a user"
+        ]
+      },
+      {
+        "id": "anyrun-reads-product-name",
+        "label": "Reads product name",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Reads product name · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Reads product name"
+        ]
+      },
+      {
+        "id": "anyrun-create-files-in-a-temporary-directory",
+        "label": "Create files in a temporary directory",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Create files in a temporary directory · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Create files in a temporary directory"
+        ]
+      },
+      {
+        "id": "anyrun-launching-a-file-from-a-registry-key",
+        "label": "Launching a file from a Registry key",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Launching a file from a Registry key · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Launching a file from a Registry key"
+        ]
+      },
+      {
+        "id": "anyrun-reads-the-computer-name",
+        "label": "Reads the computer name",
+        "source": "dynamic",
+        "evidence": "ANY.RUN behavior activity (INFO): Reads the computer name · tc-behavior-x64.exe (PID: 5736)",
+        "evidenceState": "observed",
+        "references": [
+          "b2567881-e07e-4d58-84bc-bf26c7e65bb2.report.html › Behavior activities › INFO › Reads the computer name"
+        ]
+      },
+      {
+        "id": "attack-t1059.003",
+        "label": "Windows Command Shell",
+        "source": "dynamic",
+        "evidence": "ANY.RUN ATT&CK matrix: T1059.003 Windows Command Shell, transcribed from the report UI (anyrun-tc-behavior.attack-matrix.txt) · https://app.any.run/tasks/b2567881-e07e-4d58-84bc-bf26c7e65bb2",
+        "evidenceState": "observed",
+        "references": [
+          "anyrun-tc-behavior.attack-matrix.txt"
+        ]
+      },
+      {
+        "id": "attack-t1204.002",
+        "label": "Malicious File",
+        "source": "dynamic",
+        "evidence": "ANY.RUN ATT&CK matrix: T1204.002 Malicious File, transcribed from the report UI (anyrun-tc-behavior.attack-matrix.txt) · https://app.any.run/tasks/b2567881-e07e-4d58-84bc-bf26c7e65bb2",
+        "evidenceState": "observed",
+        "references": [
+          "anyrun-tc-behavior.attack-matrix.txt"
+        ]
+      },
+      {
+        "id": "attack-t1547.001",
+        "label": "Registry Run Keys / Startup Folder",
+        "source": "dynamic",
+        "evidence": "ANY.RUN ATT&CK matrix: T1547.001 Registry Run Keys / Startup Folder, transcribed from the report UI (anyrun-tc-behavior.attack-matrix.txt) · https://app.any.run/tasks/b2567881-e07e-4d58-84bc-bf26c7e65bb2",
+        "evidenceState": "observed",
+        "references": [
+          "anyrun-tc-behavior.attack-matrix.txt"
+        ]
+      },
+      {
+        "id": "attack-t1012",
+        "label": "Query Registry",
+        "source": "dynamic",
+        "evidence": "ANY.RUN ATT&CK matrix: T1012 Query Registry, transcribed from the report UI (anyrun-tc-behavior.attack-matrix.txt) · https://app.any.run/tasks/b2567881-e07e-4d58-84bc-bf26c7e65bb2",
+        "evidenceState": "observed",
+        "references": [
+          "anyrun-tc-behavior.attack-matrix.txt"
+        ]
+      },
+      {
+        "id": "attack-t1082",
+        "label": "System Information Discovery",
+        "source": "dynamic",
+        "evidence": "ANY.RUN ATT&CK matrix: T1082 System Information Discovery, transcribed from the report UI (anyrun-tc-behavior.attack-matrix.txt) · https://app.any.run/tasks/b2567881-e07e-4d58-84bc-bf26c7e65bb2",
+        "evidenceState": "observed",
+        "references": [
+          "anyrun-tc-behavior.attack-matrix.txt"
+        ]
+      }
+    ],
+    "analysis": {
+      "tools": [
+        {
+          "name": "ANY.RUN",
+          "version": "HTML report"
+        }
+      ],
+      "completedAt": "2026-12-15 17:21:25"
+    },
+    "sha256": "cc6b0031976a6a2a7f48128dc792d82faa5bd8177c888de31c35c1b772c27d82"
+  }
+]

@@ -1,0 +1,8 @@
+# ANY.RUN ATT&CK matrix for task b2567881-e07e-4d58-84bc-bf26c7e65bb2 (tc-behavior-x64.exe), read from the matrix
+# window of the report UI (screenshot in TESTCASE(TEMPORARY)/anyrun report/) on 2026-12-16. The UI shows names, not IDs;
+# IDs were looked up by name in the bundled ATT&CK 20.1 catalog. Counts in the UI: 4 tactics, 6 techniques, 13 events.
+T1059.003 Windows Command Shell (Execution; parent: Command and Scripting Interpreter)
+T1204.002 Malicious File (Execution; parent: User Execution)
+T1547.001 Registry Run Keys / Startup Folder (Persistence and Privilege escalation)
+T1012 Query Registry (Discovery)
+T1082 System Information Discovery (Discovery)

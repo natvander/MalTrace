@@ -36,6 +36,15 @@ What analysts commonly use today gives a verdict: an EDR detection, a score from
 
 An EDR flags `setup_helper.exe` on a finance workstation. The analyst runs it in the team's CAPE lab and opens the report in MalTrace. Compare shows that its closest malware profile shares two techniques (registry Run key, scheduled task), while a known-normal updater the team analyzed earlier shares those two plus five more of the file's findings. Each shared item opens to the evidence recorded for it on both sides. The analyst closes the alert as a false positive and attaches the comparison. *The known-normal reference in this example is the planned part (see below); today the analyst would have to import that report and keep track of which references are normal software themselves.*
 
+### Evidence from our own test (2026-12-15)
+
+We built a benign test program, `TESTCASE(TEMPORARY)/src/tc-behavior.c`, that performs nine harmless actions sandboxes associate with ATT&CK techniques (a Run key value written and deleted two seconds later, `cmd.exe /c echo`, process and file listing, a registry read, a DNS query for the reserved name `maltrace-test.invalid`, and so on) and undoes each one. Its expected behavior is recorded by design in `TESTCASE(TEMPORARY)/groundtruth/`. We submitted the same file (SHA-256 `cc6b0031…27d82`) to two free public sandboxes:
+
+- **Hybrid Analysis** (CrowdStrike Falcon Sandbox, Windows 10 64-bit): verdict **Malicious, threat score 71/100**; CrowdStrike's static machine-learning check "malicious_confidence_60%"; 1 of 27 antivirus engines. Eight of the nine designed behaviors appear among its indicators with an ATT&CK ID (the in-memory decoding does not; it reports T1027 from the program's own log text instead). About 26 further techniques were attributed, several plainly wrong for this file: Data Encrypted for Impact from a DLL name string, OS Credential Dumping from a token query, Windows Service from a registry key that Windows itself writes.
+- **ANY.RUN** (Windows 10 64-bit, public task): verdict **Suspicious activity**, with the autorun change marked MALICIOUS. Its ATT&CK matrix lists four of the nine behaviors, plus User Execution for the manual launch; the DNS query and the dropped file appear only in its raw data, without a technique.
+
+What this shows: for a file that is harmless by construction, a verdict or a score alone points the analyst the wrong way, and two sandboxes describe the same file very differently (one reports nearly everything plus a lot of noise, the other little but precisely). What lets an analyst close the alert as a false positive is the per-behavior evidence: the Run value was deleted again, the command only echoed text, the DNS name cannot resolve. Limits: one benign file, two free public sandboxes, first-layer exports read on 2026-12-16. This illustrates the problem; it does not measure how often it happens.
+
 ### Why MalTrace shows assembly
 
 Assembly is not there for the analyst to read on every alert. It is the evidence behind any claim that two files share code, so that such a claim never has to be taken on trust.

@@ -59,3 +59,25 @@ Tidak ada koneksi jaringan lain, tidak ada yang dipasang, tidak ada yang terting
 5. Catat per sandbox: teknik mana yang terdeteksi, mana yang tidak, dan teknik tambahan yang tidak ada di ground truth.
 
 YARA: file ini juga cocok dengan rule `MalTrace_Testcase_Marker` di `rules/` (string `MALTRACE-TESTCASE-MARKER`).
+
+### Konversi laporan sandbox ke MalTrace JSON
+
+`tools/sandbox-to-maltrace.mjs` (offline; test: `node --test tests/sandbox-convert.cjs`):
+
+```sh
+node tools/sandbox-to-maltrace.mjs hybrid-analysis <overview.md> -o <out.json>
+node tools/sandbox-to-maltrace.mjs anyrun <report.html> --attack <attack-matrix.txt> -o <out.json>
+```
+
+- **Hybrid Analysis:** halaman sampel yang disimpan sebagai Markdown ("first-layer view"). Setiap indikator dengan `(MITRE: T…)` menjadi temuan `attack-t…`; sumber *Static Analysis / Static Parser / sample.bin* menjadi `static`, sisanya `dynamic`.
+- **ANY.RUN:** laporan HTML yang bisa di-download. *Behavior activities* menjadi temuan `anyrun-…`. HTML-nya tidak memuat ID ATT&CK, jadi teknik hanya diambil dari file transkripsi matrix (`--attack`, satu `T1234 nama` per baris). Tanpa file itu tidak ada temuan `attack-…`.
+- Verdict sandbox hanya ditulis di nama laporan, tidak diubah menjadi severity MalTrace.
+
+### Hasil sejauh ini (2026-12-16)
+
+| Sandbox | Verdict sandbox | Teknik ground truth yang ditemukan | Tidak ditemukan | Teknik tambahan |
+|---|---|---|---|---|
+| ANY.RUN (Win10 64-bit, gratis, publik) | Suspicious activity | **4/9 (44%)**: T1547.001, T1059.003, T1012, T1082 | T1140, T1057, T1083, T1070.004, T1071.004 (query DNS dan file `probe.txt` tetap terlihat di data mentah, tanpa teknik) | T1204.002 (peluncuran manual) |
+| Hybrid Analysis (Win10 64-bit) | **Malicious, 71/100** | **8/9 (89%)**: semua kecuali T1140 | T1140 (dilaporkan sebagai T1027 dari teks log program) | ±26, beberapa jelas keliru (T1486, T1003, T1068, T1543.003) |
+
+Angka ANY.RUN dihitung dari hasil konversi (`anyrun report/tc-behavior.anyrun.maltrace.json`). Angka Hybrid Analysis dihitung manual dari overview yang ditempel di chat; hitung ulang dengan converter setelah file overview-nya disimpan. Satu file jinak dan dua sandbox gratis: ini ilustrasi, bukan pengukuran umum.

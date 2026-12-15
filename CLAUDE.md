@@ -36,7 +36,8 @@ Tests come in two kinds (Playwright is only a dev/test dependency; install it an
 
 ```sh
 # node:test suites (no browser except compare-regressions)
-node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs tests/compare-engine.cjs tests/demo-fixtures.cjs tests/yara.cjs tests/reliability.cjs tests/compare-engine-v57.cjs tests/evidence-inspector-core.cjs tests/library-quality.cjs tests/security-v60.cjs
+node --test tests/local-services.cjs tests/server-hardening.cjs tests/compare-regressions.cjs tests/auto-compare-core.cjs tests/sandbox-artifacts.cjs tests/compare-engine.cjs tests/demo-fixtures.cjs tests/yara.cjs tests/reliability.cjs tests/compare-engine-v57.cjs tests/evidence-inspector-core.cjs tests/library-quality.cjs tests/security-v60.cjs tests/sandbox-convert.cjs
+node tools/sandbox-to-maltrace.mjs hybrid-analysis|anyrun <file> [--attack matrix.txt] -o out.json   # sandbox report → maltrace/v1 (fixtures/sandbox/README.md)
 node tools/run-benchmark.mjs                     # engine 1.1.0 and the 1.0.0 baseline on both synthetic datasets (docs/BENCHMARK.md)
 node tools/validate-library.mjs --check          # V59 source-quality checks of the bundled library (rewrite without --check)
 node --test tests/auto-compare-core.cjs           # single suite

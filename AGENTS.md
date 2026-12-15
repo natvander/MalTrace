@@ -55,7 +55,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-sandbox-testcase | Sandbox report converter (Hybrid Analysis overview, ANY.RUN HTML) and the false-positive evidence in POSITIONING.md | tools/sandbox-to-maltrace.mjs, tests/sandbox-convert.cjs, fixtures/sandbox/, docs/POSITIONING.md, TESTCASE(TEMPORARY)/ | 23900–23999 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
@@ -72,6 +71,14 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-16 — claude-sandbox-testcase — sandbox report converter and first cross-sandbox results
+- Why: ANY.RUN's free tier offers no JSON (only an HTML report, IOCs and UI views) and Hybrid Analysis blocks downloads for non-vetted accounts; the user could provide ANY.RUN's HTML report plus a matrix screenshot, and Hybrid Analysis's Markdown overview (pasted in chat, not yet saved as a file).
+- Changed: `tools/sandbox-to-maltrace.mjs` (offline CLI + exported functions): Hybrid Analysis overview Markdown → one `attack-t…` finding per MITRE-tagged indicator, static/dynamic from the indicator source, observed/inferred by source kind; ANY.RUN HTML → `anyrun-…` findings from Behavior activities, ATT&CK only from a hand-transcribed matrix file (`--attack`), because the HTML holds no technique IDs. Verdicts go into the report name only (MalTrace severity levels do not map to sandbox verdicts). `tests/sandbox-convert.cjs` (4 tests; checks the parseReports limits) with fixtures in `fixtures/sandbox/` (verbatim HA excerpt, ANY.RUN HTML minus scripts/styles/images, matrix transcription; provenance in its README). The user's `TESTCASE(TEMPORARY)/anyrun report/` (HTML, IOCs, matrix screenshot) committed with its conversion `tc-behavior.anyrun.maltrace.json`. POSITIONING.md: *Evidence from our own test* (HA verdict Malicious 71/100 and ANY.RUN Suspicious activity for the benign program). TESTCASE README: converter usage and results. CLAUDE.md command list.
+- Results: ANY.RUN found 4/9 ground-truth techniques (T1547.001, T1059.003, T1012, T1082) plus T1204.002; Hybrid Analysis 8/9 (all but T1140) plus about 26 others, counted by hand from the pasted overview. MalTrace similarity ground truth vs ANY.RUN is 0.18 because the nine `anyrun-…` signature findings can never match the ground truth: technique recall, not similarity, is the measure for this comparison.
+- Tests: `node --test tests/sandbox-convert.cjs` 4/4 (passed on first run; not red-first); all node suites 73 passed + 1 skipped of 74; the converted ANY.RUN report and the ground truth import together in Compare (scratch Playwright check). Browser suites not rerun (no web/ or server/ change).
+- Not verified: the converter on the full Hybrid Analysis overview (file not saved yet); other HA or ANY.RUN reports (formats undocumented, may change); the matrix transcription was made by Claude from the screenshot and should be checked by the user.
+- Next: save the HA overview as `TESTCASE(TEMPORARY)/hybrid-analysis report/overview.md` and run the converter; Triage via its API; consider a Compare option that scores ATT&CK findings only, so sandbox-specific signatures do not dilute similarity (scoring change: needs the benchmark procedure).
 
 ### 2026-12-16 — claude-sandbox-testcase — benign behavior program and ground truth for cross-sandbox comparison
 - Why: the user wants MalTrace to work with reports from several sandboxes (ANY.RUN, Triage, Hybrid Analysis, ...) and to know how similar their results are. Adapter formats must come from real exports, not guesses; a benign program with known behavior lets the user produce those exports safely and gives a ground truth to measure each sandbox against.
