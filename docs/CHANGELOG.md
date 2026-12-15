@@ -1,5 +1,10 @@
 # Changelog
 
+## V60 QA follow-up
+
+- **Fix:** without CAPE configured, unknown routes and wrong methods answered 503 "CAPE is not configured"; they now answer 404, and only `/api/analyze` and `/api/analysis/*` report the missing CAPE.
+- **QA scripts** in `tools/qa/` (not release suites): `run-browser.sh`, `fuzz-server.mjs`, `fuzz-import.cjs`, `explore-hostile.cjs`. Results in VERIFICATION.md.
+
 ## V60: security hardening, feature freeze and research foundation
 
 - **Security audit** ([SECURITY_AUDIT_V60.md](SECURITY_AUDIT_V60.md)): threat model, review of XSS, command injection, path traversal, SSRF, CSRF, DNS rebinding, prototype pollution, resource exhaustion, local API access, information exposure, file handling, evidence integrity and dependencies against OWASP ASVS 4.0.3.

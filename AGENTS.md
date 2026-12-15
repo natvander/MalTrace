@@ -41,7 +41,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 ## Current state
 
-- Latest work: local branch `claude-v56-59` (V56–V60; code last changed in `9630cc5`). It contains `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55`. Pushed to `origin/claude-v56-59` (2026-12-15); `main`/`origin/main` are still on `82213a1` and tags are not pushed. Local tags: `v56`–`v60` (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Merging into `main` and pushing wait for the user's OK.
+- Latest work: local branch `claude-v60-qa` (QA follow-up on top of `claude-v56-59`, not pushed). Before it: `claude-v56-59` (V56–V60; code last changed in `9630cc5`). It contains `claude-compare-v53` → `claude-analysis-v54` → `claude-ui-v55`. Pushed to `origin/claude-v56-59` (2026-12-15); `main`/`origin/main` are still on `82213a1` and tags are not pushed. Local tags: `v56`–`v60` (older: `v41`–`v44`, `v50`, `v51-rc`, `v52-rc`). Merging into `main` and pushing wait for the user's OK.
 - **MalTrace V60**: feature freeze in force (see Development priorities above and docs/FEATURE_FREEZE.md). Research question, objectives and status: docs/RESEARCH_FOUNDATION.md; components and third-party boundaries: docs/COMPARISON_METHODOLOGY.md; security: docs/SECURITY_AUDIT_V60.md; next evaluation phases: docs/VALIDATION_ROADMAP.md.
 - Comparison engines: 1.1.0 (`compare()`) and the 1.0.0 baseline (`compareBaseline()`); fingerprints `d0228744` (synthetic-v41-1, both), `a77621d3` / `5233ab05` (drift, 1.1.0 / 1.0.0).
 - Latest verification (V60, commit `edf1771`): node:test 69 passed + 1 skipped of 70 ×3; 44 browser suites at 1920/1440/1366/1280/830/390 → 264/264; critical suites 2 more times at 1280/830/390 → 78/78. See docs/VERIFICATION.md.
@@ -54,7 +54,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-v60-qa | Full benchmark + regression run, exploratory bug hunt, fixes with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md; web/ and server/ files only per bug found | 22000–22399 | paused (see Log) | 2026-12-15 |
 
 ## Blockers / questions
 
@@ -72,15 +71,12 @@ Newest first. Template:
 - Next: <follow-up for the next agent, if any>
 ```
 
-### 2026-12-15 — claude-v60-qa — QA run and bug hunt (paused, not finished)
-- Branch `claude-v60-qa` (from `claude-v56-59`), local only.
-- Changed: unknown routes, `HEAD /` and wrong methods answered 503 "CAPE is not configured" when CAPE is unset; now 404, and only `/api/analyze` and `/api/analysis/*` report the missing CAPE (`server/server.mjs`, tightened `tests/security-v60.cjs`). QA scripts in `tools/qa/`: `run-browser.sh` (all Playwright suites at one width), `fuzz-server.mjs` (malformed API requests), `fuzz-import.cjs` (mutation fuzzing of `adapters()` + `compare()` in the page), `explore-hostile.cjs` (XSS payloads in v1/CAPE/intel imports, then clicks through every room).
-- Tests: node:test 69 + 1 skipped of 70; benchmark fingerprints `d0228744` / `a77621d3` / `5233ab05` unchanged; `validate-library --check` 0 errors (34 warnings); 39 browser suites (38 Playwright + `demo-pe-tools` with real objdump) at 1280/830/390 → 117/117, before the 404 fix. After the fix: security-v60, server-hardening, reliability, local-services → 12/12. Server fuzzing: no 500, crash or hang. Hostile CAPE import in Compare and Dynamic: payloads shown as text, no script execution, no injected elements, no external request.
-- Open findings to continue:
-  1. `fuzz-import.cjs` (3,000 mutations): 1 crash kind, 8 times — `compare()` throws `TypeError: Cannot read properties of undefined (reading 'findings')` (`web/compare-engine.js:72`) on mutated `examples/compare-walkthrough.json`. **Not yet confirmed** as reachable from the UI; it may be the harness (it passes every accepted report to `compare()`). Reproduce, then fix with a test in `tests/compare-regressions.cjs` if real.
-  2. The first hostile run had invalid maltrace/v1 payloads: `parseReports` rejects names over 100 characters, finding IDs outside `^[a-z0-9][a-z0-9._-]{0,79}$` and evidence over 800 characters, so the v1 report was never imported (Compare detail showed 0 payloads). `tools/qa/explore-hostile.cjs` is the corrected version; its 1280 run had not finished when the session paused. Rerun it at 1280/830/390.
-- Not done yet: browser matrix after the 404 fix; the 3× repeat of critical suites; VERIFICATION/CHANGELOG entries; non-Chromium browsers; Ghidra (`MT_GHIDRA=1`).
-- Next: finish findings 1–2, rerun the full matrix, then record results in docs/VERIFICATION.md.
+### 2026-12-15 — claude-v60-qa — QA run and bug hunt
+- Branch `claude-v60-qa` (from `claude-v56-59`), local only, not pushed.
+- Changed: with CAPE unset, unknown routes, `HEAD /` and wrong methods now answer 404 instead of 503 (`server/server.mjs`, `tests/security-v60.cjs`). QA scripts in `tools/qa/` (see CLAUDE.md). VERIFICATION.md and CHANGELOG.md have a "V60 QA" section.
+- Open findings closed: (1) the `compare()` TypeError from `fuzz-import` was a harness artifact (sparse arrays from `delete`; JSON input cannot produce them, all import paths parse JSON); the harness now round-trips through JSON, and its capa seed is valid. (2) `explore-hostile` imported no v1 report because of an invalid CVE ID too; fixed, and it now checks every query option. `fuzz-server`'s wrong-Host case used fetch(), which drops Host; now a raw socket (403).
+- Tests: node:test 69 + 1 skipped of 70; fingerprints unchanged; validate-library 0 errors; 39 browser suites at 1280/830/390 → 117/117; 13 critical suites 2 more times → 78/78; fuzz-import 6,000 mutations 0 crashes; fuzz-server no 500/crash/hang; explore-hostile clean at three widths. No app bug found besides the 404 fix.
+- Not verified: non-Chromium browsers, real Ghidra (`MT_GHIDRA=1`), live CAPE/CAPA, widths 1920/1440/1366 after the 404 fix.
 
 ### 2026-12-15 — claude-v56-59 — V56–V60
 - V56 reliability: windowed API timeline (`web/virtual-table.js`), workspace audit with corrupted storage and large data (`tests/workspace-audit.cjs`), negative server tests (`tests/reliability.cjs`), `compare()` weight cache.

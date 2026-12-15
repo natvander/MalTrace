@@ -1,5 +1,17 @@
 # MalTrace verification
 
+## V60 QA run (after the V60 release)
+
+- Branch `claude-v60-qa`, Windows 11, Node 24.19.0, headless Edge 159.0.4402.55.
+- Fix: with CAPE unset, unknown routes, `HEAD /` and wrong methods answered 503 "CAPE is not configured". They now answer 404; only `/api/analyze` and `/api/analysis/*` report the missing CAPE (`tests/security-v60.cjs` tightened).
+- node:test 69 passed, 1 skipped (optional native YARA-X), 0 failed of 70. Benchmark fingerprints `d0228744` / `a77621d3` / `5233ab05` unchanged. `validate-library --check`: 120 profiles, 0 errors, 34 warnings.
+- 39 browser suites (38 Playwright + `demo-pe-tools` with real objdump) at 1280, 830 and 390 px after the fix: 117/117. Critical workflows (the 13 V60 suites) two more times at the three widths: 78/78.
+- Exploratory QA (`tools/qa/`, not release suites):
+  - `fuzz-server.mjs`: malformed bodies, methods, paths, Host and Sec-Fetch-Site variants, raw-socket requests. No 500, crash or hang; wrong Host values over a raw socket get 403. A body shorter than its Content-Length gets 408 after about 90 s (`requestTimeout` 65 s plus Node's 30 s check interval), as designed.
+  - `fuzz-import.cjs`: 6,000 mutations of CAPE, maltrace/v1, demo and capa reports through `adapters()`, `compare()` and `compareBaseline()`: 3,468 accepted, 2,532 rejected with a validation message, 0 crashes. An earlier run reported a `compare()` TypeError; it came from sparse arrays that the harness made with `delete`, which no JSON file can produce (every import path parses JSON). The harness now round-trips mutations through JSON.
+  - `explore-hostile.cjs`: HTML/script payloads in every text field of a maltrace/v1 report, a CAPE report and an intelligence feed, then clicks through every room. At 1280, 830 and 390 px both hostile reports imported and showed their payloads as text (23 in the Compare detail, 11 in Dynamic); no script ran, no element was injected, no `javascript:` link, CSP report, page error or external request, no horizontal overflow. The first runs had not imported the v1 report (invalid name, finding IDs, CVE ID); those were harness errors.
+- Not verified: browsers other than Chromium/Edge, real Ghidra (`MT_GHIDRA=1`), live CAPE and CAPA, the 1920/1440/1366 widths after the 404 fix.
+
 ## V60: security hardening, feature freeze, research foundation
 
 - Separate worktree of commit `edf1771` (V60 code; documentation commits after it change no code), Windows 11, Node 24.19.0, headless Edge 159.
