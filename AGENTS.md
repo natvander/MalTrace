@@ -54,6 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
+| claude-positioning | Lift the V60 feature freeze (docs only) | docs/FEATURE_FREEZE.md, AGENTS.md, CLAUDE.md, README.md, docs/ROADMAP.md, docs/VALIDATION_ROADMAP.md | none | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
