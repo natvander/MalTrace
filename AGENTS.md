@@ -54,8 +54,7 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-
-_No active claims._
+| claude-v60-qa | Full benchmark + regression run, exploratory bug hunt, fixes with reproducing tests | tests/, docs/VERIFICATION.md, docs/CHANGELOG.md; web/ and server/ files only per bug found | 22000–22399 | in progress | 2026-12-15 |
 
 ## Blockers / questions
 
