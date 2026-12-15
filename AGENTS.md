@@ -55,7 +55,6 @@ Agent ID format: `<tool>-<short-topic>`, e.g. `claude-compare`, `codex-settings`
 
 | Agent ID | Task | Files claimed | Ports | Status | Started |
 |---|---|---|---|---|---|
-| claude-sandbox-testcase | Benign behavior test program with ground truth for cross-sandbox comparison | TESTCASE(TEMPORARY)/ (src/tc-behavior.c, build.sh, groundtruth/, README.md) | 23900–23999 | in progress | 2026-12-16 |
 
 ## Blockers / questions
 
@@ -72,6 +71,14 @@ Newest first. Template:
 - Not verified / known gaps: <...>
 - Next: <follow-up for the next agent, if any>
 ```
+
+### 2026-12-16 — claude-sandbox-testcase — benign behavior program and ground truth for cross-sandbox comparison
+- Why: the user wants MalTrace to work with reports from several sandboxes (ANY.RUN, Triage, Hybrid Analysis, ...) and to know how similar their results are. Adapter formats must come from real exports, not guesses; a benign program with known behavior lets the user produce those exports safely and gives a ground truth to measure each sandbox against.
+- Branch `claude-sandbox-testcase` (from `claude-compare-clarity`), local only, not pushed.
+- Changed: `TESTCASE(TEMPORARY)/src/tc-behavior.c` (9 actions mapped to T1140, T1082, T1012, T1057, T1083, T1070.004, T1059.003, T1547.001, T1071.004; Run key value and temp folder are removed again; one DNS query for `maltrace-test.invalid`, no other network); `build.sh` builds `bin/tc-behavior-x64.exe` (`-ldnsapi`) and now compiles from the TESTCASE folder with both MSYS and Windows path maps, because builds started from the repo root embedded `C:\Users\<name>\...` in debug info. With the fix every existing binary has its committed hash again; `bin/SHA256SUMS` only gains tc-behavior (`cc6b0031…`). `groundtruth/tc-behavior.groundtruth.json` (maltrace/v1, 9 findings, `synthetic: true`, evidence "by design"). README section *Uji antar-sandbox* (Indonesian, like the rest of that README).
+- Tests: `-Wall -Wextra` clean for tc-behavior.c; ran the program on this machine: 9/9 steps ok, exit 0, Run value `MalTraceTestcase` absent afterwards (checked with PowerShell), `%TEMP%\maltrace-behavior` absent; `strings` finds no `Users\` path in any binary; the ground truth imports in Compare as "Synthetic report" (scratch Playwright check, not a repo suite). No repo suite changed or run.
+- Not verified: behavior inside any sandbox (needs the user's manual uploads); Windows Defender or sandbox verdicts on the file; x86 build (not built).
+- Next: the user uploads `tc-behavior-x64.exe` to sandboxes and exports JSON; then build one adapter per sandbox from those real exports, with tests, and record per-sandbox detection against the ground truth.
 
 ### 2026-12-16 — claude-compare-clarity — one "confidence" in Compare, severity out of the tiles
 - Why: user feedback (the author, 2026-12-15): in Compare it was unclear what similarity and confidence mean. Compare showed two tiles called confidence (comparison confidence and the severity rule's "confidence") and severity, which almost always read "Insufficient evidence" (only two impact rules exist), as an equal tile beside similarity.

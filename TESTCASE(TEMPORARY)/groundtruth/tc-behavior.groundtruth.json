@@ -1,0 +1,64 @@
+[
+  {
+    "schema": "maltrace/v1",
+    "name": "tc-behavior-x64.exe · ground truth (by design)",
+    "sha256": "cc6b0031976a6a2a7f48128dc792d82faa5bd8177c888de31c35c1b772c27d82",
+    "synthetic": true,
+    "findings": [
+      {
+        "id": "attack-t1140",
+        "label": "Deobfuscate/Decode Files or Information",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_decode: decodes a Base64 string and an XOR string in memory). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1082",
+        "label": "System Information Discovery",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_system_info: GetNativeSystemInfo and GlobalMemoryStatusEx). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1012",
+        "label": "Query Registry",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_query_registry: reads HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProductName). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1057",
+        "label": "Process Discovery",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_process_discovery: CreateToolhelp32Snapshot and Process32First/Next). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1083",
+        "label": "File and Directory Discovery",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_file_discovery: FindFirstFileA/FindNextFileA over %TEMP%). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1070.004",
+        "label": "File Deletion",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_file_deletion: creates %TEMP%\\maltrace-behavior\\probe.txt, then deletes the file and the folder). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1059.003",
+        "label": "Windows Command Shell",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_command_shell: CreateProcessA cmd.exe /c echo maltrace-testcase). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1547.001",
+        "label": "Registry Run Keys / Startup Folder",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_run_key: writes HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\MalTraceTestcase = cmd.exe /c exit 0, waits 2 s, deletes it). Expected behavior from the source code, not an observed run."
+      },
+      {
+        "id": "attack-t1071.004",
+        "label": "DNS",
+        "source": "dynamic",
+        "evidence": "By design (src/tc-behavior.c, step_dns: one DnsQuery_A for maltrace-test.invalid, which never resolves). Expected behavior from the source code, not an observed run."
+      }
+    ]
+  }
+]
