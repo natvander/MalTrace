@@ -36,6 +36,17 @@ What analysts commonly use today gives a verdict: an EDR detection, a score from
 
 An EDR flags `setup_helper.exe` on a finance workstation. The analyst runs it in the team's CAPE lab and opens the report in MalTrace. Compare shows that its closest malware profile shares two techniques (registry Run key, scheduled task), while a known-normal updater the team analyzed earlier shares those two plus five more of the file's findings. Each shared item opens to the evidence recorded for it on both sides. The analyst closes the alert as a false positive and attaches the comparison. *The known-normal reference in this example is the planned part (see below); today the analyst would have to import that report and keep track of which references are normal software themselves.*
 
+### Why MalTrace shows assembly
+
+Assembly is not there for the analyst to read on every alert. It is the evidence behind any claim that two files share code, so that such a claim never has to be taken on trust.
+
+1. **A code match must be checkable.** When MalTrace says a function in one file matches a function in another, the instructions themselves are the proof. Showing only a number would repeat the problem this document criticizes in verdicts.
+2. **Assembly is what actually runs.** An executable comes without source code. Decompiled C (from Ghidra) is easier to read but is a reconstruction, so MalTrace shows the two side by side: C to understand, assembly to verify.
+3. **It matters in both directions of the decision.** Behavior such as a Run key or a PowerShell launch is shared by malware and normal software; identical code is far more specific, so it can strengthen a true positive. In the other direction, many programs, normal software included, contain the same compiler runtime code; when a "match" is only that runtime code, the analyst can see it and avoid a false true positive ([RESEARCH_FOUNDATION.md](RESEARCH_FOUNDATION.md), Limitations).
+4. **It remains when behavior does not.** If the sandbox run does not trigger the malicious behavior (for example, the sample detects the virtual machine and stays idle), static code evidence is still available.
+
+Where it appears today: in Compare, code sits inside the collapsed "Where they match" cards, marked "Code excerpt"; the full viewer is in Analysis · Static. Code similarity is never part of the similarity score. Analysts triaging alerts rarely read assembly; incident responders and reverse engineers use it when an alert is escalated. Planned: a plain summary above the code evidence (for example, "3 functions identical; 2 of them compiler runtime code") so the analyst can judge a code match without reading the instructions.
+
 ## What MalTrace does not do
 
 - It does not detect malware, classify files or give a verdict.
