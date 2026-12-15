@@ -83,7 +83,7 @@ function matchSummaryPanel(query,row,pool,mode,method,measures){
  if(row.common.length>5)shared.append(el('p','muted',(row.common.length-5)+' more in Why this similarity result.'));
  // Significant differences: heaviest one-sided comparable findings.
  const diff=col('Significant differences');
- list(diff,(row.differences||[]).slice(0,5).map(d=>li(el('span','ms-kind','Only in '+(d.side==='query'?xName(query):xName(row.r))),' ',inspect(d.f,d.side==='query'?query:row.r,d.side==='query'?row.r:query),' · weight '+d.weight.toFixed(2))),
+ list(diff,(row.differences||[]).slice(0,5).map(d=>li(el('span','ms-kind','Only in '+(d.side==='query'?xName(query):xName(row.r))),' ',inspect(d.f,d.side==='query'?query:row.r,d.side==='query'?row.r:query),' ',el('span','ms-weight','· weight '+d.weight.toFixed(2)))),
    'No comparable finding is recorded on one side only.');
  // ATT&CK techniques involved: exact shared and granularity pairs.
  const ids=[...new Set([...row.common.map(c=>c.a.id),...(row.related||[]).flatMap(x=>[x.a.id,x.b.id])].filter(id=>/^attack-t\d{4}/i.test(id)).map(id=>id.slice(7).toLowerCase()))];
